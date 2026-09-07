@@ -16,6 +16,8 @@ services:
       VITAMUI_HTTPS_PORT: ${VITAMUI_HTTPS_PORT:-443}
       VITAMUI_GATEWAY: ${VITAMUI_GATEWAY:-127.0.0.1:8070}
       VITAMUI_CAS: ${VITAMUI_CAS:-127.0.0.1:8080}
+      # Mongonaut of tools/docker/mongo (mongo_dev.yml).
+      VITAMUI_MONGONAUT: ${VITAMUI_MONGONAUT:-127.0.0.1:18081}
 
       # Angular dev-server ports (ui/ui-frontend/angular.json): when a dev
       # server answers on its port, the app is served live, otherwise from

@@ -2,48 +2,122 @@
 
 - name: Delete docker package (obsolete & conflict with docker-ce)
   package:
-    name: "docker"
+    name: docker
     state: absent
   register: result
   retries: "{{ packages_install_retries_number }}"
   until: result is succeeded
   delay: "{{ packages_install_retries_delay }}"
 
-- name: Make sure curl and gnupg is installed
+- name: Make sure repository prerequisites are installed
   apt:
-    name: ['curl','gnupg']
-    state: present
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - python3-apt
+    state: latest
   register: result
   retries: "{{ packages_install_retries_number }}"
   until: result is succeeded
   delay: "{{ packages_install_retries_delay }}"
 
-- name: add GPG docker repo key
-  shell: "curl -fsSL https://download.docker.com/linux/debian/gpg | sudo apt-key add -"
+- name: Ensure APT keyrings directory exists
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: 0755
+
+- name: Add Docker repository signing key
+  get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: 0644
   environment:
-    https_proxy: "{{ http_proxy_environnement }}"
-    http_proxy:  "{{ http_proxy_environnement }}"
-  when: http_proxy_environnement is defined and http_proxy_environnement != ""
-
-- name: add GPG docker repo key
-  shell: "curl -fsSL https://download.docker.com/linux/debian/gpg | sudo apt-key add -"
-  when: http_proxy_environnement is not defined or http_proxy_environnement == ""
-
-- name: install apt-transport-https as Docker repository is https
-  package:
-    name: apt-transport-https
-    state: present
+    https_proxy: "{{ http_proxy_environnement | default('') }}"
+    http_proxy: "{{ http_proxy_environnement | default('') }}"
   register: result
   retries: "{{ packages_install_retries_number }}"
   until: result is succeeded
   delay: "{{ packages_install_retries_delay }}"
+  when: ansible_distribution_major_version | int < 13
+
+- name: Add Docker repository signing key with curl on Debian 13 and later
+  # Older Ansible get_url implementations use cert_file, removed in Python 3.12.
+  # Keep the existing key intact if the download fails and let copy report changes.
+  when:
+    - ansible_distribution_major_version | int >= 13
+    - not ansible_check_mode
+  block:
+    - name: Create temporary Docker signing key file
+      tempfile:
+        state: file
+        path: /etc/apt/keyrings
+        prefix: .docker-
+        suffix: .asc
+      register: docker_signing_key_temp
+      changed_when: false
+
+    - name: Download Docker repository signing key with curl
+      command:
+        argv:
+          - curl
+          - --disable
+          - --fail
+          - --silent
+          - --show-error
+          - --location
+          - --proto
+          - '=https'
+          - --proto-redir
+          - '=https'
+          - --max-time
+          - '30'
+          - --output
+          - "{{ docker_signing_key_temp.path }}"
+          - https://download.docker.com/linux/debian/gpg
+      environment:
+        https_proxy: "{{ http_proxy_environnement | default('') }}"
+        http_proxy: "{{ http_proxy_environnement | default('') }}"
+      register: result
+      retries: "{{ packages_install_retries_number }}"
+      until: result is succeeded
+      delay: "{{ packages_install_retries_delay }}"
+      changed_when: false
+
+    - name: Install Docker repository signing key
+      copy:
+        src: "{{ docker_signing_key_temp.path }}"
+        dest: /etc/apt/keyrings/docker.asc
+        remote_src: true
+        owner: root
+        group: root
+        mode: 0644
+
+  always:
+    - name: Remove temporary Docker signing key file
+      file:
+        path: "{{ docker_signing_key_temp.path }}"
+        state: absent
+      when: docker_signing_key_temp.path is defined
+      changed_when: false
+
+- name: Remove legacy Docker repository without a dedicated keyring
+  apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
+    state: absent
+    update_cache: false
 
 - name: check docker repo are present
   apt_repository:
     repo: "{{ item }}"
     state: present
   loop:
-    - "deb [arch=amd64] https://download.docker.com/linux/debian  {{ ansible_distribution_release }} stable"
+    - "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
   register: result
   retries: "{{ packages_install_retries_number }}"
   until: result is succeeded
@@ -57,41 +131,14 @@
   until: result is succeeded
   delay: "{{ packages_install_retries_delay }}"
 
-- name: installer docker & pip
-  apt:
-    name: ['docker-ce','python-pip']
-    state: latest
-  register: result
-  retries: "{{ packages_install_retries_number }}"
-  until: result is succeeded
-  delay: "{{ packages_install_retries_delay }}"
-  when: ansible_distribution_version | int == 10
-
 - name: installer docker & pip3
   apt:
-    name: ['docker-ce','python3-pip','python3-docker']
+    name:
+      - docker-ce
+      - python3-pip
+      - python3-docker
     state: latest
   register: result
   retries: "{{ packages_install_retries_number }}"
   until: result is succeeded
   delay: "{{ packages_install_retries_delay }}"
-  when: ansible_distribution_version | int == 11 or ansible_distribution_version | int == 12
-
-- block:
-
-  - name: upgrade pip & install docker python package
-    pip:
-      name: ['pip','docker']
-      state: latest
-    environment:
-      http_proxy: "{{ http_proxy_environnement }}"
-      https_proxy: "{{ http_proxy_environnement }}"
-    when: http_proxy_environnement is defined and http_proxy_environnement != ""
-
-  - name: upgrade pip & install docker python package
-    pip:
-      name: ['pip','docker']
-      state: latest
-    when: http_proxy_environnement is not defined or http_proxy_environnement == ""
-
-  when: ansible_distribution_version | int < 11

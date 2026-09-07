@@ -1,10 +1,12 @@
 ---
 
-## mongo_express_vars.yml
-mongo_express:
-    basicauth:
-        username: vitam_admin
+## mongonaut_vars.yml
+mongonaut:
+    auth:
+        # Password asked by Mongonaut. Empty: no authentication, access is left to the reverse proxy (not for production).
         password: changeit_aadmin1234
+        # Secret signing the session cookies, at least 32 characters: required when a password is set.
+        secret: changeit_mongonaut_session_secret_of_32_chars_or_more
 
 ## mongo-vitamui
 mongodb:

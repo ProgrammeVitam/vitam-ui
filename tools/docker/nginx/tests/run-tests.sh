@@ -31,6 +31,7 @@ HTTP_PORT="${HTTP_PORT:-14080}"
 export STUB_GATEWAY_PORT="${STUB_GATEWAY_PORT:-18070}"
 export STUB_CAS_PORT="${STUB_CAS_PORT:-18080}"
 export STUB_NG_SERVE_PORT="${STUB_NG_SERVE_PORT:-14209}"
+export STUB_MONGONAUT_PORT="${STUB_MONGONAUT_PORT:-18181}"
 
 # A port nothing listens on: connection refused -> nginx falls back to dist.
 DEAD_PORT="${DEAD_PORT:-19999}"
@@ -194,6 +195,7 @@ start_stack() {
       VITAMUI_HTTP_PORT="$HTTP_PORT" \
       VITAMUI_GATEWAY="127.0.0.1:$STUB_GATEWAY_PORT" \
       VITAMUI_CAS="127.0.0.1:$STUB_CAS_PORT" \
+      VITAMUI_MONGONAUT="127.0.0.1:$STUB_MONGONAUT_PORT" \
       VITAMUI_DIST_DIR="$VITAMUI_DIST_DIR" \
       VITAMUI_CERTS_DIR="$VITAMUI_CERTS_DIR" \
       VITAMUI_NG_PORT_PORTAL="$DEAD_PORT" \
@@ -237,6 +239,7 @@ test_configuration() {
   out="$(VITAMUI_SERVER_NAME="$SERVER_NAME" VITAMUI_PUBLIC_ORIGIN="$ORIGIN" \
          VITAMUI_HTTPS_PORT="$HTTPS_PORT" VITAMUI_HTTP_PORT="$HTTP_PORT" \
          VITAMUI_GATEWAY="127.0.0.1:$STUB_GATEWAY_PORT" VITAMUI_CAS="127.0.0.1:$STUB_CAS_PORT" \
+         VITAMUI_MONGONAUT="127.0.0.1:$STUB_MONGONAUT_PORT" \
          VITAMUI_DIST_DIR="$VITAMUI_DIST_DIR" VITAMUI_CERTS_DIR="$VITAMUI_CERTS_DIR" \
          compose_main exec -T nginx nginx -t 2>&1)"
   check_contains "CONFIGURATION nginx syntax is valid" "syntax is ok" "$out"
@@ -400,6 +403,23 @@ test_cas() {
     '"stub":"cas"' "$(get_body "$ORIGIN/cas/css/cas.css")"
 }
 
+# Mongonaut is built with its base path: the URI reaches it unchanged.
+test_mongonaut() {
+  section "Mongonaut"
+
+  check_contains "MONGONAUT its base path reaches Mongonaut" \
+    '"stub":"mongonaut"' "$(get_body "$ORIGIN/mongonaut-mongo-vitamui")"
+  check_contains "MONGONAUT the base path is preserved" \
+    '"uri":"/mongonaut-mongo-vitamui/iam/users?mode=find"' \
+    "$(get_body "$ORIGIN/mongonaut-mongo-vitamui/iam/users?mode=find")"
+
+  # Its assets must not be captured by the Angular asset location.
+  check_contains "MONGONAUT its assets are not captured by the Angular assets" \
+    '"stub":"mongonaut"' "$(get_body "$ORIGIN/mongonaut-mongo-vitamui/_next/static/chunks/app.js")"
+  check_contains "MONGONAUT its API is not captured by the gateway APIs" \
+    '"stub":"mongonaut"' "$(get_body "$ORIGIN/mongonaut-mongo-vitamui/api/auth/me")"
+}
+
 test_http_redirect() {
   section "HTTP redirect"
 
@@ -476,6 +496,7 @@ main() {
   test_assets
   test_apis_mtls
   test_cas
+  test_mongonaut
   test_http_redirect
   test_live_mode
 

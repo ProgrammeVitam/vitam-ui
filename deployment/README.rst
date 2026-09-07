@@ -54,15 +54,17 @@ Paramétrage du composant ``vitamui-logstash`` :
 * ports d'écoute
 * gestion des log (rétention, tailles max, ...)
 
-Fichier ``mongo_express_vars.yml``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Fichier ``mongonaut_vars.yml``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Paramétrage du composant ``mongo-express`` :
+Paramétrage de Mongonaut, l'interface web d'administration de MongoDB, déployée en conteneur Docker sur les machines de ``[hosts_vitamui_mongod]`` portant ``mongonaut_enabled=true`` :
 
-* nom du *package*
-* nom du service 
-* port découte
+* image Docker
+* nom du service
+* port d'écoute
 * base URI
+* mode lecture seule (activé par défaut)
+* URL publique (par défaut ``https://<vitam_reverse_external_dns>``)
 
 Fichier ``mongodb_vars.yml``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -98,10 +100,10 @@ Fichier ``vault_consul.yml``
 
 Permet de gérer l'encryption des messages consul.
 
-Fichier ``vault_mongo_express.yml``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Authentification de Mongonaut
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Permet de gérer une *basic auth* au niveau de l'accès à mongo-express. Laisser vide n'active pas la *basic auth*.
+Dans ``vault-mongodb.yml``, ``mongonaut.auth.password`` est le mot de passe demandé par Mongonaut et ``mongonaut.auth.secret`` signe les cookies de session (au moins 32 caractères). Laisser le mot de passe vide désactive l'authentification : l'accès n'est alors protégé que par le *reverse proxy*. Hors mode ``dev``, le déploiement refuse Mongonaut sans mot de passe ou hors lecture seule.
 
 Fichier ``vault_mongodb.yml``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
