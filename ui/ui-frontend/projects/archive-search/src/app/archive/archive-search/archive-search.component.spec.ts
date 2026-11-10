@@ -122,6 +122,43 @@ describe('ArchiveSearchComponent', () => {
     launchComputedInheritedRulesModal: () => of(),
   };
 
+<<<<<<< HEAD
+=======
+  const securityServiceStub = {
+    user: {
+      profileGroup: {
+        profiles: [
+          {
+            applicationName: 'ARCHIVE_SEARCH_MANAGEMENT_APP',
+            name: 'Default',
+          },
+        ],
+      },
+    },
+    hasRole$: () => of(false),
+  };
+
+  const searchCriteriaServiceMock = {
+    ready: vi.fn().mockResolvedValue(undefined),
+    getExternalKeyLabel: vi.fn().mockResolvedValue(undefined),
+    toSearchCriteria: vi.fn().mockImplementation(async (obj: Record<string, string | string[]>) =>
+      Object.entries(obj).flatMap(([key, values]) => {
+        const arr = Array.isArray(values) ? values : [values];
+        return arr.map((value) => ({
+          keyElt: key,
+          valueElt: { id: key, value },
+          labelElt: value,
+          keyTranslated: false,
+          operator: 'EQ',
+          category: SearchCriteriaTypeEnum.FIELDS,
+          valueTranslated: false,
+          dataType: 'STRING',
+        }));
+      }),
+    ),
+  };
+
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
   const computeActivatedRoute = (queryParams: Params = {}) => {
     return {
       params: of({ tenantIdentifier: 1 }),
@@ -486,6 +523,42 @@ describe('ArchiveSearchComponent', () => {
 
       expect('someRealParentId').toEqual(virtualValues[0].value.virtualNodeRealParentId);
       expect('someRealParentTitle').toEqual(virtualValues[0].value.virtualNodeRealParentTitle);
+    });
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    afterEach(() => {
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockReset().mockResolvedValue(undefined);
+    });
+
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockResolvedValue('Champ métier externe');
+      archiveSharedDataService.emitFilingHoldingNodes([]);
+
+      component.showStoredSearchCriteria({
+        id: 'history-1',
+        name: 'saved search',
+        savingDate: new Date().toISOString(),
+        searchCriteriaList: [
+          {
+            criteria: '#management.ExternalField',
+            operator: 'EQ',
+            category: 'FIELDS',
+            keyTranslated: true,
+            valueTranslated: false,
+            dataType: 'STRING',
+            values: [{ id: '#management.ExternalField', value: 'some value' }],
+          },
+        ],
+      });
+
+      await vi.waitFor(() => {
+        expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      });
+
+      expect(searchCriteriaServiceMock.getExternalKeyLabel).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
     });
   });
 });
