@@ -467,6 +467,7 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
       criteria.valueTranslated,
       criteria.dataType,
       false,
+      criteria.keyLabel,
     );
   }
 
@@ -939,14 +940,14 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
     this.recursiveCheck(this.nodeArray, show);
   }
 
-  private applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
+  private async applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
     this.subscribeResetNodesOnFilingHoldingNodesChanges();
     this.recursiveCheck(this.nodeArray, false);
 
     // Collect all criteria to update URL at once
     const criteriaToAddToUrl: any[] = [];
 
-    storedSearchCriteriaHistory.searchCriteriaList.forEach((criteria: SearchCriteriaEltements) => {
+    for (const criteria of storedSearchCriteriaHistory.searchCriteriaList) {
       this.fillTreeNodeAsSearchCriteriaHistory(criteria);
 
       const categoryName = typeof criteria.category === 'string' ? criteria.category : SearchCriteriaTypeEnum[criteria.category];
@@ -956,6 +957,9 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
       if (isRuleCategory) {
         this.addCriteriaCategory(categoryName);
       }
+
+      // Not persisted with the saved search (depends on the current UI language): recomputed on every restore.
+      const keyLabel = await this.searchCriteriaService.getExternalKeyLabel(criteria.criteria).catch((): undefined => undefined);
 
       criteria.values.forEach((value) => {
         const isWaitingRecalculateCriteria =
@@ -977,6 +981,7 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
           criteria.valueTranslated,
           criteria.dataType,
           false,
+          keyLabel,
         );
 
         criteriaToAddToUrl.push({
@@ -988,9 +993,10 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
           category,
           valueTranslated: criteria.valueTranslated,
           dataType: criteria.dataType,
+          keyLabel,
         });
       });
-    });
+    }
 
     // Update URL with all restored criteria at once
     if (criteriaToAddToUrl.length > 0) {
@@ -1605,6 +1611,7 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
     valueTranslated: boolean,
     dataType: string,
     emit: boolean,
+    keyLabel?: string,
   ) {
     this.archiveHelperService.addCriteria(
       this.searchCriterias,
@@ -1619,6 +1626,7 @@ export class ArchiveSearchComponent implements OnInit, OnChanges, OnDestroy, Aft
       valueTranslated,
       dataType,
       emit,
+      keyLabel,
     );
     // The helper mutates the keys array in place: publish a new reference so zoneless change detection re-renders the chips.
     this.searchCriteriaKeys.set([...this.searchCriteriaKeys()]);
