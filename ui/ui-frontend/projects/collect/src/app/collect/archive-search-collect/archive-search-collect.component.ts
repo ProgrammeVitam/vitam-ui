@@ -690,6 +690,38 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     this.additionalSearchCriteriaCategoryIndex = selectedCategoryIndex;
   }
 
+<<<<<<< HEAD
+=======
+  private searchCriteriaAddAction(criteria: SearchCriteriaAddAction): void {
+    if (!criteria) {
+      return;
+    }
+    this.addCriteria(
+      criteria.keyElt,
+      criteria.valueElt,
+      criteria.labelElt,
+      criteria.keyTranslated,
+      criteria.operator,
+      criteria.category,
+      criteria.valueTranslated,
+      criteria.dataType,
+      false,
+      criteria.keyLabel,
+    );
+  }
+
+  private searchCriteriaRemoveAction(criteria: SearchCriteriaRemoveAction) {
+    if (!criteria) {
+      return;
+    }
+    if (criteria.valueElt) {
+      this.removeCriteria(criteria.keyElt, criteria.valueElt, false);
+    } else {
+      this.removeCriteriaAllValues(criteria.keyElt, false);
+    }
+  }
+
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
   hiddenTreeBlock(hidden: boolean): void {
     this.show = !hidden;
   }
@@ -918,12 +950,19 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     this.applySearchCriteriaHistory(event);
   }
 
-  private applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
+  private async applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
     // TODO : to uncomment when filing will be available
     // this.setFilingHoldingScheme();
     // this.checkAllNodes(false);
 
+<<<<<<< HEAD
     storedSearchCriteriaHistory.searchCriteriaList.forEach((criteria: SearchCriteriaEltements) => {
+=======
+    // Collect all criteria to update URL at once
+    const criteriaToAddToUrl: any[] = [];
+
+    for (const criteria of storedSearchCriteriaHistory.searchCriteriaList) {
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
       this.fillTreeNodeAsSearchCriteriaHistory(criteria);
 
       const category = criteria.category as SearchCriteriaTypeEnum;
@@ -935,6 +974,9 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
         this.addCriteriaCategory(category);
       }
 
+      // Not persisted with the saved search (depends on the current UI language): recomputed on every restore.
+      const keyLabel = await this.searchCriteriaService.getExternalKeyLabel(criteria.criteria).catch((): undefined => undefined);
+
       criteria.values.forEach((value) => {
         this.addCriteria(
           criteria.criteria,
@@ -945,10 +987,35 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
           category,
           criteria.valueTranslated,
           criteria.dataType,
+<<<<<<< HEAD
           true,
         );
       });
     });
+=======
+          false,
+          keyLabel,
+        );
+
+        criteriaToAddToUrl.push({
+          keyElt: criteriaKey,
+          valueElt: valueToRestore,
+          labelElt: valueToRestore.value,
+          keyTranslated: criteria.keyTranslated,
+          operator: criteria.operator,
+          category,
+          valueTranslated: criteria.valueTranslated,
+          dataType: criteria.dataType,
+          keyLabel,
+        });
+      });
+    }
+
+    // Update URL with all restored criteria at once
+    if (criteriaToAddToUrl.length > 0) {
+      this.archiveSharedDataService.addSimpleSearchCriteriaSubjects(criteriaToAddToUrl);
+    }
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
   }
 
   fillTreeNodeAsSearchCriteriaHistory(searchCriteriaList: SearchCriteriaEltements) {
@@ -1057,6 +1124,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     valueTranslated: boolean,
     dataType: string,
     emit: boolean,
+    keyLabel?: string,
   ) {
     this.archiveHelperService.addCriteria(
       this.searchCriterias,
@@ -1071,6 +1139,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       valueTranslated,
       dataType,
       emit,
+      keyLabel,
     );
   }
 
