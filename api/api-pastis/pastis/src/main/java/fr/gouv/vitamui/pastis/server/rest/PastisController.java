@@ -159,7 +159,10 @@ class PastisController {
     ResponseEntity<ProfileResponse> loadProfileFromFile(@RequestParam MultipartFile file)
         throws NoSuchAlgorithmException, TechnicalException, PreconditionFailedException {
         String fileName = file.getOriginalFilename();
-        SanityChecker.isValidFileName(fileName);
+        if (fileName == null) {
+            throw new PreconditionFailedException("The fileName is required", "The fileName is required");
+        }
+        SanityChecker.isValidProfileFileName(fileName);
         ProfileResponse profileResponse = profileService.loadProfileFromFile(file, fileName, false);
         if (profileResponse != null) {
             return ResponseEntity.ok(profileResponse);

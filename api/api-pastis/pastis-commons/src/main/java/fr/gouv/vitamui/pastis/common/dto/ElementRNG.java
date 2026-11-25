@@ -83,14 +83,63 @@ public class ElementRNG {
             (RNGConstants.MetadaDataType.ELEMENT.getLabel().equals(parentNode.getType()) ||
                 RNGConstants.MetadaDataType.ATTRIBUTE.getLabel().equals(parentNode.getType()))
         ) {
+            if (isDescendantOfExcept(node.getParent())) {
+                return;
+            }
             parentNode.setValueOrData(node.getType());
-            if (RNGConstants.getTypesMap().containsKey(parentNode.getName())) {
-                parentNode.setDataType(RNGConstants.getTypesMap().get(parentNode.getName()).getLabel());
+            if (null == parentNode.getDataType()) {
+                // A <choice> between several <data>/<value> types (e.g. dateTime or date) has no single
+                // declared type to keep: fall back to the internal table rather than locking onto whichever
+                // alternative happens to be walked first. The choice may sit above intermediate wrappers
+                // (e.g. <group>), so climb like isDescendantOfExcept does instead of only checking the parent.
+                boolean isChoiceOfTypes = isDescendantOfChoice(node.getParent());
+                if (!isChoiceOfTypes && null != node.getDataType()) {
+                    parentNode.setDataType(node.getDataType());
+                } else if (RNGConstants.getTypesMap().containsKey(parentNode.getName())) {
+                    parentNode.setDataType(RNGConstants.getTypesMap().get(parentNode.getName()).getLabel());
+                }
             }
             parentNode.setValue(node.getValue());
         } else {
             setDataForParentElementOrAttribute(parentNode.getParent(), node);
         }
+    }
+
+    // Climbs from a data/value node's RNG parent up to the enclosing element/attribute, to tell whether it
+    // sits anywhere under an <except> (possibly through intermediate <choice>/<group> wrappers).
+    private static boolean isDescendantOfExcept(ElementRNG ancestor) {
+        if (null == ancestor) {
+            return false;
+        }
+        if (RNGConstants.MetadaDataType.EXCEPT.getLabel().equals(ancestor.getType())) {
+            return true;
+        }
+        if (
+            RNGConstants.MetadaDataType.ELEMENT.getLabel().equals(ancestor.getType()) ||
+            RNGConstants.MetadaDataType.ATTRIBUTE.getLabel().equals(ancestor.getType())
+        ) {
+            return false;
+        }
+        return isDescendantOfExcept(ancestor.getParent());
+    }
+
+    // Climbs from a data/value node's RNG parent up to the enclosing element/attribute, to tell whether it
+    // sits anywhere under a <choice> (possibly through intermediate wrappers like <group>), without crossing
+    // into a different element/attribute's own subtree.
+    private static boolean isDescendantOfChoice(ElementRNG ancestor) {
+        if (null == ancestor) {
+            return false;
+        }
+        if ("choice".equals(ancestor.getType())) {
+            return true;
+        }
+        if (
+            RNGConstants.MetadaDataType.ELEMENT.getLabel().equals(ancestor.getType()) ||
+            RNGConstants.MetadaDataType.ATTRIBUTE.getLabel().equals(ancestor.getType())
+        ) {
+            return false;
+        }
+        return isDescendantOfChoice(ancestor.getParent());
     }
 
     public static void setDocumentationForParentElement(ElementProperties parentNode, ElementRNG node) {
