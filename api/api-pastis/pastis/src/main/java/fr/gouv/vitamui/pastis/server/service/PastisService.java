@@ -87,6 +87,7 @@ import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.Marshaller;
 import lombok.Getter;
 import lombok.Setter;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.slf4j.Logger;
@@ -425,9 +426,10 @@ public class PastisService {
 
         try {
             if (fileName != null) {
-                String fileExtension = fileName.split("\\.")[1];
-                String profileName = fileName.split("\\.(?=[^\\.]+$)")[0];
-                profileResponse.setType(fileExtension.equals("rng") ? ProfileType.PA : ProfileType.PUA);
+                int dotIndex = fileName.lastIndexOf('.');
+                String fileExtension = dotIndex >= 0 ? fileName.substring(dotIndex + 1) : "";
+                String profileName = dotIndex >= 0 ? fileName.substring(0, dotIndex) : fileName;
+                profileResponse.setType(fileExtension.equalsIgnoreCase("rng") ? ProfileType.PA : ProfileType.PUA);
                 profileResponse.setName(profileName);
             }
             InputStream fileInputStream = file.getInputStream();
@@ -456,7 +458,7 @@ public class PastisService {
                 profileResponse.setProfile(jsonFromPUA.getProfileFromPUA(sedaTree, profileJson));
                 LOGGER.info("Starting editing Archive Unit Profile with name : {}", file.getOriginalFilename());
             }
-        } catch (SAXException | IOException e) {
+        } catch (SAXException | IOException | JSONException e) {
             throw new TechnicalException("Failed to load profile " + fileName, e);
         } catch (AssertionError ae) {
             throw new TechnicalException("Failed to load pua ", ae);
