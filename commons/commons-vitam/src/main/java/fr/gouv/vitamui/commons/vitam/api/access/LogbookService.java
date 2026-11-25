@@ -64,11 +64,11 @@ import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.EvIdAppSessionParser;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
+import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.hc.core5.http.HttpStatus;
-import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -209,7 +209,8 @@ public class LogbookService {
             .collect(Collectors.toList());
     }
 
-    public @NonNull List<HistoryEventDto> toHistoryEvents(
+    @Nonnull
+    public List<HistoryEventDto> toHistoryEvents(
         RequestResponse<LogbookOperation> response,
         @Nullable final List<String> eventTypesFilter
     ) {
