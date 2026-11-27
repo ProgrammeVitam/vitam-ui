@@ -680,7 +680,11 @@ export class ProjectPreviewComponent implements OnChanges, OnInit, AfterViewInit
       id: this.project().id,
       createdOn: this.project().createdOn,
       status: this.project().status,
-      name: this.form.messageIdentifier().value(),
+      // Multi-transactions projects aren't distinguishable here (no workflow is persisted server-side) once
+      // created, but their name is set independently from messageIdentifier at creation time, unlike
+      // manual/flow projects where both start equal: use that to decide whether name should keep following
+      // the (possibly just edited) messageIdentifier value, or stay frozen to its own, independent value.
+      name: this.project().name === this.project().messageIdentifier ? this.form.messageIdentifier().value() : this.project().name,
       archivingSystemId: this.project().archivingSystemId,
       archivingSystemTenant: this.project().archivingSystemTenant,
       connectedToArchivingSystem: this.project().connectedToArchivingSystem,
