@@ -72,3 +72,22 @@ export type Month = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09'
 export type Year = `${number}`;
 
 export type FrenchDate = `${Day}/${Month}/${Year}`;
+
+const PLAIN_DAY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Whether the value is a plain day ("yyyy-MM-dd"), without time nor timezone.
+ */
+export function isPlainDay(value: unknown): value is string {
+  return typeof value === 'string' && PLAIN_DAY_REGEX.test(value);
+}
+
+/**
+ * Formats the day of the date, in the browser timezone, as "yyyy-MM-dd" (e.g. a day picked in a datepicker).
+ * Unlike toISOString(), it does not shift the day when the browser is not in UTC.
+ */
+export function toLocalDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}

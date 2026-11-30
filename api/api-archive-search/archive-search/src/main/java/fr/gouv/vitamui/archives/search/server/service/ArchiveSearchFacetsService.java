@@ -56,6 +56,7 @@ import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaDto;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaEltDto;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts;
+import fr.gouv.vitamui.commons.api.utils.MetadataSearchCriteriaUtils;
 import fr.gouv.vitamui.commons.vitam.api.dto.FacetBucketDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.FacetResultsDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.VitamUISearchResponseDto;
@@ -98,7 +99,6 @@ import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FINAL_ACTION
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FINAL_ACTION_KEEP_FIELD_VALUE;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FINAL_ACTION_TYPE_CONFLICT;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FR_DATE_FORMAT_WITH_SLASH;
-import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.ISO_FRENCH_FORMATER;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATTER_WITH_SLASH;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.RULES_COMPUTED;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.RULE_END_DATE;
@@ -545,11 +545,11 @@ public class ArchiveSearchFacetsService {
         String strDateExpirationCriteria;
         LocalDateTime beginDt = null;
         if (!StringUtils.isEmpty(beginDtStr)) {
-            beginDt = LocalDateTime.parse(beginDtStr, ISO_FRENCH_FORMATER);
+            beginDt = MetadataSearchCriteriaUtils.parseCriteriaDate(beginDtStr);
         }
         LocalDateTime endDt = null;
         if (!StringUtils.isEmpty(endDtStr)) {
-            endDt = LocalDateTime.parse(endDtStr, ISO_FRENCH_FORMATER);
+            endDt = MetadataSearchCriteriaUtils.parseCriteriaDate(endDtStr);
         }
         if (beginDt != null && endDt != null) {
             if (endDt.isAfter(beginDt)) {

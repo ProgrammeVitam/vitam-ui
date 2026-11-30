@@ -36,6 +36,7 @@
  */
 import { DatePipe } from '@angular/common';
 import { inject, Pipe, PipeTransform } from '@angular/core';
+import { isPlainDay } from '../date/date';
 
 @Pipe({ name: 'dateTime' })
 export class DateTimePipe implements PipeTransform {
@@ -52,6 +53,8 @@ export class DateTimePipe implements PipeTransform {
    * - Date: a JavaScript date instance
    */
   transform(value?: number | string | Date | undefined, format?: string): string | null {
+    // A plain day ("yyyy-MM-dd", e.g. a day picked in a datepicker) has no time: it is displayed as is, whatever the timezone
+    if (isPlainDay(value)) return this.datePipe.transform(`${value}T00:00:00Z`, format, '+0000');
     return this.datePipe.transform(this.appendZIfNoTimezone(this.transformTimestampToDate(value)), format);
   }
 
