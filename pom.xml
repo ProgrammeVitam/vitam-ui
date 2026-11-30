@@ -75,6 +75,13 @@
 
         <vitam.version>10.1.0-SNAPSHOT</vitam.version>
 
+        <!-- Security patches over the Spring Boot managed versions -->
+        <tomcat.version>11.0.29</tomcat.version>
+        <netty.version>4.2.18.Final</netty.version>
+        <hibernate-validator.version>9.1.5.Final</hibernate-validator.version>
+        <freemarker.version>2.3.35</freemarker.version>
+        <mongodb.version>5.15.0</mongodb.version>
+
         <!--Spring dependencies version override-->
         <!-- override it to fix CVE-2025-48924 -->
         <commons-lang3.version>3.20.0</commons-lang3.version>
