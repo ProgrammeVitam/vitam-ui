@@ -39,7 +39,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { By } from '@angular/platform-browser';
 import { EMPTY, of } from 'rxjs';
-import { BytesPipe, ConfirmDialogService, FileSelectorComponent, LoggerModule, StartupService } from 'vitamui-library';
+import { BytesPipe, ConfirmDialogService, FileSelectorComponent, LoggerModule, SnackBarService, StartupService } from 'vitamui-library';
 
 import { UploadComponent } from './upload.component';
 import { UploadService } from './upload.service';
@@ -51,11 +51,16 @@ describe('UploadComponent', () => {
 
   const matDialogRefSpy = {
     open: vi.fn().mockName('MatDialogRef.open'),
+    close: vi.fn().mockName('MatDialogRef.close'),
   };
   matDialogRefSpy.open.mockReturnValue({ afterClosed: () => of(true) });
 
   const uploadServiceSpy = {
-    uploadFile: vi.fn().mockName('UploadService.uploadFile').mockReturnValue(of({})),
+    uploadIngest: vi.fn().mockName('UploadService.uploadIngest'),
+  };
+
+  const snackBarServiceSpy = {
+    open: vi.fn().mockName('SnackBarService.open').mockResolvedValue({ dismiss: vi.fn() }),
   };
 
   const configureTestingModule = () =>
@@ -66,11 +71,18 @@ describe('UploadComponent', () => {
         { provide: MAT_DIALOG_DATA, useValue: {} },
         { provide: ConfirmDialogService, useValue: { listenToEscapeKeyPress: () => EMPTY } },
         { provide: UploadService, useValue: uploadServiceSpy },
+        { provide: SnackBarService, useValue: snackBarServiceSpy },
         { provide: StartupService, useValue: { getReferentialUrl: () => '' } },
         DecimalPipe,
         BytesPipe,
       ],
     });
+
+  const selectFile = async (file: File) => {
+    const fileSelector: FileSelectorComponent = fixture.debugElement.query(By.directive(FileSelectorComponent)).componentInstance;
+    await fileSelector.handleFilesSelection([file]);
+    await fixture.whenStable();
+  };
 
   describe('without template', () => {
     beforeEach(async () => {
@@ -93,11 +105,6 @@ describe('UploadComponent', () => {
       await fixture.whenStable();
     });
 
-    const selectFile = async (file: File) => {
-      const fileSelector: FileSelectorComponent = fixture.debugElement.query(By.directive(FileSelectorComponent)).componentInstance;
-      await fileSelector.handleFilesSelection([file]);
-      await fixture.whenStable();
-    };
     const uploadButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('mat-dialog-actions button.primary');
 
     it('should disable the upload button when no file is selected', () => {
@@ -123,6 +130,28 @@ describe('UploadComponent', () => {
           .map((error) => error.kind),
       ).toContain('invalidFiles');
       expect(uploadButton().disabled).toBe(true);
+    });
+  });
+
+  describe('upload', () => {
+    beforeEach(async () => {
+      await configureTestingModule().compileComponents();
+      fixture = TestBed.createComponent(UploadComponent);
+      component = fixture.componentInstance;
+      await fixture.whenStable();
+      await selectFile(new File(['content'], 'sip.zip'));
+      uploadServiceSpy.uploadIngest.mockClear();
+      snackBarServiceSpy.open.mockClear();
+      matDialogRefSpy.close.mockClear();
+    });
+
+    it('should start the upload, close the dialog and open the "upload started" snackbar only once', async () => {
+      await component.upload();
+
+      expect(uploadServiceSpy.uploadIngest).toHaveBeenCalledTimes(1);
+      expect(matDialogRefSpy.close).toHaveBeenCalledTimes(1);
+      expect(snackBarServiceSpy.open).toHaveBeenCalledTimes(1);
+      expect(snackBarServiceSpy.open).toHaveBeenCalledWith(expect.objectContaining({ message: 'INGEST_UPLOAD.ALERTE_MESSAGE' }));
     });
   });
 });
