@@ -30,6 +30,7 @@ public class TransactionConverterTest {
         assertEquals(collectTransactionDto.getId(), transactionDto.getId());
         assertEquals(collectTransactionDto.getStatus(), transactionDto.getStatus());
         assertEquals(collectTransactionDto.getName(), transactionDto.getName());
+        assertEquals(collectTransactionDto.getAutomaticIngest(), transactionDto.getAutomaticIngest());
     }
 
     @Test
@@ -80,6 +81,7 @@ public class TransactionConverterTest {
         collectTransactionDto.setCreationDate("2022-10-24T16:40:59.821");
         collectTransactionDto.setLastUpdate("2022-10-24T16:40:59.821");
         collectTransactionDto.setProjectId("aeeaaaaaagh23tjvabz5gal6qlt6iaaaaabq");
+        collectTransactionDto.setAutomaticIngest(Boolean.TRUE);
         return collectTransactionDto;
     }
 }

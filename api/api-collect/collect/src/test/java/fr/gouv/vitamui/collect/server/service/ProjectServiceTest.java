@@ -158,7 +158,19 @@ class ProjectServiceTest {
     @Test
     void shouldCreateTransactiontWithSuccess() throws VitamClientException, JsonProcessingException {
         // GIVEN
+        final ProjectDto projectDto = factory.manufacturePojo(ProjectDto.class);
+        projectDto.setAutomaticIngest(Boolean.TRUE);
+        RequestResponseOK<ProjectDto> projectResponseFromVitam = new RequestResponseOK<>();
+        projectResponseFromVitam.setHttpCode(200);
+        projectResponseFromVitam.setHits(1, 1, 1, 1);
+        projectResponseFromVitam.addResult(projectDto);
+        RequestResponse<JsonNode> mockProjectResponse = RequestResponse.parseFromResponse(
+            Response.ok(objectMapper.writeValueAsString(projectResponseFromVitam)).build()
+        );
+        Mockito.when(collectService.getProjectById(vitamContext, PROJECT_ID)).thenReturn(mockProjectResponse);
+
         final TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
+        transactionDto.setAutomaticIngest(Boolean.TRUE);
         RequestResponseOK<TransactionDto> responseFromVitam = new RequestResponseOK<>();
         responseFromVitam.setHttpCode(200);
         responseFromVitam.setHits(1, 1, 1, 1);
@@ -168,7 +180,7 @@ class ProjectServiceTest {
             Response.ok(objectMapper.writeValueAsString(responseFromVitam)).build()
         );
 
-        Mockito.when(collectService.initTransaction(vitamContext, transactionDto, PROJECT_ID)).thenReturn(mockResponse);
+        Mockito.when(collectService.initTransaction(eq(vitamContext), any(), eq(PROJECT_ID))).thenReturn(mockResponse);
 
         // WHEN
         CollectTransactionDto resultedTransaction = projectService.createTransactionForProject(
@@ -184,11 +196,29 @@ class ProjectServiceTest {
         assertEquals(transactionDto.getLegalStatus(), resultedTransaction.getLegalStatus());
         assertEquals(transactionDto.getAcquisitionInformation(), resultedTransaction.getAcquisitionInformation());
         assertEquals(transactionDto.getProjectId(), resultedTransaction.getProjectId());
+
+        // the transaction's automaticIngest flag must always reflect its parent project's, regardless of what the
+        // caller sent (bug #17223)
+        Mockito.verify(collectService).initTransaction(
+            eq(vitamContext),
+            Mockito.argThat(sentTransactionDto -> Boolean.TRUE.equals(sentTransactionDto.getAutomaticIngest())),
+            eq(PROJECT_ID)
+        );
     }
 
     @Test
     void shouldThrowExceptionWhenCreateTransaction() throws VitamClientException, JsonProcessingException {
         // GIVEN
+        final ProjectDto projectDto = factory.manufacturePojo(ProjectDto.class);
+        RequestResponseOK<ProjectDto> projectResponseFromVitam = new RequestResponseOK<>();
+        projectResponseFromVitam.setHttpCode(200);
+        projectResponseFromVitam.setHits(1, 1, 1, 1);
+        projectResponseFromVitam.addResult(projectDto);
+        RequestResponse<JsonNode> mockProjectResponse = RequestResponse.parseFromResponse(
+            Response.ok(objectMapper.writeValueAsString(projectResponseFromVitam)).build()
+        );
+        Mockito.when(collectService.getProjectById(vitamContext, PROJECT_ID)).thenReturn(mockProjectResponse);
+
         final TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
         RequestResponse<ProjectDto> responseFromVitam = new RequestResponse<>() {
             @Override
@@ -199,7 +229,7 @@ class ProjectServiceTest {
         RequestResponse<JsonNode> mockResponse = RequestResponse.parseFromResponse(
             Response.ok(objectMapper.writeValueAsString(responseFromVitam)).build()
         );
-        Mockito.when(collectService.initTransaction(vitamContext, transactionDto, PROJECT_ID)).thenReturn(mockResponse);
+        Mockito.when(collectService.initTransaction(eq(vitamContext), any(), eq(PROJECT_ID))).thenReturn(mockResponse);
 
         // WHEN
         assertThrows(

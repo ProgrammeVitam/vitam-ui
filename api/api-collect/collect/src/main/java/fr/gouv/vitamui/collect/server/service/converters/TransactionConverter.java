@@ -82,6 +82,7 @@ public class TransactionConverter {
         externalDto.setLastUpdate(collectTransactionDto.getLastUpdate());
         externalDto.setName(collectTransactionDto.getName());
         externalDto.setProjectId(collectTransactionDto.getProjectId());
+        externalDto.setAutomaticIngest(collectTransactionDto.getAutomaticIngest());
         return externalDto;
     }
 

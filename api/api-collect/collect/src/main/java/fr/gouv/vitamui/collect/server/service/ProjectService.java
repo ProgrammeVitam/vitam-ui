@@ -136,7 +136,9 @@ public class ProjectService {
         LOGGER.debug("CollectTransactionDto: {}", collectTransactionDto);
         try {
             SanityChecker.checkSecureParameter(projectId);
+            CollectProjectDto projectDto = getProjectById(projectId, vitamContext);
             TransactionDto transactionDto = TransactionConverter.toVitamDto(collectTransactionDto);
+            transactionDto.setAutomaticIngest(projectDto.getAutomaticIngest());
             RequestResponse<JsonNode> requestResponse = collectService.initTransaction(
                 vitamContext,
                 transactionDto,
