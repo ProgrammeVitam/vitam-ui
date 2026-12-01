@@ -4,7 +4,40 @@
 
 ## Adaptation des sources de déploiement ansible
 
+### Nouvelle base de données MongoDB `discussions`
 
+La V10.0 introduit une nouvelle base de données MongoDB, `discussions`, qui stocke les discussions.
+
+Avant de procéder à la montée de version, ajoutez la configuration de cette nouvelle base sous la clé `mongodb` du fichier `environments/group_vars/all/vault-mongodb.yml` :
+
+```sh
+ansible-vault edit --vault-password-file vault_pass.txt environments/group_vars/all/vault-mongodb.yml
+```
+
+```yaml
+    discussions:
+        db: discussions
+        user: api-discussions
+        password: changeit_discussions
+        roles: '[{ role: "readWrite", db: "discussions" }]'
+```
+
+Remplacez la valeur `changeit_discussions` par un mot de passe sécurisé propre à votre installation : le master playbook refuse les mots de passe par défaut et s'arrête si cette entrée est absente.
+
+La base, ses collections et l'utilisateur associé sont ensuite créés automatiquement lors du lancement du master playbook VitamUI.
+
+Pour que les playbooks `ansible-vitamui-exploitation/mongo_backup.yml` et `mongo_restore.yml` sauvegardent et restaurent aussi les discussions, ajoutez cette base à la variable `mongo_backup_reinstall` du fichier `environments/group_vars/all/mongodb_vars.yml` :
+
+```yaml
+mongo_backup_reinstall:
+  # ...
+  - db: "discussions"
+    collections:
+      [
+        "discussions",
+        "discussions_read"
+      ]
+```
 
 ## Procédures à exécuter AVANT la montée de version
 
