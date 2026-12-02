@@ -17,6 +17,9 @@ default_non_sortable_fields: "{{ vitamui_defaults.services.query_non_sortable_fi
 
 package_name: "vitamui-{{ vitamui_struct.vitamui_component }}-rsc"
 
+# Former frontend applications, now features of the single one (ui-portal), served under /<application>/.
+frontend_former_applications: [identity, identity-admin, referential, ingest, archive-search, collect, pastis]
+
 # APIs relayed by the vhost of each frontend to the API gateway, each one with the client certificate of its security
 # context (the gateway routes /<prefix>/... and the certificate selects the roles of the calls).
 # The single frontend application (ui-portal) calls the APIs of all its features. gateway_prefix: the prefix of the

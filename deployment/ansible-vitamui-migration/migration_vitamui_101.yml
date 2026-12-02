@@ -1,0 +1,56 @@
+---
+# Migration to V10.1
+####################
+# The frontend applications (identity, referential, ingest, archive-search, collect, pastis) are now features of the
+# single frontend application, deployed on the hosts_ui group (formerly hosts_ui_portal). This playbook removes their
+# former packages, vhosts and static resources. Run it after the upgrade, with your previous inventory, so that every
+# host of the former hosts_ui_<application> groups is cleaned.
+
+- hosts: localhost
+  any_errors_fatal: true
+  gather_facts: false
+  vars_prompt:
+    name: "confirmation"
+    prompt: "This playbook will remove the former frontend applications, now features of the single frontend application.\n> Please run it after the upgrade, with your previous inventory !\n\nAre you sure you want to run this playbook ?\nAnswer with 'YES'"
+    default: "NO"
+    private: false
+  tasks:
+    - name: Check Confirmation
+      fail: msg="Playbook run confirmation failed"
+      when: confirmation|upper != "YES"
+
+################################################################################
+
+- hosts: zone_vitamui_ui:zone_vitamui_admin
+  gather_facts: false
+  vars:
+    former_frontend_applications: [ui-identity, ui-referential, ui-ingest, ui-archive-search, ui-collect, ui-pastis]
+  tasks:
+    - name: Remove the packages of the former frontend applications
+      package:
+        name: "{{ former_frontend_applications | map('regex_replace', '^', 'vitamui-') | map('regex_replace', '$', '-rsc') | list }}"
+        state: absent
+      register: result
+      retries: "{{ packages_install_retries_number | default(2) }}"
+      until: result is succeeded
+      delay: "{{ packages_install_retries_delay | default(10) }}"
+
+    # The client certificates (ui-<application>_client.*) are kept: the single application relays the API of each
+    # feature with the certificate of its security context.
+    - name: Remove the vhosts and the static resources of the former frontend applications
+      file:
+        path: "{{ item.1 | format(item.0) }}"
+        state: absent
+      loop: "{{ former_frontend_applications | product(['/etc/nginx/conf.d/%s.conf', '/etc/nginx/conf.d/ssl/%s-ssl.conf', '/vitamui/data/%s']) | list }}"
+      register: removed_files
+
+    - name: Get the services state
+      service_facts:
+      when: removed_files is changed
+
+    # nginx may have been stopped before the upgrade: it then reads the new configuration when it starts.
+    - name: Reload nginx
+      systemd:
+        name: nginx
+        state: reloaded
+      when: removed_files is changed and ansible_facts.services['nginx.service'].state | default('') == 'running'
