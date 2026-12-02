@@ -7,7 +7,6 @@
     "analyze:design-system": "npm run build:design-system -- --stats-json ; esbuild-visualizer --metadata dist/design-system/stats.json --filename dist/design-system/stats.html",
     "analyze:portal": "npm run build:portal -- --stats-json ; esbuild-visualizer --metadata dist/portal/stats.json --filename dist/portal/stats.html",
     "build:allModules": "concurrently --max-processes 2 'npm:build:portal' 'npm:build:design-system'",
-    "build:allModulesDev": "concurrently --max-processes 2 'npm:build:portal:dev' 'npm:build:design-system:dev'",
     "build:design-system:dev": "export NODE_OPTIONS=--max_old_space_size=2048; ng build design-system --configuration development --base-href=/design-system/ --deploy-url=/design-system/",
     "build:portal:dev": "export NODE_OPTIONS=--max_old_space_size=2048; ng build portal --configuration development",
     "build:design-system": "export NODE_OPTIONS=--max_old_space_size=2048; ng build design-system --configuration production --base-href=/design-system/ --deploy-url=/design-system/",

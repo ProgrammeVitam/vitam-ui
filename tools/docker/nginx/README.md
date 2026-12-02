@@ -31,11 +31,11 @@ Overrides: copy `.env.example` to `.env` (git-ignored).
 
 ```bash
 cd ui/ui-frontend
-npm run build:allModulesDev      # ✔ portal + design-system — or one: npm run build:portal:dev
-npm run build:allModules         # ✘ NOT for local use (production build)
+npm run build:portal:dev          # ✔ the single application (add build:design-system:dev for the design system)
+npm run build:allModules          # ✘ NOT for local use (production build)
 ```
 
-A production build (`build:allModules`, `build:<app>`) excludes
+A production build (`build:allModules`, `build:portal`) excludes
 `config-dev.json` by design (ansible provides the configuration on deployed
 environments). Served locally it fails like this:
 
