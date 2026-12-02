@@ -64,8 +64,8 @@
     ProxyPassReverse /design-system {{ 'https' if vitamui.ui_design_system.secure | default(secure) | bool else 'http' }}://{{ hostvars[host]['ip_service'] }}:{{ vitamui.ui_design_system.port_service }}
 {% endfor %}
 
-    # PORTAL
-{% for host in groups['hosts_ui_portal'] %}
+    # PORTAL (hosts_ui_portal: inventories written before V10.1)
+{% for host in (groups.get('hosts_ui', []) + groups.get('hosts_ui_portal', [])) | unique %}
     ProxyPass / {{ 'https' if vitamui.ui_portal.secure | default(secure) | bool else 'http' }}://{{ hostvars[host]['ip_service'] }}:{{ vitamui.ui_portal.port_service }}/ {{ reverse_connection_params }}
     ProxyPassReverse / {{ 'https' if vitamui.ui_portal.secure | default(secure) | bool else 'http' }}://{{ hostvars[host]['ip_service'] }}:{{ vitamui.ui_portal.port_service }}/
 {% endfor %}

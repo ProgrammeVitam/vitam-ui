@@ -1,6 +1,6 @@
 ---
 
-- hosts: hosts_ui_*
+- hosts: hosts_ui:hosts_ui_*
   gather_facts: no
   any_errors_fatal: true
   roles:
@@ -8,8 +8,8 @@
     - nginx
 
 # The single frontend application: the portal and every former application (identity, referential, ingest,
-# archive-search, collect, pastis) as features. The hosts_ui_<app> groups of these applications are no longer used.
-- hosts: hosts_ui_portal
+# archive-search, collect, pastis) as features. hosts_ui_portal: inventories written before V10.1.
+- hosts: hosts_ui:hosts_ui_portal
   gather_facts: no
   any_errors_fatal: true
   roles:

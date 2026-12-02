@@ -19,13 +19,16 @@ dbSecurity.certificates.deleteMany({});
 
 {{ insertCertificate(pki_dir + '/vitamui-services/clients/cas-server/cas-server.pem', 'cas_context', 'hosts_cas_server') }}
 
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-portal/ui-portal.pem', 'ui_portal_context', 'hosts_ui_portal') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-identity/ui-identity.pem', 'ui_identity_context', 'hosts_ui_identity') }}
+{# The single frontend application relays the API of each feature with the certificate of its security context.
+   hosts_ui_portal: inventories written before V10.1. #}
+{% set ui_group = 'hosts_ui' if groups['hosts_ui'] | default([]) | length > 0 else 'hosts_ui_portal' %}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-portal/ui-portal.pem', 'ui_portal_context', ui_group) }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-identity/ui-identity.pem', 'ui_identity_context', ui_group) }}
 {{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-identity-admin/ui-identity-admin.pem', 'ui_admin_identity_context', 'hosts_ui_identity_admin') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-referential/ui-referential.pem', 'ui_referential_context', 'hosts_ui_referential') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-archive-search/ui-archive-search.pem', 'ui_archive_search_context', 'hosts_ui_archive_search') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-ingest/ui-ingest.pem', 'ui_ingest_context', 'hosts_ui_ingest') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-pastis/ui-pastis.pem', 'ui_pastis_context', 'hosts_ui_pastis') }}
-{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-collect/ui-collect.pem', 'ui_collect_context', 'hosts_ui_collect') }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-referential/ui-referential.pem', 'ui_referential_context', ui_group) }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-archive-search/ui-archive-search.pem', 'ui_archive_search_context', ui_group) }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-ingest/ui-ingest.pem', 'ui_ingest_context', ui_group) }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-pastis/ui-pastis.pem', 'ui_pastis_context', ui_group) }}
+{{ insertCertificate(pki_dir + '/vitamui-services/clients/ui-collect/ui-collect.pem', 'ui_collect_context', ui_group) }}
 
 print("END security.populate_certificates.js");
