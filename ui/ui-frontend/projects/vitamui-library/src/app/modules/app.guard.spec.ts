@@ -36,7 +36,7 @@
  */
 import { inject, TestBed } from '@angular/core/testing';
 
-import { ActivatedRouteSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router } from '@angular/router';
 import { AppGuard } from './app.guard';
 import { ApplicationService } from './application.service';
 import { AuthService } from './auth.service';
@@ -71,7 +71,12 @@ const expectedApp = [
 ];
 
 describe('AppGuard', () => {
+  let portalRouterPath: string | undefined;
+  let location: { href?: string };
+
   beforeEach(() => {
+    portalRouterPath = undefined;
+    location = {};
     TestBed.configureTestingModule({
       imports: [],
       providers: [
@@ -83,12 +88,13 @@ describe('AppGuard', () => {
         {
           provide: StartupService,
           useValue: {
-            getPortalUrl: () => '',
+            getPortalUrl: () => 'https://dev.vitamui.com',
+            getPortalRouterPath: () => portalRouterPath,
             setTenantIdentifier: () => {},
           },
         },
         { provide: ApplicationService, useValue: { applications: expectedApp } },
-        { provide: WINDOW_LOCATION, useValue: {} },
+        { provide: WINDOW_LOCATION, useFactory: () => location },
       ],
     });
   });
@@ -108,6 +114,23 @@ describe('AppGuard', () => {
     param.data = { appId: 'BAD_APP' };
 
     expect(guard.canActivate(param)).toBeFalsy();
+  }));
+
+  it('should open the portal of the single application with the router', inject([AppGuard], (guard: AppGuard) => {
+    portalRouterPath = '/';
+    const param: ActivatedRouteSnapshot = new ActivatedRouteSnapshot();
+    param.data = { appId: 'BAD_APP' };
+
+    expect(guard.canActivate(param)).toEqual(TestBed.inject(Router).parseUrl('/'));
+    expect(location.href).toBeUndefined();
+  }));
+
+  it('should open the portal of another application by reloading the page', inject([AppGuard], (guard: AppGuard) => {
+    const param: ActivatedRouteSnapshot = new ActivatedRouteSnapshot();
+    param.data = { appId: 'BAD_APP' };
+
+    expect(guard.canActivate(param)).toBe(false);
+    expect(location.href).toBe('https://dev.vitamui.com');
   }));
 
   it('should allow activation with good app', inject([AppGuard], (guard: AppGuard) => {

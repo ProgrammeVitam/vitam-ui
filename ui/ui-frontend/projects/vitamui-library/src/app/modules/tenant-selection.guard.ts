@@ -36,31 +36,28 @@
  */
 import { Injectable, inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router } from '@angular/router';
-import { ApplicationService } from './application.service';
 import { AuthService } from './auth.service';
-import { WINDOW_LOCATION } from './injection-tokens';
 import { TenantsByApplication } from './models/user/tenants-by-application.interface';
-import { TENANT_SELECTION_URL_CONDITION, TenantSelectionService } from './tenant-selection.service';
+import { TenantSelectionService } from './tenant-selection.service';
 import { SnackBarService } from './components/snack-bar/snack-bar.service';
 import { routePath } from './route-path';
 
 @Injectable()
 export class TenantSelectionGuard {
   private readonly authService = inject(AuthService);
-  private readonly appService = inject(ApplicationService);
   private readonly router = inject(Router);
   private readonly tenantSelectionService = inject(TenantSelectionService);
-  private readonly location = inject(WINDOW_LOCATION);
   private readonly snackBarService = inject(SnackBarService);
 
   canActivate(route: ActivatedRouteSnapshot): boolean {
     if (route.params['tenantIdentifier']) {
       return true;
     } else if (this.tenantSelectionService.getSelectedTenant()) {
-      this.appService.getApplications$().subscribe((data) => {
-        const application = data.find((appFromService) => appFromService.identifier === route.data['appId']);
-        this.location.href = application.url + TENANT_SELECTION_URL_CONDITION + this.tenantSelectionService.getSelectedTenant().identifier;
-      });
+      // redirect user to the page of the selected tenant, with the router: in the single application, reloading the page
+      // to open one of its features would restart it
+      // (this guard is on the 'tenant' route: the identifier follows it)
+      this.router.navigate(routePath(route).concat([this.tenantSelectionService.getSelectedTenant().identifier.toString()]));
+      return false;
     }
 
     const tenantsByApp: TenantsByApplication = this.authService.user.tenantsByApp.find(
