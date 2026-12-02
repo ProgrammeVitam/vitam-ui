@@ -21,7 +21,8 @@ upstream CAS {
 
 upstream PORTAL {
   ip_hash;
-{% for h in groups['hosts_ui_portal'] %}
+{# hosts_ui_portal: inventories written before V10.1 #}
+{% for h in (groups.get('hosts_ui', []) + groups.get('hosts_ui_portal', [])) | unique %}
   server {{ hostvars[h].ip_service }}:{{ vitamui.ui_portal.port_service }};
 {% endfor %}
 }
