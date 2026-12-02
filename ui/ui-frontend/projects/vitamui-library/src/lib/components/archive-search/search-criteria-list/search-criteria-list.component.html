@@ -3,6 +3,7 @@
     <button
       mat-menu-item
       (click)="storedSearchCriteriaHistory.emit(criteria)"
+      (keydown.enter)="storedSearchCriteriaHistory.emit(criteria)"
       [vitamuiTooltip]="criteria.name"
       [vitamuiTooltipShowDelay]="300"
     >
@@ -12,7 +13,12 @@
           <span class="criteria-date">{{ criteria.savingDate | dateTime: 'dd/MM/yyyy' }}</span>
         </div>
         <div>
-          <i class="material-icons btn-delete" (click)="deleteSearchCriteriaHistory(criteria)">delete</i>
+          <i
+            class="material-icons btn-delete"
+            (click)="deleteSearchCriteriaHistory(criteria)"
+            (keydown.enter)="deleteSearchCriteriaHistory(criteria)"
+            >delete</i
+          >
         </div>
       </div>
     </button>

@@ -103,7 +103,7 @@
         </div>
       </div>
       @if (searchCriteriaHistories.length === 0) {
-        <div class="no-results-center search-criterias" (click)="onCancel()">
+        <div class="no-results-center search-criterias" (click)="onCancel()" (keydown.enter)="onCancel()">
           {{ 'ARCHIVE_SEARCH.SEARCH_CRITERIA_SAVER.NO_RESULTS' | translate }}
         </div>
       }
@@ -120,6 +120,6 @@
 
   <!-- Close Button -->
   <button class="col btn link cancel close-button">
-    <i class="vitamui-icon vitamui-icon-close" (click)="closeSaveCriteriaForm()"></i>
+    <i class="vitamui-icon vitamui-icon-close" (click)="closeSaveCriteriaForm()" (keydown.enter)="closeSaveCriteriaForm()"></i>
   </button>
 </div>

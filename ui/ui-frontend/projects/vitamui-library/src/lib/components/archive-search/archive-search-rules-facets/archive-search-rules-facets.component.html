@@ -1,7 +1,9 @@
 <mat-tab-group [selectedIndex]="defaultFacetTabIndex()">
   <mat-tab>
     <ng-template mat-tab-label>
-      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.STORAGE_RULE' | translate }} </span>
+      <span (click)="showHideFacets(true)" (keydown.enter)="showHideFacets(true)">
+        {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.STORAGE_RULE' | translate }}
+      </span>
     </ng-template>
 
     @if (facetsVisibles) {
@@ -16,7 +18,9 @@
   </mat-tab>
   <mat-tab>
     <ng-template mat-tab-label>
-      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.APPRAISAL_RULE' | translate }} </span>
+      <span (click)="showHideFacets(true)" (keydown.enter)="showHideFacets(true)">
+        {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.APPRAISAL_RULE' | translate }}
+      </span>
     </ng-template>
 
     @if (facetsVisibles) {
@@ -31,7 +35,9 @@
   </mat-tab>
   <mat-tab>
     <ng-template mat-tab-label>
-      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.ACCESS_RULE' | translate }} </span>
+      <span (click)="showHideFacets(true)" (keydown.enter)="showHideFacets(true)">
+        {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.ACCESS_RULE' | translate }}
+      </span>
     </ng-template>
 
     @if (facetsVisibles) {
@@ -46,7 +52,9 @@
   </mat-tab>
   <mat-tab>
     <ng-template mat-tab-label>
-      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.DISSEMINATION' | translate }} </span>
+      <span (click)="showHideFacets(true)" (keydown.enter)="showHideFacets(true)">
+        {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.DISSEMINATION' | translate }}
+      </span>
     </ng-template>
 
     @if (facetsVisibles) {
@@ -61,7 +69,9 @@
   </mat-tab>
   <mat-tab>
     <ng-template mat-tab-label>
-      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.REUSE' | translate }} </span>
+      <span (click)="showHideFacets(true)" (keydown.enter)="showHideFacets(true)">
+        {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.REUSE' | translate }}
+      </span>
     </ng-template>
 
     @if (facetsVisibles) {

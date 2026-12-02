@@ -1,6 +1,11 @@
 <div class="vitamui-table-head text-color">
   <div class="col-5">
-    <i class="clickable material-icons mat-icon-rtl-mirror arrow-icon" [style.fontSize.px]="20" (click)="showlistOfRulesBloc()">
+    <i
+      class="clickable material-icons mat-icon-rtl-mirror arrow-icon"
+      [style.fontSize.px]="20"
+      (click)="showlistOfRulesBloc()"
+      (keydown.enter)="showlistOfRulesBloc()"
+    >
       {{ listOfRulesCollapsed ? 'expand_less' : 'expand_more' }}
     </i>
     {{ getRuleCategoryName(ruleCategory()) }}
@@ -28,6 +33,7 @@
               class="vitamui-row d-flex align-items-center"
               [ngClass]="ruleCategory() === 'HoldRule' ? 'enabled-div clickable' : 'disabled-div'"
               (click)="getHoldRuleInformations(rule)"
+              (keydown.enter)="getHoldRuleInformations(rule)"
             >
               <div class="col-4 text">{{ rule.Rule }}</div>
               <div class="col-3 text">{{ rule.StartDate | dateTime: 'dd/MM/yyyy' }}</div>
@@ -42,7 +48,12 @@
 </div>
 @if (isToShowPropertiesList) {
   <div class="vitamui-table-head">
-    <i class="clickable material-icons mat-icon-rtl-mirror arrow-icon" [style.fontSize.px]="20" (click)="showListOfPropertiesBloc()">
+    <i
+      class="clickable material-icons mat-icon-rtl-mirror arrow-icon"
+      [style.fontSize.px]="20"
+      (click)="showListOfPropertiesBloc()"
+      (keydown.enter)="showListOfPropertiesBloc()"
+    >
       {{ listOfPropertiesCollapsed ? 'expand_less' : 'expand_more' }}
     </i>
     {{ 'ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.PROPERTIES' | translate }}
