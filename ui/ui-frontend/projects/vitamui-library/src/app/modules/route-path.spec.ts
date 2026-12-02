@@ -55,6 +55,10 @@ describe('routePath', () => {
       'tenant',
     ]);
   });
+
+  it('should give one command per segment of a route consuming several of them', () => {
+    expect(routePath(snapshot([], ['archive-search'], ['tenant', '1']))).toEqual(['/', 'archive-search', 'tenant', '1']);
+  });
 });
 
 describe('appRouterPath', () => {

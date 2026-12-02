@@ -41,7 +41,8 @@ import { ActivatedRouteSnapshot } from '@angular/router';
  * feature in the single application) are skipped: an empty command would add an empty segment to the URL.
  */
 export function routePath(route: ActivatedRouteSnapshot): string[] {
-  return ['/', ...route.pathFromRoot.map((r) => r.url.toString()).filter((path) => path !== '')];
+  // One command per URL segment: a route may consume several of them (e.g. 'tenant/:tenantIdentifier')
+  return ['/', ...route.pathFromRoot.flatMap((r) => r.url.map((segment) => segment.path)).filter((path) => path !== '')];
 }
 
 /**
