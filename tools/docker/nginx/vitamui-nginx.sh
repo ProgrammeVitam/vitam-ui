@@ -169,7 +169,7 @@ preflight() {
 build_hint() {
   info "    build (development configuration, the only one embedding config-dev.json):"
   info "      cd ../../../ui/ui-frontend"
-  info "      npm run build:allModulesDev        # or npm run build:portal:dev"
+  info "      npm run build:portal:dev           # and build:design-system:dev for the design system"
   info "    or, without building anything, serve the app live:"
   info "      cd ../../../ui/ui-frontend && npm run start:vitamui   # or start:design-system"
 }
