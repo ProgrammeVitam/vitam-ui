@@ -34,7 +34,8 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnDestroy, OnInit, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 
@@ -85,6 +86,7 @@ import { OntologyGroupComponent } from './ontology-group/ontology-group.componen
 })
 export class OntologyComponent extends SidenavPage<Ontology | SchemaElement> implements OnInit, OnDestroy {
   dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly translateService = inject(TranslateService);
@@ -127,7 +129,7 @@ export class OntologyComponent extends SidenavPage<Ontology | SchemaElement> imp
   }
 
   private subscribeToTenantChanges(): void {
-    this.globalEventService.tenantEvent.subscribe(() => this.refreshList());
+    this.globalEventService.tenantEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshList());
   }
 
   private initializePermissions(): void {
