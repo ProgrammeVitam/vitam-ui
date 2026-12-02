@@ -39,6 +39,26 @@ mongo_backup_reinstall:
       ]
 ```
 
+### Secret des URL de téléchargement signées (story #16283)
+
+La V10.0 introduit un secret dédié à la signature des URL de téléchargement. Il est notamment utilisé, sans valeur par défaut, par les services `archive-search` et `collect`.
+
+Avant de procéder à la montée de version, ajoutez la clé `vitamui_defaults.services.download.signed_url.secret` dans le fichier `environments/group_vars/all/vault-vitamui.yml`, comme illustré dans `vault-vitamui.yml.example` :
+
+```sh
+ansible-vault edit --vault-password-file vault_pass.txt environments/group_vars/all/vault-vitamui.yml
+```
+
+```yaml
+vitamui_defaults:
+  services:
+    download:
+      signed_url:
+        secret: changeit_download_signed_url_secret
+```
+
+Remplacez la valeur `changeit_download_signed_url_secret` par un secret sécurisé propre à votre installation.
+
 ## Procédures à exécuter AVANT la montée de version
 
 ### Mise à jour des dépôts (YUM/APT)
