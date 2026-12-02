@@ -36,10 +36,32 @@
  */
 import { Component, inject, OnChanges, SimpleChanges, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { InheritedPropertyDto, RuleActionDetails, Unit, UnitRuleDto } from '../../../../app/modules/models/units/unit.interface';
+import {
+  InheritanceRuleDto,
+  InheritedPropertyDto,
+  InheritedRulesDto,
+  RuleActionDetails,
+  RuleCategoryVitamUiDto,
+  Unit,
+  UnitRuleDto,
+} from '../../../../app/modules/models/units/unit.interface';
 import { Logger } from '../../../../app/modules/logger/logger';
 import { PipesModule } from '../../../../app/modules/pipes/pipes.module';
 import { NgClass } from '@angular/common';
+
+type RuleCategory = keyof InheritedRulesDto;
+
+const HOLD_RULE = 'HoldRule';
+/** Rule categories whose inherited properties (e.g. the final action) are displayed in a properties list. */
+const RULE_CATEGORIES_WITH_PROPERTIES = ['AppraisalRule', 'StorageRule', 'ClassificationRule'];
+const RULE_CATEGORIES = [...RULE_CATEGORIES_WITH_PROPERTIES, 'AccessRule', 'ReuseRule', 'DisseminationRule', HOLD_RULE];
+const CLASSIFICATION_RULE_PROPERTIES = [
+  'ClassificationAudience',
+  'ClassificationLevel',
+  'NeedReassessingAuthorization',
+  'ClassificationReassessingDate',
+  'ClassificationOwner',
+];
 
 @Component({
   selector: 'vitamui-archive-unit-rules-informations-tab',
@@ -67,6 +89,14 @@ export class ArchiveUnitRulesInformationsTabComponent implements OnChanges {
   isToShowPropertiesList: boolean;
   isToShowRulesList: boolean;
   isToShowBlockedRulesList: boolean;
+  /** Properties of the selected hold rule, in their display order. */
+  readonly holdRuleProperties: (keyof RuleActionDetails)[] = [
+    'HoldReason',
+    'HoldOwner',
+    'PreventRearrangement',
+    'HoldReassessingDate',
+    'HoldEndDate',
+  ];
 
   ngOnChanges(changes: SimpleChanges): void {
     this.initializeParameters();
@@ -162,200 +192,51 @@ export class ArchiveUnitRulesInformationsTabComponent implements OnChanges {
 
   getInheritedRulesDetails(archiveUnit: Unit) {
     const ruleCategory = this.ruleCategory();
-    if (archiveUnit && archiveUnit.InheritedRules) {
-      switch (ruleCategory) {
-        case 'AppraisalRule':
-          if (archiveUnit.InheritedRules.AppraisalRule && archiveUnit.InheritedRules.AppraisalRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.AppraisalRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.AppraisalRule.Rules.length !== 0;
-          }
-          if (archiveUnit.InheritedRules.AppraisalRule && archiveUnit.InheritedRules.AppraisalRule.Properties) {
-            this.propertiesList = archiveUnit.InheritedRules.AppraisalRule.Properties;
-
-            this.isToShowPropertiesList = true;
-            this.categoryHasPropertiesList = archiveUnit.InheritedRules.AppraisalRule.Properties.length !== 0;
-          }
-          break;
-        case 'StorageRule':
-          if (archiveUnit.InheritedRules.StorageRule && archiveUnit.InheritedRules.StorageRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.StorageRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.StorageRule.Rules.length !== 0;
-          }
-          if (archiveUnit.InheritedRules.StorageRule && archiveUnit.InheritedRules.StorageRule.Properties) {
-            this.propertiesList = archiveUnit.InheritedRules.StorageRule.Properties;
-            this.isToShowPropertiesList = true;
-            this.categoryHasPropertiesList = archiveUnit.InheritedRules.StorageRule.Properties.length !== 0;
-          }
-          break;
-        case 'AccessRule':
-          if (archiveUnit.InheritedRules.AccessRule && archiveUnit.InheritedRules.AccessRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.AccessRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.AccessRule.Rules.length !== 0;
-          }
-          this.isToShowPropertiesList = false;
-          break;
-        case 'ReuseRule':
-          if (archiveUnit.InheritedRules.ReuseRule && archiveUnit.InheritedRules.ReuseRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.ReuseRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.ReuseRule.Rules.length !== 0;
-          }
-          this.isToShowPropertiesList = false;
-          break;
-        case 'DisseminationRule':
-          if (archiveUnit.InheritedRules.DisseminationRule && archiveUnit.InheritedRules.DisseminationRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.DisseminationRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.DisseminationRule.Rules.length !== 0;
-          }
-          this.isToShowPropertiesList = false;
-
-          break;
-        case 'HoldRule':
-          if (archiveUnit.InheritedRules.HoldRule && archiveUnit.InheritedRules.HoldRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.HoldRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.HoldRule.Rules.length !== 0;
-          }
-          this.categoryHasPropertiesList = true;
-          this.isToShowPropertiesList = true;
-
-          break;
-
-        case 'ClassificationRule':
-          if (archiveUnit.InheritedRules.ClassificationRule && archiveUnit.InheritedRules.ClassificationRule.Rules) {
-            this.unitRuleDTO = archiveUnit.InheritedRules.ClassificationRule.Rules;
-            this.isToShowRulesList = archiveUnit.InheritedRules.ClassificationRule.Rules.length !== 0;
-          }
-          if (archiveUnit.InheritedRules.ClassificationRule && archiveUnit.InheritedRules.ClassificationRule.Properties) {
-            this.propertiesList = archiveUnit.InheritedRules.ClassificationRule.Properties;
-            this.isToShowPropertiesList = true;
-            this.categoryHasPropertiesList = archiveUnit.InheritedRules.ClassificationRule.Properties.length !== 0;
-          }
-          break;
-
-        default:
-          this.logger.warn('No Category with name ', ruleCategory, 'found');
-          break;
+    if (archiveUnit?.InheritedRules) {
+      if (RULE_CATEGORIES.includes(ruleCategory)) {
+        this.setInheritedRules(archiveUnit.InheritedRules[ruleCategory as RuleCategory], ruleCategory);
+      } else {
+        this.logger.warn('No Category with name ', ruleCategory, 'found');
       }
     }
 
-    if (archiveUnit && archiveUnit['#management']) {
-      switch (ruleCategory) {
-        case 'AppraisalRule':
-          if (archiveUnit['#management'].AppraisalRule && archiveUnit['#management'].AppraisalRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].AppraisalRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].AppraisalRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].AppraisalRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].AppraisalRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
+    if (archiveUnit?.['#management'] && RULE_CATEGORIES.includes(ruleCategory)) {
+      this.addBlockedRules(archiveUnit['#management'][ruleCategory as RuleCategory]?.Inheritance);
+    }
+  }
 
-          break;
+  private setInheritedRules(inheritedRules: InheritedRulesDto[RuleCategory], ruleCategory: string) {
+    if (inheritedRules?.Rules) {
+      this.unitRuleDTO = inheritedRules.Rules;
+      this.isToShowRulesList = inheritedRules.Rules.length !== 0;
+    }
+    if (ruleCategory === HOLD_RULE) {
+      this.categoryHasPropertiesList = true;
+      this.isToShowPropertiesList = true;
+    } else if (RULE_CATEGORIES_WITH_PROPERTIES.includes(ruleCategory)) {
+      if (inheritedRules?.Properties) {
+        this.propertiesList = inheritedRules.Properties;
+        this.isToShowPropertiesList = true;
+        this.categoryHasPropertiesList = inheritedRules.Properties.length !== 0;
+      }
+    } else {
+      this.isToShowPropertiesList = false;
+    }
+  }
 
-        case 'StorageRule':
-          if (archiveUnit['#management'].StorageRule && archiveUnit['#management'].StorageRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].StorageRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].StorageRule.Inheritance.PreventRulesId) {
-              const list: string[] = archiveUnit['#management'].StorageRule.Inheritance.PreventRulesId;
-              this.isToShowBlockedRulesList = archiveUnit['#management'].StorageRule.Inheritance.PreventRulesId.length !== 0;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        case 'AccessRule':
-          if (archiveUnit['#management'].AccessRule && archiveUnit['#management'].AccessRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].AccessRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].AccessRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].AccessRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].AccessRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        case 'ReuseRule':
-          if (archiveUnit['#management'].ReuseRule && archiveUnit['#management'].ReuseRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].ReuseRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].ReuseRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].ReuseRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].ReuseRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        case 'DisseminationRule':
-          if (archiveUnit['#management'].DisseminationRule && archiveUnit['#management'].DisseminationRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].DisseminationRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].DisseminationRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].DisseminationRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].DisseminationRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        case 'HoldRule':
-          if (archiveUnit['#management'].HoldRule && archiveUnit['#management'].HoldRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].HoldRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].HoldRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].HoldRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].HoldRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        case 'ClassificationRule':
-          if (archiveUnit['#management'].ClassificationRule && archiveUnit['#management'].ClassificationRule.Inheritance) {
-            this.isPreventInheritance = archiveUnit['#management'].ClassificationRule.Inheritance.PreventInheritance;
-            if (archiveUnit['#management'].ClassificationRule.Inheritance.PreventRulesId) {
-              this.isToShowBlockedRulesList = archiveUnit['#management'].ClassificationRule.Inheritance.PreventRulesId.length !== 0;
-              const list: string[] = archiveUnit['#management'].ClassificationRule.Inheritance.PreventRulesId;
-              if (list) {
-                list.forEach((ruleId) => {
-                  this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
-                });
-              }
-            }
-          }
-
-          break;
-
-        default:
-          break;
+  private addBlockedRules(inheritance: InheritanceRuleDto) {
+    if (inheritance) {
+      this.isPreventInheritance = inheritance.PreventInheritance;
+      const preventRulesIds: string[] = inheritance.PreventRulesId;
+      if (preventRulesIds) {
+        this.isToShowBlockedRulesList = preventRulesIds.length !== 0;
+        preventRulesIds.forEach((ruleId) => {
+          this.unitRuleDTO.push({ Rule: ruleId, status: 'BLOCKED' });
+        });
       }
     }
   }
+
   getClassificationRulePropertyName(property: string) {
     if (property) {
       return this.translateService.instant(
@@ -392,38 +273,14 @@ export class ArchiveUnitRulesInformationsTabComponent implements OnChanges {
   }
 
   getClassificationRulePropertyStatus(property: string) {
-    const archiveUnitRules = this.archiveUnitRules();
-    if (archiveUnitRules['#management'] && archiveUnitRules['#management'].ClassificationRule) {
-      switch (property) {
-        case 'ClassificationAudience':
-          return archiveUnitRules['#management'].ClassificationRule.ClassificationAudience
-            ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
-            : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
-
-        case 'ClassificationLevel':
-          return archiveUnitRules['#management'].ClassificationRule.ClassificationLevel
-            ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
-            : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
-
-        case 'NeedReassessingAuthorization':
-          return archiveUnitRules['#management'].ClassificationRule.NeedReassessingAuthorization
-            ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
-            : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
-
-        case 'ClassificationReassessingDate':
-          return archiveUnitRules['#management'].ClassificationRule.ClassificationReassessingDate
-            ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
-            : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
-
-        case 'ClassificationOwner':
-          return archiveUnitRules['#management'].ClassificationRule.ClassificationOwner
-            ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
-            : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
-
-        default:
-          this.logger.warn('No property found');
-          break;
+    const classificationRule = this.archiveUnitRules()['#management']?.ClassificationRule;
+    if (classificationRule) {
+      if (CLASSIFICATION_RULE_PROPERTIES.includes(property)) {
+        return classificationRule[property as keyof RuleCategoryVitamUiDto]
+          ? this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.CARRIED')
+          : this.translateService.instant('ARCHIVE_SEARCH.ARCHIVE_UNIT_RULES_DETAILS.RULE_STATUS.INHERITED');
       }
+      this.logger.warn('No property found');
     }
   }
 

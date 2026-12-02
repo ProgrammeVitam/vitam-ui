@@ -34,10 +34,12 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LoggerModule } from '../../../../app/modules/logger/logger.module';
 import { ResultFacet, ResultFacetList } from '../../../../app/modules/models/criteria/search-criteria.interface';
 import { ArchiveFacetsService } from './archive-facets.service';
+import { VitamTenantConfigService } from '../../../../app/modules/vitam-tenant-config.service';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('ArchiveFacetsService', () => {
@@ -130,7 +132,11 @@ describe('ArchiveFacetsService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LoggerModule.forRoot()],
-      providers: [provideHttpClient(withInterceptorsFromDi()), ArchiveFacetsService],
+      providers: [
+        provideHttpClient(withInterceptorsFromDi()),
+        ArchiveFacetsService,
+        { provide: VitamTenantConfigService, useValue: { tenantConfig: signal({ resultThreshold: 1000 }) } },
+      ],
     });
 
     archiveFacetsService = TestBed.inject(ArchiveFacetsService);
@@ -164,5 +170,41 @@ describe('ArchiveFacetsService', () => {
   it('should call extractNodesFacetsResults and return an empty array', () => {
     const resultFacets = archiveFacetsService.extractNodesFacetsResults(facetResultsInputWithoutNode);
     expect(resultFacets).toEqual(expectedResultNodesFacetsWithoutNode);
+  });
+  it('should call extractRulesFacetsResults for the distinct rules of each category', () => {
+    const categories = [
+      'APPRAISAL_RULE',
+      'ACCESS_RULE',
+      'DISSEMINATION_RULE',
+      'REUSE_RULE',
+      'HOLD_RULE',
+      'CLASSIFICATION_RULE',
+      'STORAGE_RULE',
+    ];
+    const resultFacets = archiveFacetsService.extractRulesFacetsResults(
+      categories.map((category) => ({ name: 'RULES_COMPUTED_NUMBER_' + category, buckets: [{ value: category + '-1', count: 2 }] })),
+    );
+
+    expect(resultFacets.appraisalRuleFacets.rulesListFacets).toEqual([{ node: 'APPRAISAL_RULE-1', count: 2 }]);
+    expect(resultFacets.accessRuleFacets.rulesListFacets).toEqual([{ node: 'ACCESS_RULE-1', count: 2 }]);
+    expect(resultFacets.disseminationRuleFacets.rulesListFacets).toEqual([{ node: 'DISSEMINATION_RULE-1', count: 2 }]);
+    expect(resultFacets.reuseRuleFacets.rulesListFacets).toEqual([{ node: 'REUSE_RULE-1', count: 2 }]);
+    expect(resultFacets.holdRuleFacets.rulesListFacets).toEqual([{ node: 'HOLD_RULE-1', count: 2 }]);
+    expect(resultFacets.classificationRuleFacets.rulesListFacets).toEqual([{ node: 'CLASSIFICATION_RULE-1', count: 2 }]);
+    expect(resultFacets.storageRuleFacets.rulesListFacets).toEqual([{ node: 'STORAGE_RULE-1', count: 2 }]);
+    expect(resultFacets.storageRuleFacets.finalActionsFacets).toBeUndefined();
+  });
+
+  it('should return empty rules facets without facets results', () => {
+    expect(archiveFacetsService.extractRulesFacetsResults(null).appraisalRuleFacets).toBeUndefined();
+    expect(archiveFacetsService.extractRulesFacetsResults([]).appraisalRuleFacets.rulesListFacets).toBeUndefined();
+    expect(archiveFacetsService.extractNodesFacetsResults(null)).toEqual([]);
+  });
+
+  it('should display the count only when it is exact or below the results threshold', () => {
+    expect(archiveFacetsService.getFacetTextByExactCountFlag(12, true, 5000)).toEqual('12');
+    expect(archiveFacetsService.getFacetTextByExactCountFlag(12, false, 999)).toEqual('12');
+    expect(archiveFacetsService.getFacetTextByExactCountFlag(12, false, 1000)).toEqual('-');
+    expect(archiveFacetsService.getFacetTextByExactCountFlag(-1, true, 10)).toEqual('-');
   });
 });

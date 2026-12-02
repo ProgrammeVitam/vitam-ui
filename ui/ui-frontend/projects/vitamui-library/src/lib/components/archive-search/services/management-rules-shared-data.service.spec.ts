@@ -35,6 +35,7 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom, Observable } from 'rxjs';
 import { ManagementRulesSharedDataService } from './management-rules-shared-data.service';
 
 describe('ManagementRulesSharedDataService', () => {
@@ -47,5 +48,46 @@ describe('ManagementRulesSharedDataService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+  it.each<[string, (value: any) => void, () => Observable<any>, any]>([
+    ['rule category', (value) => service.emitRuleCategory(value), () => service.getRuleCategory(), 'AppraisalRule'],
+    ['access contract', (value) => service.emitAccessContract(value), () => service.getAccessContract(), 'contract'],
+    ['selected items', (value) => service.emitselectedItems(value), () => service.getselectedItems(), 3],
+    ['selected items observable', (value) => service.emitselectedItems(value), () => service.selectedItem, 4],
+    ['bulk operations threshold', (value) => service.emitBulkOperationsThreshold(value), () => service.getBulkOperationsThreshold(), 100],
+    [
+      'criteria search list to save',
+      (value) => service.emitCriteriaSearchListToSave(value),
+      () => service.getCriteriaSearchListToSave(),
+      [{ criteria: 'Title' }],
+    ],
+    [
+      'criteria search list to save observable',
+      (value) => service.emitCriteriaSearchListToSave(value),
+      () => service.allCriteriaSearchListToSave,
+      [{ criteria: 'Description' }],
+    ],
+    ['DSL query', (value) => service.emitCriteriaSearchDSLQuery(value), () => service.getCriteriaSearchDSLQuery(), { criteriaList: [] }],
+    ['DSL query observable', (value) => service.emitCriteriaSearchDSLQuery(value), () => service.allCriteriaSearchDSLQuery, { size: 1 }],
+    ['rule actions', (value) => service.emitRuleActions(value), () => service.getRuleActions(), [{ rule: 'R1' }]],
+    ['rule actions observable', (value) => service.emitRuleActions(value), () => service.allRuleActions, [{ rule: 'R2' }]],
+    ['management rules', (value) => service.emitManagementRules(value), () => service.getManagementRules(), [{ category: 'AccessRule' }]],
+    ['management rules observable', (value) => service.emitManagementRules(value), () => service.allManagementRules, [{ category: 'X' }]],
+    ['exact count', (value) => service.emitHasExactCount(value), () => service.getHasExactCount(), true],
+    ['exact count observable', (value) => service.emitHasExactCount(value), () => service.hasExactCounts, true],
+    ['rule duplication', (value) => service.emitIsRuleDuplicated(value), () => service.getIsRuleDuplicated(), true],
+  ])('should share the %s', async (_, emit, get, value) => {
+    emit(value);
+
+    expect(await firstValueFrom(get())).toEqual(value);
+  });
+
+  it('should have default values', async () => {
+    expect(await firstValueFrom(service.getRuleCategory())).toEqual('');
+    expect(await firstValueFrom(service.getselectedItems())).toEqual(0);
+    expect(await firstValueFrom(service.getBulkOperationsThreshold())).toEqual(-1);
+    expect(await firstValueFrom(service.getCriteriaSearchDSLQuery())).toBeNull();
+    expect(await firstValueFrom(service.getHasExactCount())).toBe(false);
+    expect(await firstValueFrom(service.getIsRuleDuplicated())).toBe(false);
   });
 });

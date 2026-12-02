@@ -76,4 +76,62 @@ describe('ClassificationTreeComponent', () => {
 
     expect(showNodeDetail).toHaveBeenCalledWith('unitId');
   });
+  it('should emit the node to add to the search criteria', () => {
+    const addToSearchCriteria = vi.fn();
+    component.addToSearchCriteria.subscribe(addToSearchCriteria);
+    const node = { id: 'nodeId' } as FilingHoldingSchemeNode;
+
+    component.addToSearchCriteriaList(node);
+
+    expect(addToSearchCriteria).toHaveBeenCalledWith(node);
+  });
+
+  it('should emit the view switch and the panel closing', () => {
+    const switchView = vi.fn();
+    const closePanel = vi.fn();
+    component.switchView.subscribe(switchView);
+    component.closePanel.subscribe(closePanel);
+
+    component.onViewSwitched();
+    component.onClosePanel();
+
+    expect(switchView).toHaveBeenCalledOnce();
+    expect(closePanel).toHaveBeenCalledOnce();
+  });
+
+  it('should tell whether a node has children', () => {
+    const parent = { id: 'parent', children: [{ id: 'child' }] } as FilingHoldingSchemeNode;
+    const leaf = { id: 'leaf', children: [] } as FilingHoldingSchemeNode;
+
+    expect(component.nodeHasChidren(0, parent)).toBe(true);
+    expect(component.nodeHasNoChidren(0, parent)).toBe(false);
+    expect(component.nodeHasChidren(0, leaf)).toBe(false);
+    expect(component.nodeHasNoChidren(0, leaf)).toBe(true);
+  });
+
+  it('should show the nodes with matches or every node', () => {
+    const node = { id: 'node', count: 0 } as FilingHoldingSchemeNode;
+
+    expect(component.nodeHasMatchsOrShowAll(node)).toBeFalsy();
+
+    fixture.componentRef.setInput('showEveryNodes', true);
+    expect(component.nodeHasMatchsOrShowAll(node)).toBe(true);
+  });
+
+  it('should return the icon of a node', () => {
+    expect(component.getNodeUnitIcon({ id: 'node', type: 'RecordGrp', unitType: 'INGEST' } as FilingHoldingSchemeNode)).toBeTruthy();
+  });
+
+  it('should display the nodes of the tree', () => {
+    const dataSource = new MatTreeNestedDataSource<FilingHoldingSchemeNode>();
+    dataSource.data = [
+      { id: 'parent', title: 'Parent', count: 2, children: [{ id: 'child', title: 'Child', count: 1, children: [] }] },
+    ] as FilingHoldingSchemeNode[];
+    fixture.componentRef.setInput('nestedDataSourceFull', dataSource);
+    fixture.componentRef.setInput('showEveryNodes', true);
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelectorAll('vitamui-tree-node').length).toBeGreaterThan(0);
+  });
 });
