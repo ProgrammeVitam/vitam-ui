@@ -50,6 +50,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.ObjectUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -61,6 +62,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static fr.gouv.vitam.common.database.builder.query.QueryHelper.and;
@@ -99,6 +101,7 @@ public final class MetadataSearchCriteriaUtils {
     public static final String COMPUTED_FIELDS = "#computedInheritedRules.";
     public static final String MAX_END_DATE_FIELD = ".MaxEndDate";
     public static final String RULES_END_DATE_FIELD = ".Rules.EndDate";
+    private static final Pattern PLAIN_DAY_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
     public static final String RULES_RULE_ID_FIELD = ".Rules.Rule";
     public static final String INHERITANCE_ORIGIN_FIELD = ".InheritanceOrigin";
     public static final String INHERITED_RULE_IDS_FIELD = ".InheritedRuleIds";
@@ -834,7 +837,7 @@ public final class MetadataSearchCriteriaUtils {
                 String endDtStr = valueEndDate.getEndInterval();
 
                 if (!ObjectUtils.isEmpty(beginDtStr)) {
-                    LocalDateTime beginDt = LocalDateTime.parse(beginDtStr, ArchiveSearchConsts.ISO_FRENCH_FORMATER);
+                    LocalDateTime beginDt = parseCriteriaDate(beginDtStr);
                     VitamQueryHelper.addParameterCriteria(
                         intervalQueryByInterval,
                         ArchiveSearchConsts.CriteriaOperators.GTE,
@@ -844,7 +847,7 @@ public final class MetadataSearchCriteriaUtils {
                 }
 
                 if (!ObjectUtils.isEmpty(endDtStr)) {
-                    LocalDateTime endDt = LocalDateTime.parse(endDtStr, ArchiveSearchConsts.ISO_FRENCH_FORMATER);
+                    LocalDateTime endDt = parseCriteriaDate(endDtStr);
                     VitamQueryHelper.addParameterCriteria(
                         intervalQueryByInterval,
                         ArchiveSearchConsts.CriteriaOperators.LTE,
@@ -1084,16 +1087,17 @@ public final class MetadataSearchCriteriaUtils {
         if (!CollectionUtils.isEmpty(searchValues)) {
             String finalSearchKey = searchKey;
             searchValues.forEach(searchValue -> {
-                LocalDateTime startDate = LocalDateTime.parse(searchValue, ArchiveSearchConsts.ISO_FRENCH_FORMATER)
-                    .withHour(0)
-                    .withMinute(0)
-                    .withSecond(0)
-                    .withNano(0);
+                // A plain day is the chosen day. Legacy ISO values: the UTC day, plus one day as before
+                LocalDate day = isPlainDay(searchValue)
+                    ? LocalDate.parse(searchValue)
+                    : LocalDateTime.parse(searchValue, ArchiveSearchConsts.ISO_FRENCH_FORMATER)
+                        .toLocalDate()
+                        .plusDays(1);
                 try {
                     subQueryOr.add(
                         VitamQueryHelper.buildSubQueryByOperator(
                             finalSearchKey,
-                            ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(startDate.plusDays(1)),
+                            ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(day),
                             operator
                         )
                     );
@@ -1446,7 +1450,7 @@ public final class MetadataSearchCriteriaUtils {
                 }
                 if (isADate(searchCriteria) && !isADateToReplace(searchCriteria)) {
                     queryToFill.add(
-                        buildStartDateEndDateQuery(
+                        buildDateQuery(
                             searchCriteria.getCriteria(),
                             searchCriteria
                                 .getValues()
@@ -1544,7 +1548,7 @@ public final class MetadataSearchCriteriaUtils {
         return subQueryAnd;
     }
 
-    private static Query buildStartDateEndDateQuery(
+    private static Query buildDateQuery(
         String searchCriteria,
         final List<String> searchValues,
         ArchiveSearchConsts.CriteriaOperators operator
@@ -1567,18 +1571,42 @@ public final class MetadataSearchCriteriaUtils {
         }
         if (!CollectionUtils.isEmpty(searchValues)) {
             for (String value : searchValues) {
-                ZonedDateTime searchDate = ZonedDateTime.parse(value).withZoneSameInstant(ZoneId.systemDefault());
-                subQueryOr.add(
-                    VitamQueryHelper.buildSubQueryByOperator(
-                        criteria,
-                        ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(searchDate),
-                        operator
-                    )
-                );
+                subQueryOr.add(VitamQueryHelper.buildSubQueryByOperator(criteria, formatCriteriaDay(value), operator));
             }
             subQueryAnd.add(subQueryOr);
         }
         return subQueryAnd;
+    }
+
+    /**
+     * Values sent as a plain day ("yyyy-MM-dd") are the day chosen by the user: they are used as is, without any timezone
+     * conversion. Other values (from saved searches and URLs built before) are ISO date-times, converted to the server
+     * timezone as before.
+     */
+    private static String formatCriteriaDay(String value) {
+        if (isPlainDay(value)) {
+            return ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(LocalDate.parse(value));
+        }
+        ZonedDateTime searchDate = ZonedDateTime.parse(value).withZoneSameInstant(ZoneId.systemDefault());
+        return ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(searchDate);
+    }
+
+    /**
+     * Whether the value of a date criterion is a plain day ("yyyy-MM-dd", without time nor timezone), as sent by the date
+     * pickers: such a value is the day chosen by the user and must be used without any timezone conversion.
+     */
+    public static boolean isPlainDay(String value) {
+        return value != null && PLAIN_DAY_PATTERN.matcher(value).matches();
+    }
+
+    /**
+     * Parses the value of a date criterion: a plain day ("yyyy-MM-dd") is used as is (at start of day). Other values
+     * (from saved searches and URLs built before) are ISO date-times parsed as before, i.e. the day in UTC.
+     */
+    public static LocalDateTime parseCriteriaDate(String value) {
+        return isPlainDay(value)
+            ? LocalDate.parse(value).atStartOfDay()
+            : LocalDateTime.parse(value, ArchiveSearchConsts.ISO_FRENCH_FORMATER);
     }
 
     private static boolean isVirtualPositionWithParent(SearchCriteriaEltDto searchCriteria) {
@@ -1756,9 +1784,18 @@ public final class MetadataSearchCriteriaUtils {
             .collect(Collectors.toList());
         if (isADateToReplace(searchCriteria)) {
             String stringDate = searchCriteria.getValues().get(0).getValue();
-            LocalDateTime date = LocalDateTime.parse(stringDate, ArchiveSearchConsts.ISO_FRENCH_FORMATER);
-            String theDay = ArchiveSearchConsts.ISO_FRENCH_FORMATER.format(date);
-            String theNextDay = ArchiveSearchConsts.ISO_FRENCH_FORMATER.format(date.plusDays(1));
+            String theDay;
+            String theNextDay;
+            if (isPlainDay(stringDate)) {
+                // The chosen day, from its start to the start of the next day, without timezone conversion
+                LocalDate date = LocalDate.parse(stringDate);
+                theDay = ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(date);
+                theNextDay = ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATER.format(date.plusDays(1));
+            } else {
+                LocalDateTime date = LocalDateTime.parse(stringDate, ArchiveSearchConsts.ISO_FRENCH_FORMATER);
+                theDay = ArchiveSearchConsts.ISO_FRENCH_FORMATER.format(date);
+                theNextDay = ArchiveSearchConsts.ISO_FRENCH_FORMATER.format(date.plusDays(1));
+            }
             BooleanQuery andQuery = and();
             VitamQueryHelper.addParameterCriteria(
                 andQuery,

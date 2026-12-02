@@ -39,6 +39,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { environment } from 'projects/archive-search/src/environments/environment';
 import {
+  CriteriaDataType,
+  CriteriaOperator,
+  CriteriaSearchCriteria,
   InjectorModule,
   LoggerModule,
   SearchCriteriaTypeEnum,
@@ -78,5 +81,19 @@ describe('CriteriaSearchComponent', () => {
     const response = 'ACCESS_RULE';
     expect(component.getCategoryName(SearchCriteriaTypeEnum.ACCESS_RULE)).not.toBeNull();
     expect(component.getCategoryName(SearchCriteriaTypeEnum.ACCESS_RULE)).toEqual(response);
+  });
+
+  it('should display the chosen day of a date criterion, whatever the browser timezone', () => {
+    fixture.componentRef.setInput('criteriaKey', 'TransactedDate');
+    fixture.componentRef.setInput('criteriaVal', {
+      key: 'TransactedDate',
+      category: SearchCriteriaTypeEnum.FIELDS,
+      dataType: CriteriaDataType.DATE,
+      operator: CriteriaOperator.LTE,
+      values: [{ value: { id: 'TransactedDate', value: '2018-07-12' }, label: '2018-07-12', keyTranslated: true }],
+    } as unknown as CriteriaSearchCriteria);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('12/07/2018');
   });
 });

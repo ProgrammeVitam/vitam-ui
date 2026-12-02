@@ -186,13 +186,29 @@ describe('SearchCriteriaService', () => {
       ]);
     });
 
-    it('should convert dates to ISO strings and apply the date config of the key', async () => {
-      const criterion = await single({ beginDt: new Date('2020-01-02T03:04:05.000Z') });
+    it('should convert dates to the picked day and apply the date config of the key', async () => {
+      const criterion = await single({ beginDt: new Date(2020, 0, 2) });
 
       expect(criterion.keyElt).toEqual('START_DATE');
-      expect(criterion.valueElt.value).toEqual('2020-01-02T03:04:05.000Z');
+      expect(criterion.valueElt.value).toEqual('2020-01-02');
       expect(criterion.operator).toEqual(CriteriaOperator.GTE);
       expect(criterion.dataType).toEqual(CriteriaDataType.DATE);
+    });
+
+    // A day picked in a datepicker: local midnight, whatever the browser timezone
+    it.each([['beginDt'], ['endDt'], ['TransactedDate']])(
+      'should send the picked day of %s as yyyy-MM-dd, without timezone shift',
+      async (key) => {
+        const criterion = await single({ [key]: new Date(2018, 6, 12) });
+
+        expect(criterion.valueElt.value).toEqual('2018-07-12');
+      },
+    );
+
+    it('should send the picked day of a nested date (e.g. other criteria) as yyyy-MM-dd', async () => {
+      const criterion = await single({ otherCriteria: { TransactedDate: new Date(2018, 6, 12) } });
+
+      expect(criterion.valueElt.value).toEqual('2018-07-12');
     });
 
     it('should use the LTE operator for the end date field and its alias', async () => {

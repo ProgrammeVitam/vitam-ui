@@ -85,6 +85,7 @@ import { SchemaService } from '../../schema/schema.service';
 import { Collection } from '../schema/collection.enum';
 import { Schema } from '../schema/schema.interface';
 import { firstValueFrom } from 'rxjs';
+import { toLocalDay } from '../../date/date';
 
 const SEPARATOR = '|';
 
@@ -118,7 +119,8 @@ export class SearchCriteriaService {
         Object.entries(object)
           .filter(([_key, value]) => typeof value === 'boolean' || Boolean(value))
           .flatMap(async ([key, value]): Promise<SearchCriteriaAddAction[]> => {
-            if (value instanceof Date) return await this.entryToSearchCriteria([key, value.toISOString()], splittableValues);
+            // Dates come from datepickers: send the picked day, without timezone (see toLocalDay)
+            if (value instanceof Date) return await this.entryToSearchCriteria([key, toLocalDay(value)], splittableValues);
             if (typeof value === 'string' || value instanceof Array)
               return await this.entryToSearchCriteria([key, value], splittableValues);
             if (typeof value === 'object' && value.value && value.type?.value !== undefined) {

@@ -54,6 +54,7 @@ describe('DateTimePipe', () => {
     it('formats date correctly', () => {
       expect(pipe.transform(null)).toBe(null);
       expect(pipe.transform(undefined)).toBe(null);
+      expect(pipe.transform('2024-10-24', 'dd/MM/yyyy')).toBe('24/10/2024'); // Plain day: displayed as is, whatever the timezone
 
       expect(pipe.transform('2024-10-24T00:00:00.000Z', 'dd/MM/yyyy')).toBe('24/10/2024');
       expect(pipe.transform('2024-10-24T23:59:59.999Z', 'dd/MM/yyyy')).toBe('24/10/2024');
@@ -83,6 +84,7 @@ describe('DateTimePipe', () => {
     it('formats date correctly', () => {
       expect(pipe.transform(null)).toBe(null);
       expect(pipe.transform(undefined)).toBe(null);
+      expect(pipe.transform('2024-10-24', 'dd/MM/yyyy')).toBe('24/10/2024'); // Plain day: displayed as is, whatever the timezone
 
       expect(pipe.transform('2024-10-24T00:00:00.000Z', 'dd/MM/yyyy')).toBe('24/10/2024');
       expect(pipe.transform('2024-10-24T23:59:59.999Z', 'dd/MM/yyyy')).toBe('25/10/2024');
@@ -112,6 +114,7 @@ describe('DateTimePipe', () => {
     it('formats date correctly', () => {
       expect(pipe.transform(null)).toBe(null);
       expect(pipe.transform(undefined)).toBe(null);
+      expect(pipe.transform('2024-10-24', 'dd/MM/yyyy')).toBe('24/10/2024'); // Plain day: displayed as is, whatever the timezone
 
       expect(pipe.transform('2024-10-24T00:00:00.000Z', 'dd/MM/yyyy')).toBe('23/10/2024');
       expect(pipe.transform('2024-10-24T23:59:59.999Z', 'dd/MM/yyyy')).toBe('24/10/2024');

@@ -36,6 +36,7 @@
  */
 import { CriteriaDataType, CriteriaOperator } from '../../../../app/modules/models/criteria/criteria.enums';
 import { SearchCriteriaAddAction, SearchCriteriaTypeEnum } from '../../../../app/modules/models/criteria/search-criteria.interface';
+import { toLocalDay } from '../../../../app/modules/date/date';
 
 interface ManagementRuleSearchCriteria extends SearchCriteriaAddAction {}
 
@@ -71,18 +72,20 @@ export class ManagementRuleSearchHelper {
     endDate: Date | string | null = null,
     category: SearchCriteriaTypeEnum,
   ): ManagementRuleSearchCriteria {
-    const start = startDate instanceof Date ? startDate : new Date(startDate);
-    const label = startDate instanceof Date ? startDate.toISOString() : startDate.toString();
+    // Dates come from datepickers: send the picked day, without timezone (see toLocalDay)
+    const toCriteriaDay = (date: Date | string): string => (date instanceof Date ? toLocalDay(date) : date.toString());
+    const start = toCriteriaDay(startDate);
+    const label = start;
 
-    let value = start.toISOString();
+    let value = start;
     let beginInterval = '';
-    let endInterval = startDate.toString();
+    let endInterval = start;
 
     if (endDate) {
-      const end = endDate instanceof Date ? endDate : new Date(endDate);
-      value = start.toISOString() + '|' + end.toISOString();
-      beginInterval = startDate.toString();
-      endInterval = endDate.toString();
+      const end = toCriteriaDay(endDate);
+      value = start + '|' + end;
+      beginInterval = start;
+      endInterval = end;
     }
 
     return {

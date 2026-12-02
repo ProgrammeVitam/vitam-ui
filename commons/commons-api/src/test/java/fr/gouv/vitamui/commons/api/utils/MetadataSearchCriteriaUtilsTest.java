@@ -46,11 +46,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 import static fr.gouv.vitam.common.database.builder.query.QueryHelper.and;
 import static fr.gouv.vitamui.commons.api.utils.MetadataSearchCriteriaUtils.fillQueryFromMgtRulesCriteriaList;
@@ -58,9 +60,188 @@ import static fr.gouv.vitamui.commons.api.utils.MetadataSearchCriteriaUtils.fill
 @ExtendWith(SpringExtension.class)
 public class MetadataSearchCriteriaUtilsTest {
 
+    private static final TimeZone DEFAULT_TIME_ZONE = TimeZone.getDefault();
+
     @AfterEach
     void resetNonSortableFields() {
         NonSortableFields.setNonSortableFields(Map.of());
+    }
+
+    @AfterEach
+    void restoreDefaultTimeZone() {
+        TimeZone.setDefault(DEFAULT_TIME_ZONE);
+    }
+
+    private static SearchCriteriaEltDto dateCriteria(
+        String criteria,
+        ArchiveSearchConsts.CriteriaCategory category,
+        ArchiveSearchConsts.CriteriaOperators operator,
+        CriteriaValue value
+    ) {
+        return new SearchCriteriaEltDto()
+            .setCriteria(criteria)
+            .setCategory(category)
+            .setOperator(operator.name())
+            .setValues(List.of(value))
+            .setDataType(ArchiveSearchConsts.CriteriaDataType.DATE.name());
+    }
+
+    private static String dateQuery(ArchiveSearchConsts.CriteriaOperators operator, String value)
+        throws InvalidCreateOperationException {
+        BooleanQuery queryToFill = and();
+        MetadataSearchCriteriaUtils.fillQueryFromCriteriaList(
+            queryToFill,
+            List.of(
+                dateCriteria(
+                    "TransactedDate",
+                    ArchiveSearchConsts.CriteriaCategory.FIELDS,
+                    operator,
+                    new CriteriaValue().setValue(value)
+                )
+            )
+        );
+        return queryToFill.toString();
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        {
+            "UTC, GTE",
+            "UTC, LTE",
+            "Europe/Paris, GTE",
+            "Europe/Paris, LTE",
+            "Asia/Tokyo, GTE",
+            "Asia/Tokyo, LTE",
+            "America/New_York, GTE",
+            "America/New_York, LTE",
+        }
+    )
+    void dateCriteriaWithPlainDayIsUsedWithoutTimezoneConversion(
+        String timeZone,
+        ArchiveSearchConsts.CriteriaOperators operator
+    ) throws InvalidCreateOperationException {
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone));
+
+        Assertions.assertEquals(
+            "{\"$and\":[{\"$or\":[{\"$" + operator.name().toLowerCase() + "\":{\"TransactedDate\":\"2018-07-12\"}}]}]}",
+            dateQuery(operator, "2018-07-12")
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "UTC, 2018-07-11", "Europe/Paris, 2018-07-12" })
+    void dateCriteriaWithLegacyIsoValueIsConvertedToServerTimezone(String timeZone, String expectedDay)
+        throws InvalidCreateOperationException {
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone));
+
+        Assertions.assertEquals(
+            "{\"$and\":[{\"$or\":[{\"$lte\":{\"TransactedDate\":\"" + expectedDay + "\"}}]}]}",
+            dateQuery(ArchiveSearchConsts.CriteriaOperators.LTE, "2018-07-11T22:00:00.000Z")
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "UTC", "Europe/Paris", "Asia/Tokyo", "America/New_York" })
+    void equalDateCriteriaWithPlainDayMatchesTheWholeDay(String timeZone) throws InvalidCreateOperationException {
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone));
+
+        Assertions.assertEquals(
+            "{\"$and\":[{\"$gte\":{\"TransactedDate\":\"2018-07-12\"}},{\"$lt\":{\"TransactedDate\":\"2018-07-13\"}}]}",
+            dateQuery(ArchiveSearchConsts.CriteriaOperators.EQ, "2018-07-12")
+        );
+    }
+
+    @Test
+    void equalDateCriteriaWithLegacyIsoValueKeepsTheSameQuery() throws InvalidCreateOperationException {
+        Assertions.assertEquals(
+            "{\"$and\":[{\"$gte\":{\"TransactedDate\":\"2018-07-11T22:00:00.000Z\"}},{\"$lt\":{\"TransactedDate\":\"2018-07-12T22:00:00.000Z\"}}]}",
+            dateQuery(ArchiveSearchConsts.CriteriaOperators.EQ, "2018-07-11T22:00:00.000Z")
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "UTC", "Europe/Paris", "Asia/Tokyo", "America/New_York" })
+    void ruleDateIntervalWithPlainDaysIsUsedWithoutTimezoneConversion(String timeZone)
+        throws InvalidCreateOperationException {
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone));
+        BooleanQuery query = and();
+
+        fillQueryFromMgtRulesCriteriaList(
+            query,
+            List.of(
+                dateCriteria(
+                    ArchiveSearchConsts.RULE_END_DATE,
+                    ArchiveSearchConsts.CriteriaCategory.ACCESS_RULE,
+                    ArchiveSearchConsts.CriteriaOperators.LTE,
+                    new CriteriaValue("2018-07-12", "2018-07-20")
+                ),
+                new SearchCriteriaEltDto()
+                    .setCriteria(ArchiveSearchConsts.RULE_ORIGIN_CRITERIA)
+                    .setCategory(ArchiveSearchConsts.CriteriaCategory.ACCESS_RULE)
+                    .setOperator(ArchiveSearchConsts.CriteriaOperators.EQ.name())
+                    .setValues(
+                        List.of(
+                            new CriteriaValue()
+                                .setValue(ArchiveSearchConsts.RuleOriginValues.ORIGIN_HAS_AT_LEAST_ONE.name())
+                        )
+                    )
+            )
+        );
+
+        Assertions.assertTrue(
+            query.toString().matches(".*\\{\"\\$gte\":\\{\"[^\"]+\":\"2018-07-12\"}}.*"),
+            query.toString()
+        );
+        Assertions.assertTrue(
+            query.toString().matches(".*\\{\"\\$lte\":\\{\"[^\"]+\":\"2018-07-20\"}}.*"),
+            query.toString()
+        );
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "UTC", "Europe/Paris", "Asia/Tokyo", "America/New_York" })
+    void ruleDateWithPlainDayIsUsedWithoutTimezoneConversion(String timeZone) throws InvalidCreateOperationException {
+        TimeZone.setDefault(TimeZone.getTimeZone(timeZone));
+        BooleanQuery query = and();
+
+        fillQueryFromMgtRulesCriteriaList(
+            query,
+            List.of(
+                dateCriteria(
+                    ArchiveSearchConsts.MANAGEMENT_RULE_START_DATE,
+                    ArchiveSearchConsts.CriteriaCategory.APPRAISAL_RULE,
+                    ArchiveSearchConsts.CriteriaOperators.GTE,
+                    new CriteriaValue().setValue("2018-07-12")
+                )
+            )
+        );
+
+        Assertions.assertTrue(query.toString().contains("\"2018-07-12\""), query.toString());
+    }
+
+    @Test
+    void ruleDateWithLegacyIsoValueKeepsTheSameDay() throws InvalidCreateOperationException {
+        BooleanQuery query = and();
+
+        fillQueryFromMgtRulesCriteriaList(
+            query,
+            List.of(
+                dateCriteria(
+                    ArchiveSearchConsts.MANAGEMENT_RULE_START_DATE,
+                    ArchiveSearchConsts.CriteriaCategory.APPRAISAL_RULE,
+                    ArchiveSearchConsts.CriteriaOperators.GTE,
+                    new CriteriaValue().setValue("2018-07-11T22:00:00.000Z")
+                )
+            )
+        );
+
+        Assertions.assertTrue(query.toString().contains("\"2018-07-12\""), query.toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "2018-07-12, 2018-07-12T00:00", "2018-07-11T22:00:00.000Z, 2018-07-11T22:00" })
+    void parseCriteriaDateReadsPlainDaysAndLegacyIsoValues(String value, String expected) {
+        Assertions.assertEquals(LocalDateTime.parse(expected), MetadataSearchCriteriaUtils.parseCriteriaDate(value));
     }
 
     @Test

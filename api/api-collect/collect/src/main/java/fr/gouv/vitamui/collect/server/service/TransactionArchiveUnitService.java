@@ -72,6 +72,7 @@ import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.api.exception.InvalidTypeException;
 import fr.gouv.vitamui.commons.api.exception.RequestEntityTooLargeException;
 import fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts;
+import fr.gouv.vitamui.commons.api.utils.MetadataSearchCriteriaUtils;
 import fr.gouv.vitamui.commons.api.utils.OntologyServiceReader;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.RuleCommonService;
@@ -142,7 +143,6 @@ import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FINAL_ACTION
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.FR_DATE_FORMAT_WITH_SLASH;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.HOLDING_UNIT_TYPE;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.INGEST_ARCHIVE_TYPE;
-import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.ISO_FRENCH_FORMATER;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.ONLY_DATE_FRENCH_FORMATTER_WITH_SLASH;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.RULES_COMPUTED;
 import static fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts.RULE_END_DATE;
@@ -720,11 +720,11 @@ public class TransactionArchiveUnitService {
             String endDtStr = endDateCriteria.get().getValues().get(0).getEndInterval();
             LocalDateTime beginDt = null;
             if (!StringUtils.isEmpty(beginDtStr)) {
-                beginDt = LocalDateTime.parse(beginDtStr, ISO_FRENCH_FORMATER);
+                beginDt = MetadataSearchCriteriaUtils.parseCriteriaDate(beginDtStr);
             }
             LocalDateTime endDt = null;
             if (!StringUtils.isEmpty(endDtStr)) {
-                endDt = LocalDateTime.parse(endDtStr, ISO_FRENCH_FORMATER);
+                endDt = MetadataSearchCriteriaUtils.parseCriteriaDate(endDtStr);
             }
             if (beginDt != null && endDt != null) {
                 strDateExpirationCriteria = endDt.isAfter(beginDt)
