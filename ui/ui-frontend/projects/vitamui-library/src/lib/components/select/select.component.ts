@@ -407,7 +407,9 @@ export class SelectComponent extends AbstractFormInputDirective implements After
   protected clearAllSelectedOptions(): void {
     this.showOnlySelectedOption = false;
     this.control.reset();
-    this.onChange(this.multiple() ? [] : undefined);
+    // null, not undefined: a signal forms field bound via [formField] treats an undefined value as a pruned/orphan
+    // field, which corrupts the field tree (NG01902) the next time it is read.
+    this.onChange(this.multiple() ? [] : null);
   }
 
   protected onSearch(value: string): void {
