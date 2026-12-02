@@ -77,6 +77,29 @@ describe('InfiniteScrollTable', () => {
       expect(infiniteScrollTable.pending()).toBe(false);
       expect(infiniteScrollTable.dataSource()).toEqual(['value1', 'value2']);
     });
+
+    it('should ignore the result once the table is destroyed', async () => {
+      // A subclass closing updatedData when it is destroyed
+      class DestroyableTable extends InfiniteScrollTable<any> {
+        destroy() {
+          this.updatedData.unsubscribe();
+        }
+
+        get updatedDataSubject() {
+          return this.updatedData;
+        }
+      }
+      const serviceMock = new SearchServiceMock();
+      const infiniteScrollTable = new DestroyableTable(serviceMock);
+      vi.spyOn(serviceMock, 'search').mockReturnValue(timer(10).pipe(map(() => ['value1'])));
+      infiniteScrollTable.search();
+      infiniteScrollTable.destroy();
+      // next() throws an ObjectUnsubscribedError on a closed subject
+      const next = vi.spyOn(infiniteScrollTable.updatedDataSubject, 'next');
+      await vi.advanceTimersByTimeAsync(10);
+      expect(next).not.toHaveBeenCalled();
+      expect(infiniteScrollTable.pending()).toBe(false);
+    });
   });
 
   describe('loadMore', () => {
