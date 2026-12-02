@@ -175,7 +175,7 @@ describe('SelectComponent', () => {
       await selectOptions[0].click();
 
       // Check value is unset
-      expect(testHostComponent.control.value).toEqual(undefined);
+      expect(testHostComponent.control.value).toEqual(null);
     });
   });
 
