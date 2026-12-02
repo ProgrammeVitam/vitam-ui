@@ -40,8 +40,8 @@ import { Pipe, PipeTransform } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { of, Subject, throwError } from 'rxjs';
 import { CriteriaDataType, CriteriaOperator } from '../../../../app/modules/models/criteria/criteria.enums';
 import { InjectorModule } from '../../../../app/modules/helper/injector.module';
 import { LoggerModule } from '../../../../app/modules/logger/logger.module';
@@ -50,7 +50,10 @@ import {
   CriteriaSearchCriteria,
   SearchCriteriaStatusEnum,
   SearchCriteriaTypeEnum,
+  SearchCriteriaValue,
 } from '../../../../app/modules/models/criteria/search-criteria.interface';
+import { ORIGIN_WAITING_RECALCULATE, WAITING_RECALCULATE } from '../../../../app/modules/models/criteria/search-criteria-configs';
+import { ConfirmDialogService } from '../../../../app/modules/components/common-confirm-dialog/confirm-dialog.service';
 import { SnackBarService } from '../../../../app/modules/components/snack-bar/snack-bar.service';
 import { ArchiveSharedDataService } from '../services/archive-shared-data.service';
 import { SearchCriteriaSaverComponent } from './search-criteria-saver.component';
@@ -342,6 +345,354 @@ describe('SearchCriteriaSaverComponent', () => {
       await configureWithOriginalSearchCriteria(buildOriginalSearchCriteria(undefined));
 
       expect(keyLabelComponent.displaySearchCriterias[0].label).toEqual('Extended.Ext1');
+    });
+  });
+});
+
+describe('SearchCriteriaSaverComponent behaviour', () => {
+  let component: SearchCriteriaSaverComponent;
+  let fixture: ComponentFixture<SearchCriteriaSaverComponent>;
+  let dialogRef: { close: ReturnType<typeof vi.fn> };
+  let searchCriteriaSaverService: {
+    saveSearchCriteriaHistory: ReturnType<typeof vi.fn>;
+    updateSearchCriteriaHistory: ReturnType<typeof vi.fn>;
+  };
+  let snackBarService: { open: ReturnType<typeof vi.fn> };
+  let confirmDialogService: { confirmBeforeClosing: ReturnType<typeof vi.fn> };
+  let archiveSharedDataService: ArchiveSharedDataService;
+
+  const waitingRecalculateCriteria = (): SearchCriteriaEltements => ({
+    criteria: WAITING_RECALCULATE,
+    values: [{ id: WAITING_RECALCULATE, value: 'true' }],
+    category: 'FIELDS',
+    dataType: CriteriaDataType.STRING,
+    operator: CriteriaOperator.EQ,
+    keyTranslated: false,
+    valueTranslated: false,
+  });
+
+  const history = (id: string, savingDate: string, searchCriteriaList: SearchCriteriaEltements[] = []): SearchCriteriaHistory => ({
+    id,
+    name: `name ${id}`,
+    savingDate,
+    searchCriteriaList,
+  });
+
+  const searchCriteria = (
+    key: string,
+    dataType: string,
+    values: Partial<SearchCriteriaValue>[],
+    keyTranslated = false,
+    category = SearchCriteriaTypeEnum.FIELDS,
+  ): CriteriaSearchCriteria => ({
+    key,
+    operator: CriteriaOperator.EQ,
+    category,
+    values: values as SearchCriteriaValue[],
+    keyTranslated,
+    valueTranslated: false,
+    dataType,
+  });
+
+  function createComponent(data: any = {}, histories: SearchCriteriaHistory[] = null) {
+    dialogRef = { close: vi.fn() };
+    searchCriteriaSaverService = { saveSearchCriteriaHistory: vi.fn(), updateSearchCriteriaHistory: vi.fn() };
+    snackBarService = { open: vi.fn() };
+    confirmDialogService = { confirmBeforeClosing: vi.fn() };
+    TestBed.configureTestingModule({
+      imports: [SearchCriteriaSaverComponent],
+      providers: [
+        ArchiveSharedDataService,
+        DatePipe,
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: SearchCriteriaSaverService, useValue: searchCriteriaSaverService },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+        { provide: SnackBarService, useValue: snackBarService },
+        { provide: ConfirmDialogService, useValue: confirmDialogService },
+      ],
+    });
+    archiveSharedDataService = TestBed.inject(ArchiveSharedDataService);
+    if (histories) {
+      archiveSharedDataService.emitAllSearchCriteriaHistory(histories);
+    }
+    const translateService = TestBed.inject(TranslateService);
+    translateService.setTranslation('fr', {
+      ARCHIVE_SEARCH: {
+        SEARCH_CRITERIA_FILTER: { FIELDS: { TITLE: 'Intitulé', translatedLabel: 'Libellé traduit' } },
+        SEARCH_CRITERIA_BETWEEN: 'entre',
+        SEARCH_CRITERIA_AND: 'et',
+        SEARCH_CRITERIA_GTE: 'après',
+        SEARCH_CRITERIA_LTE: 'avant',
+        SEARCH_CRITERIA_SAVER: { NO_VALUE_FOUND_TO_DISPLAY: 'Aucune valeur' },
+      },
+    });
+    translateService.use('fr');
+    fixture = TestBed.createComponent(SearchCriteriaSaverComponent);
+    component = fixture.componentInstance;
+  }
+
+  it('should initialize from the dialog data and sort the saved search criteria', () => {
+    const older = history('older', '2020-01-01T00:00:00Z');
+    const newer = history('newer', '2024-01-01T00:00:00Z');
+    const searchCriteriaHistory = history('current', '2024-06-01T00:00:00Z');
+
+    createComponent({ criteria: 'criteria', searchCriteriaHistory, nbCriterias: 3 }, [older, newer]);
+
+    expect(component.criteria).toEqual('criteria');
+    expect(component.searchCriteriaHistory).toBe(searchCriteriaHistory);
+    expect(component.nbCriterias).toEqual(3);
+    expect(component.displaySearchCriterias).toEqual([]);
+    expect(component.searchCriteriaHistories.map(({ id }) => id)).toEqual(['newer', 'older']);
+  });
+
+  describe('display of the search criteria', () => {
+    function display(criteria: CriteriaSearchCriteria[]) {
+      createComponent({ originalSearchCriteria: new Map(criteria.map((criterion) => [criterion.key, criterion])) });
+      return component.displaySearchCriterias.map(({ label, value, category, type }: any) => ({ label, value, category, type }));
+    }
+
+    it('should display the string values with their translation, their label or a default text', () => {
+      expect(
+        display([
+          searchCriteria('TITLE', 'STRING', [{ label: 'translatedLabel', value: { id: 'id1', value: 'v1' } }], true),
+          searchCriteria('Description', 'STRING', [
+            { label: 'raw label', value: { id: 'id2', value: 'v2' } },
+            { value: { id: 'id3', value: 'v3' } },
+          ]),
+        ]),
+      ).toEqual([
+        { label: 'Intitulé', value: 'Libellé traduit', category: 'FIELDS', type: 'STRING' },
+        { label: 'Description', value: 'raw label', category: 'FIELDS', type: 'STRING' },
+        { label: 'Description', value: 'Aucune valeur', category: 'FIELDS', type: 'STRING' },
+      ]);
+    });
+
+    it('should display the dates and the intervals', () => {
+      expect(
+        display([
+          searchCriteria('StartDate', 'DATE', [{ value: { id: 'd', value: '2024-03-15' } }]),
+          searchCriteria('EndDate', 'INTERVAL', [
+            { value: { id: 'i1', beginInterval: '2024-01-01', endInterval: '2024-12-31' } },
+            { value: { id: 'i2', beginInterval: '2024-01-01' } },
+            { value: { id: 'i3', endInterval: '2024-12-31' } },
+          ]),
+        ]).map(({ value }) => value),
+      ).toEqual(['15/03/2024', 'entre 01/01/2024 et 31/12/2024', 'après 01/01/2024', 'avant 31/12/2024']);
+    });
+
+    it('should reject an interval without dates', () => {
+      expect(() => display([searchCriteria('EndDate', 'INTERVAL', [{ value: { id: 'i' } }])])).toThrowError(
+        'Interval without beginDate and endDate',
+      );
+    });
+
+    it('should reject an unsupported data type', () => {
+      expect(() => display([searchCriteria('Other', 'BOOLEAN', [{ value: { id: 'b', value: 'true' } }])])).toThrowError(
+        'Data type not supported',
+      );
+    });
+  });
+
+  describe('onSubmit', () => {
+    it('should save the search criteria with the given name', () => {
+      const searchCriteriaHistory = history(undefined, '2024-06-01T00:00:00Z', [waitingRecalculateCriteria()]);
+      createComponent({ searchCriteriaHistory });
+      searchCriteriaSaverService.saveSearchCriteriaHistory.mockReturnValue(of({ id: 'savedId', name: 'My search' }));
+      const emitSearchCriteriaHistory = vi.spyOn(archiveSharedDataService, 'emitSearchCriteriaHistory');
+      component.searchCriteriaForm.name().value.set('My search');
+
+      component.onSubmit();
+
+      expect(searchCriteriaSaverService.saveSearchCriteriaHistory).toHaveBeenCalledWith(searchCriteriaHistory);
+      expect(searchCriteriaHistory.name).toEqual('My search');
+      expect(searchCriteriaHistory.id).toEqual('savedId');
+      expect(searchCriteriaHistory.searchCriteriaList[0].criteria).toEqual(ORIGIN_WAITING_RECALCULATE);
+      expect(searchCriteriaHistory.searchCriteriaList[0].values[0].id).toEqual(ORIGIN_WAITING_RECALCULATE);
+      expect(emitSearchCriteriaHistory).toHaveBeenCalledWith(searchCriteriaHistory);
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+      expect(snackBarService.open).toHaveBeenCalledWith({
+        message: 'ARCHIVE_SEARCH.SEARCH_CRITERIA_SAVER.SAVED_WITH_SUCCESS',
+        translateParams: { name: 'My search' },
+        duration: 10_000,
+      });
+    });
+
+    it('should display the error when the search criteria cannot be saved', () => {
+      createComponent({ searchCriteriaHistory: history(undefined, '2024-06-01T00:00:00Z') });
+      searchCriteriaSaverService.saveSearchCriteriaHistory.mockReturnValue(throwError(() => ({ error: { message: 'Save failed' } })));
+
+      component.onSubmit();
+
+      expect(dialogRef.close).toHaveBeenCalledWith(false);
+      expect(snackBarService.open).toHaveBeenCalledWith({ message: 'Save failed', translate: false, duration: 10_000 });
+    });
+  });
+
+  describe('update', () => {
+    it('should replace the criteria of the selected saved search', () => {
+      const searchCriteriaHistory = history('current', '2024-06-01T00:00:00Z', [waitingRecalculateCriteria()]);
+      createComponent({ searchCriteriaHistory });
+      searchCriteriaSaverService.updateSearchCriteriaHistory.mockReturnValue(of({}));
+      const criteriaToUpdate = history('saved', '2020-01-01T00:00:00Z');
+      component.criteriaToUpdate = criteriaToUpdate;
+
+      component.update();
+
+      expect(searchCriteriaSaverService.updateSearchCriteriaHistory).toHaveBeenCalledWith(criteriaToUpdate);
+      expect(criteriaToUpdate.searchCriteriaList).toBe(searchCriteriaHistory.searchCriteriaList);
+      expect(criteriaToUpdate.searchCriteriaList[0].criteria).toEqual(ORIGIN_WAITING_RECALCULATE);
+      expect(criteriaToUpdate.savingDate).not.toEqual('2020-01-01T00:00:00Z');
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+      expect(snackBarService.open).toHaveBeenCalledWith(expect.objectContaining({ translateParams: { name: 'name saved' } }));
+    });
+
+    it('should display the error when the saved search cannot be updated', () => {
+      createComponent({ searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') });
+      searchCriteriaSaverService.updateSearchCriteriaHistory.mockReturnValue(throwError(() => ({ error: { message: 'Update failed' } })));
+      component.criteriaToUpdate = history('saved', '2020-01-01T00:00:00Z');
+
+      component.update();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(snackBarService.open).toHaveBeenCalledWith({ message: 'Update failed', translate: false, duration: 10_000 });
+    });
+  });
+
+  describe('preUpdate', () => {
+    const clickEvent = () => {
+      const target = document.createElement('div');
+      return { target };
+    };
+
+    beforeEach(() => createComponent({ searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') }));
+
+    it('should select the first clicked saved search', () => {
+      const criteria = history('saved1', '2020-01-01T00:00:00Z');
+
+      component.preUpdate(criteria, clickEvent());
+
+      expect(component.criteriaToUpdate).toBe(criteria);
+      expect(component.ToUpdate).toBeNull();
+      expect(component.updateConfirm).toBe(true);
+      expect(component.criteriaId).toEqual('');
+      expect(component.events.length).toBe(1);
+    });
+
+    it('should select another saved search and highlight it', () => {
+      const firstEvent = clickEvent();
+      firstEvent.target.classList.add('dynamic-color');
+      const secondEvent = clickEvent();
+      const criteria = history('saved2', '2020-01-01T00:00:00Z');
+      component.preUpdate(history('saved1', '2020-01-01T00:00:00Z'), firstEvent);
+
+      component.preUpdate(criteria, secondEvent);
+
+      expect(firstEvent.target.classList.contains('dynamic-color')).toBe(false);
+      expect(secondEvent.target.classList.contains('dynamic-color')).toBe(true);
+      expect(component.criteriaToUpdate).toBe(criteria);
+      expect(component.events).toEqual([secondEvent]);
+    });
+
+    it('should remove the highlight of an already highlighted saved search', () => {
+      const secondEvent = clickEvent();
+      secondEvent.target.classList.add('dynamic-color');
+      component.preUpdate(history('saved1', '2020-01-01T00:00:00Z'), clickEvent());
+
+      component.preUpdate(history('saved2', '2020-01-01T00:00:00Z'), secondEvent);
+
+      expect(secondEvent.target.classList.contains('dynamic-color')).toBe(false);
+    });
+
+    it('should unselect the selected saved search when it is clicked again', () => {
+      const event = clickEvent();
+      event.target.classList.add('dynamic-color');
+      const criteria = history('saved1', '2020-01-01T00:00:00Z');
+      component.events = [clickEvent()];
+      component.criteriaId = 'saved1';
+
+      component.preUpdate(criteria, event);
+
+      expect(event.target.classList.contains('dynamic-color')).toBe(false);
+      expect(component.criteriaToUpdate).toBeNull();
+      expect(component.criteriaId).toEqual('');
+      expect(component.updateConfirm).toBe(false);
+      expect(component.events).toEqual([event]);
+    });
+  });
+
+  describe('closing', () => {
+    beforeEach(() => createComponent({ searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') }));
+
+    it('should close the dialog when the form is untouched', () => {
+      component.onCancel();
+
+      expect(dialogRef.close).toHaveBeenCalled();
+      expect(confirmDialogService.confirmBeforeClosing).not.toHaveBeenCalled();
+    });
+
+    it('should confirm before closing the dialog when the form is dirty', () => {
+      component.searchCriteriaForm.name().markAsDirty();
+
+      component.onCancel();
+
+      expect(confirmDialogService.confirmBeforeClosing).toHaveBeenCalledWith(dialogRef);
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('should close the dialog with a positive result', () => {
+      component.closeSaveCriteriaForm();
+
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+
+    it('should unsubscribe on destroy', () => {
+      searchCriteriaSaverService.updateSearchCriteriaHistory.mockReturnValue(new Subject());
+      component.criteriaToUpdate = history('saved', '2020-01-01T00:00:00Z');
+      component.update();
+
+      fixture.destroy();
+
+      expect(component.updateSearchCriteriaHistorySubscription.closed).toBe(true);
+    });
+  });
+
+  describe('DOM', () => {
+    it('should display the saved searches that can be replaced', () => {
+      const searchCriteriaHistory = history('current', '2024-06-01T00:00:00Z');
+      createComponent({ searchCriteriaHistory }, [history('saved', '2020-01-01T00:00:00Z'), searchCriteriaHistory]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelectorAll('vitamui-elements').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.text.danger')).toBeNull();
+    });
+
+    it('should prevent from saving more than 10 searches', () => {
+      createComponent(
+        { searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') },
+        Array.from({ length: 10 }, (_, index) => history(`saved${index}`, '2020-01-01T00:00:00Z')),
+      );
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.text.danger')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('button.btn.primary').disabled).toBe(true);
+    });
+
+    it('should display the new search form', () => {
+      createComponent({ searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') }, []);
+      component.createNewCriteria();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('vitamui-input')).not.toBeNull();
+    });
+
+    it('should display the confirmation of the replacement', () => {
+      createComponent({ searchCriteriaHistory: history('current', '2024-06-01T00:00:00Z') }, []);
+      component.preUpdate(history('saved', '2020-01-01T00:00:00Z'), { target: document.createElement('div') });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('ARCHIVE_SEARCH.SEARCH_CRITERIA_SAVER.SAVE_REPLACE_CONFIRM_MESSAGE');
+      expect(fixture.nativeElement.querySelector('.no-results-center')).not.toBeNull();
     });
   });
 });

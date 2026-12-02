@@ -238,4 +238,30 @@ describe('SearchCriteriaListComponent', () => {
       expect(component.searchCriteriaHistory()[0].name).toEqual('Second Save');
     });
   });
+  it('should add the newly saved search criteria to the list', () => {
+    const older: SearchCriteriaHistory = { id: 'older', name: 'Older', savingDate: '2020-01-01T00:00:00Z', searchCriteriaList: [] };
+    const newer: SearchCriteriaHistory = { id: 'newer', name: 'Newer', savingDate: '2024-01-01T00:00:00Z', searchCriteriaList: [] };
+    component.searchCriteriaHistory.set([older]);
+
+    TestBed.inject(ArchiveSharedDataService).emitSearchCriteriaHistory(newer);
+
+    expect(component.searchCriteriaHistory().map(({ id }) => id)).toEqual(['newer', 'older']);
+  });
+
+  it('should share the loaded search criteria history', () => {
+    const allSearchCriteriaHistory = vi.spyOn(TestBed.inject(ArchiveSharedDataService), 'emitAllSearchCriteriaHistory');
+
+    component.getSearchCriteriaHistory();
+
+    expect(allSearchCriteriaHistory).toHaveBeenCalledWith([]);
+  });
+
+  it('should unsubscribe on destroy', () => {
+    component.emitOrderChange();
+
+    fixture.destroy();
+
+    expect(component.subscriptionSearchCriteriaHistoryShared.closed).toBe(true);
+    expect(component.subscriptionSearchCriteriaHistory.closed).toBe(true);
+  });
 });
