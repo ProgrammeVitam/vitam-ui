@@ -39,7 +39,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AgencyService, Direction, DiscussionService, StartupService, Transaction, TransactionStatus } from 'vitamui-library';
+import {
+  AgencyService,
+  APP_ROUTE_PREFIX,
+  Direction,
+  DiscussionService,
+  StartupService,
+  Transaction,
+  TransactionStatus,
+} from 'vitamui-library';
 import { ArchiveCollectService } from '../../archive-search-collect/archive-collect.service';
 import { TransactionValidationMode } from '../../models/transaction-validation-mode.enum';
 import { TransactionsToProcessService } from '../transactions-to-process.service';
@@ -121,6 +129,8 @@ describe('TransactionsToProcessListComponent', () => {
         { provide: StartupService, useValue: startupServiceStub },
         { provide: MatDialog, useValue: matDialogStub },
         { provide: Router, useValue: routerStub },
+        // Prefix of the collect feature routes in the single application
+        { provide: APP_ROUTE_PREFIX, useValue: '/collect' },
       ],
     })
       // The template pulls in many vitamui-library components with their own heavy dependency
@@ -294,7 +304,7 @@ describe('TransactionsToProcessListComponent', () => {
 
       component.searchArchiveUnitsByTransaction(transaction);
 
-      expect(routerStub.navigate).toHaveBeenCalledWith(['collect/tenant/1/units', 'projectId', 'transactionId']);
+      expect(routerStub.navigate).toHaveBeenCalledWith(['/collect/collect/tenant/1/units', 'projectId', 'transactionId']);
     });
   });
 
