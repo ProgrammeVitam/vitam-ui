@@ -38,7 +38,6 @@ import { Component, inject, OnDestroy, signal, TemplateRef, input, viewChild } f
 import { MatDialog, MatDialogActions, MatDialogClose, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { cloneDeep } from 'lodash-es';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import {
@@ -48,10 +47,14 @@ import {
   SearchCriteriaDto,
   SearchCriteriaEltDto,
   VitamTenantConfigService,
+  ActionsRules,
+  ManagementRules,
+  RuleActionsEnum,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
 import { ArchiveService } from '../../../../../archive.service';
 import { UpdateUnitManagementRuleService } from '../../../../../common-services/update-unit-management-rule.service';
-import { ActionsRules, ManagementRules, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
 const ORIGIN_HAS_AT_LEAST_ONE = 'ORIGIN_HAS_AT_LEAST_ONE';

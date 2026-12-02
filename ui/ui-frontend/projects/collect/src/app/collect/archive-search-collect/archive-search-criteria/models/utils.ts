@@ -49,18 +49,3 @@ export class Pair {
     this.value = value;
   }
 }
-
-/**
- * Specify here the vitam internal fields for all models to communize use
- * and optimize code !
- */
-export enum VitamInternalFields {
-  // TODO : to remove, it interfers with IDE fields resolution
-  // UNITS
-  ID = '#id',
-  MANAGEMENT = '#management',
-  ALL_UNIT_UPS = '#allunitups',
-  UNIT_UPS = '#unitups',
-  OPI = '#opi',
-  UNIT_TYPE = '#unitType',
-}

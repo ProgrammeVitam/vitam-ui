@@ -38,9 +38,7 @@ import { Injectable, inject } from '@angular/core';
 import { PathKind, SchemaPath, SchemaPathRules } from '@angular/forms/signals';
 import { Observable, combineLatest, of } from 'rxjs';
 import { map, switchMap, take } from 'rxjs/operators';
-import { RuleService, validateObservable } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../core/management-rules-shared-data.service';
-import { RuleCategoryAction } from '../models/ruleAction.interface';
+import { RuleService, validateObservable, ManagementRulesSharedDataService, RuleCategoryAction } from 'vitamui-library';
 
 type RuleIdPath<TPathKind extends PathKind> = SchemaPath<string | null, SchemaPathRules.Supported, TPathKind>;
 

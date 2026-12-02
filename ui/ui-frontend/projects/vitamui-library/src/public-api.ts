@@ -427,6 +427,22 @@ export * from './lib/models/management-rule-shared-data-service.interface';
 
 export * from './lib/components/management-rule-search/management-rule-search.component';
 export * from './lib/components/management-rule-search/management-rule-search.config';
+
+/* ARCHIVE SEARCH (shared by the archive-search and collect features) */
+export * from './lib/components/archive-search/archive-search.providers';
+export * from './lib/components/archive-search/models/archive-search-consts-enum';
+export * from './lib/components/archive-search/models/nodedata.interface';
+export * from './lib/components/archive-search/models/rule-action.interface';
+export * from './lib/components/archive-search/services/archive-facets.service';
+export * from './lib/components/archive-search/services/archive-shared-data.service';
+export * from './lib/components/archive-search/services/management-rules-shared-data.service';
+export * from './lib/components/archive-search/services/search-criteria-saver.service';
+export * from './lib/components/archive-search/archive-search-rules-facets/archive-search-rules-facets.component';
+export * from './lib/components/archive-search/classification-tree/classification-tree.component';
+export * from './lib/components/archive-search/search-criteria-list/search-criteria-list.component';
+export * from './lib/components/archive-search/search-criteria-saver/search-criteria-saver.component';
+export * from './lib/components/archive-unit-rules-details-tab/archive-unit-inherited-rules-loader';
+export * from './lib/components/archive-unit-rules-details-tab/archive-unit-rules-details-tab.component';
 export * from './app/modules/preservation/griffins/griffin.type';
 export * from './app/modules/preservation/griffins/griffins.service';
 export * from './app/modules/preservation/scenarios/preservation-scenario.type';

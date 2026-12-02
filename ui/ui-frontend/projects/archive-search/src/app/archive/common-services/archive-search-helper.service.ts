@@ -46,8 +46,8 @@ import {
   SearchCriteriaStatusEnum,
   SearchCriteriaTypeEnum,
   SearchCriteriaValue,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
 import { ArchiveService } from '../archive.service';
 
 const ALL_ARCHIVE_UNIT_TYPES = 'ALL_ARCHIVE_UNIT_TYPES';

@@ -46,9 +46,9 @@ import {
   SchemaService,
   SearchCriteriaAddAction,
   SnackBarService,
+  ArchiveSharedDataService,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
-import { ManagementRulesSharedDataService } from '../../../core/management-rules-shared-data.service';
 import { SimpleCriteriaSearchComponent } from './simple-criteria-search.component';
 import { ArchiveService } from '../../archive.service';
 import { ActivatedRoute } from '@angular/router';

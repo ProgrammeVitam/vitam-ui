@@ -111,12 +111,14 @@ import {
   VitamuiSupHeaderComponent,
   VitamuiTitleBreadcrumbComponent,
   WAITING_RECALCULATE,
+  SearchCriteriaSaverComponent,
+  ArchiveFacetsService,
+  ArchiveSharedDataService,
+  SearchCriteriaListComponent,
+  ArchiveSearchRulesFacetsComponent,
 } from 'vitamui-library';
 import { ArchiveCollectService } from './archive-collect.service';
-import { SearchCriteriaSaverComponent } from './archive-search-criteria/components/search-criteria-saver/search-criteria-saver.component';
-import { ArchiveFacetsService } from './archive-search-criteria/services/archive-facets.service';
 import { ArchiveSearchHelperService } from './archive-search-criteria/services/archive-search-helper.service';
-import { ArchiveSharedDataService } from '../core/archive-shared-data.service';
 import { UpdateUnitsMetadataComponent } from './update-units-metadata/update-units-metadata.component';
 import { AddUnitsComponent } from './add-units/add-units.component';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -130,9 +132,7 @@ import { ArchivePreviewComponent } from './archive-preview/archive-preview.compo
 import { TitleAndDescriptionCriteriaSearchCollectComponent } from './archive-search-criteria/components/title-and-description-criteria-search-collect/title-and-description-criteria-search-collect.component';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { CriteriaSearchComponent } from './archive-search-criteria/components/criteria-search/criteria-search.component';
-import { SearchCriteriaListComponent } from './archive-search-criteria/components/search-criteria-list/search-criteria-list.component';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { ArchiveSearchRulesFacetsComponent } from './archive-search-criteria/components/archive-search-rules-facets/archive-search-rules-facets.component';
 import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { SimpleCriteriaSearchComponent } from './archive-search-criteria/components/simple-criteria-search/simple-criteria-search.component';
 import {
@@ -341,7 +341,11 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
 
     this.subscriptions.add(
       this.archiveSharedDataService.getNodes().subscribe((node) => {
-        if (node && node.id && !node.checked) {
+        // No node selected yet
+        if (!node) {
+          return;
+        }
+        if (node.id && !node.checked) {
           node.count = null;
           if (node.id === ORPHANS_NODE_ID) {
             this.removeCriteria(ORPHANS_NODE_ID, { id: 'position', value: ORPHANS_NODE_ID }, true);

@@ -39,8 +39,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { of, Subscription } from 'rxjs';
-import { APP_ROUTE_PREFIX } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../core/management-rules-shared-data.service';
+import { APP_ROUTE_PREFIX, ManagementRulesSharedDataService } from 'vitamui-library';
 import { ArchiveService } from '../archive.service';
 import { UpdateUnitManagementRuleService } from './update-unit-management-rule.service';
 

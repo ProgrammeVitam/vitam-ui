@@ -1,0 +1,77 @@
+<mat-tab-group [selectedIndex]="defaultFacetTabIndex()">
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.STORAGE_RULE' | translate }} </span>
+    </ng-template>
+
+    @if (facetsVisibles) {
+      <div id="facet-content">
+        <vitamui-search-storage-rules-facets
+          [exactCount]="exactCount()"
+          [totalResults]="totalResults()"
+          [storageRuleFacets]="storageRuleFacets()"
+        ></vitamui-search-storage-rules-facets>
+      </div>
+    }
+  </mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.APPRAISAL_RULE' | translate }} </span>
+    </ng-template>
+
+    @if (facetsVisibles) {
+      <div id="facet-content">
+        <vitamui-search-appraisal-rules-facets
+          [exactCount]="exactCount()"
+          [totalResults]="totalResults()"
+          [appraisalRuleFacets]="appraisalRuleFacets()"
+        ></vitamui-search-appraisal-rules-facets>
+      </div>
+    }
+  </mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.ACCESS_RULE' | translate }} </span>
+    </ng-template>
+
+    @if (facetsVisibles) {
+      <div id="facet-content">
+        <vitamui-search-access-rules-facets
+          [exactCount]="exactCount()"
+          [totalResults]="totalResults()"
+          [accessRuleFacets]="accessRuleFacets()"
+        ></vitamui-search-access-rules-facets>
+      </div>
+    }
+  </mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.DISSEMINATION' | translate }} </span>
+    </ng-template>
+
+    @if (facetsVisibles) {
+      <div id="facet-content">
+        <vitamui-search-dissemination-rules-facets
+          [exactCount]="exactCount()"
+          [totalResults]="totalResults()"
+          [disseminationRuleFacets]="disseminationRuleFacets()"
+        ></vitamui-search-dissemination-rules-facets>
+      </div>
+    }
+  </mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <span (click)="showHideFacets(true)"> {{ 'ARCHIVE_SEARCH.CRITERIA_CATEGORY.REUSE' | translate }} </span>
+    </ng-template>
+
+    @if (facetsVisibles) {
+      <div id="facet-content">
+        <vitamui-search-reuse-rules-facets
+          [exactCount]="exactCount()"
+          [totalResults]="totalResults()"
+          [reuseRuleFacets]="reuseRuleFacets()"
+        ></vitamui-search-reuse-rules-facets>
+      </div>
+    }
+  </mat-tab>
+</mat-tab-group>

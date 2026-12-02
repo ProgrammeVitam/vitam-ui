@@ -61,7 +61,7 @@
             <i class="material-icons btn-add">add</i>
             {{ 'ARCHIVE_SEARCH.SEARCH_CRITERIA_SAVER.NEW_SAVE_MENU' | translate }}
           </button>
-          <app-search-criteria-list (storedSearchCriteriaHistory)="showStoredSearchCriteria($event)"></app-search-criteria-list>
+          <vitamui-search-criteria-list (storedSearchCriteriaHistory)="showStoredSearchCriteria($event)"></vitamui-search-criteria-list>
         </mat-menu>
         @if (searchCriterias && searchCriterias.size > 0) {
           <div class="d-flex justify-content-end div-btn-delete ml-4">
@@ -86,7 +86,7 @@
         class="vitamui-icon vitamui-icon-chevron-down vitamui-row-icon clickable"
         [ngClass]="'vitamui-icon vitamui-icon-cross vitamui-row-icon'"
       ></i>
-      <app-archive-search-rules-facets
+      <vitamui-archive-search-rules-facets
         class="facet-div"
         [exactCount]="!waitingToGetFixedCount"
         [appraisalRuleFacets]="archiveSearchResultFacets()?.appraisalRuleFacets"
@@ -99,7 +99,7 @@
         [tenantIdentifier]="tenantIdentifier"
         [totalResults]="totalResults()"
         [defaultFacetTabIndex]="defaultFacetTabIndex()"
-      ></app-archive-search-rules-facets>
+      ></vitamui-archive-search-rules-facets>
     </div>
   }
   @if (!pending()) {
