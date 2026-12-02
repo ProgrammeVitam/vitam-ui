@@ -8,7 +8,7 @@
     </div>
   </div>
   <button class="btn link cancel">
-    <i class="vitamui-icon vitamui-icon-close" (click)="onClosePanel()"></i>
+    <i class="vitamui-icon vitamui-icon-close" (click)="onClosePanel()" (keydown.enter)="onClosePanel()"></i>
   </button>
 </div>
 @if (!loadingHolding()) {
