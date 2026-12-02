@@ -124,7 +124,71 @@ describe('ArchiveSearchComponent', () => {
     launchComputedInheritedRulesModal: () => of(),
   };
 
+<<<<<<< HEAD
   beforeEach(async () => {
+=======
+  const securityServiceStub = {
+    user: {
+      profileGroup: {
+        profiles: [
+          {
+            applicationName: 'ARCHIVE_SEARCH_MANAGEMENT_APP',
+            name: 'Default',
+          },
+        ],
+      },
+    },
+    hasRole$: () => of(false),
+  };
+
+  const searchCriteriaServiceMock = {
+    ready: vi.fn().mockResolvedValue(undefined),
+    getExternalKeyLabel: vi.fn().mockResolvedValue(undefined),
+    toSearchCriteria: vi.fn().mockImplementation(async (obj: Record<string, string | string[]>) =>
+      Object.entries(obj).flatMap(([key, values]) => {
+        const arr = Array.isArray(values) ? values : [values];
+        return arr.map((value) => ({
+          keyElt: key,
+          valueElt: { id: key, value },
+          labelElt: value,
+          keyTranslated: false,
+          operator: 'EQ',
+          category: SearchCriteriaTypeEnum.FIELDS,
+          valueTranslated: false,
+          dataType: 'STRING',
+        }));
+      }),
+    ),
+  };
+
+  const computeActivatedRoute = (queryParams: Params = {}) => {
+    return {
+      params: of({ tenantIdentifier: 1 }),
+      queryParamMap: of({ keys: Object.keys(queryParams) }),
+      snapshot: { queryParamMap: { keys: Object.keys(queryParams) }, queryParams: queryParams },
+    };
+  };
+
+  const setupTest = async (queryParams: Params) => {
+    const routerSpy = {
+      navigate: vi.fn().mockName('Router.navigate'),
+      createUrlTree: vi.fn().mockName('Router.createUrlTree'),
+      serializeUrl: vi.fn().mockName('Router.serializeUrl'),
+      parseUrl: vi.fn().mockName('Router.parseUrl'),
+    };
+    routerSpy.createUrlTree.mockReturnValue({});
+    routerSpy.serializeUrl.mockReturnValue('/test-url');
+    routerSpy.parseUrl.mockReturnValue({ queryParams: {} });
+
+    const locationSpy = {
+      replaceState: vi.fn().mockName('Location.replaceState'),
+      path: vi.fn().mockName('Location.path'),
+    };
+    locationSpy.path.mockReturnValue('/test-url');
+
+    vi.spyOn(archiveServiceStub, 'searchArchiveUnitsByCriteria');
+
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
     await TestBed.configureTestingModule({
       imports: [
         MatMenuModule,
@@ -251,6 +315,42 @@ describe('ArchiveSearchComponent', () => {
     it('should have 2 buttons ', () => {
       const elementBtn = fixture.nativeElement.querySelectorAll('button[type=button]');
       expect(elementBtn.length).toBe(2);
+    });
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    afterEach(() => {
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockReset().mockResolvedValue(undefined);
+    });
+
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockResolvedValue('Champ métier externe');
+      archiveSharedDataService.emitFilingHoldingNodes([]);
+
+      component.showStoredSearchCriteria({
+        id: 'history-1',
+        name: 'saved search',
+        savingDate: new Date().toISOString(),
+        searchCriteriaList: [
+          {
+            criteria: '#management.ExternalField',
+            operator: 'EQ',
+            category: 'FIELDS',
+            keyTranslated: true,
+            valueTranslated: false,
+            dataType: 'STRING',
+            values: [{ id: '#management.ExternalField', value: 'some value' }],
+          },
+        ],
+      });
+
+      await vi.waitFor(() => {
+        expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      });
+
+      expect(searchCriteriaServiceMock.getExternalKeyLabel).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
     });
   });
 });

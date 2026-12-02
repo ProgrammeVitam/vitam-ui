@@ -44,10 +44,37 @@ import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { environment } from 'projects/collect/src/environments/environment';
+<<<<<<< HEAD
 import { Observable, of } from 'rxjs';
 import { BASE_URL, InjectorModule, LoggerModule, Transaction, TransactionStatus, WINDOW_LOCATION } from 'vitamui-library';
 import { VitamUISnackBar } from '../shared/vitamui-snack-bar/vitamui-snack-bar.service';
 
+=======
+import { of } from 'rxjs';
+import {
+  ALL_DESCENDANTS_FACET,
+  ConfigService,
+  DiscussionIconComponent,
+  DiscussionPanelComponent,
+  DiscussionService,
+  ExternalParameters,
+  ExternalParametersService,
+  InjectorModule,
+  LoggerModule,
+  PagedResult,
+  Project,
+  SchemaService,
+  SearchCriteriaDto,
+  SearchCriteriaService,
+  Transaction,
+  TransactionStatus,
+  UnitType,
+  VALID_COMPUTED_INHERITED_RULES_FACET,
+  VitamTenantConfigService,
+  WINDOW_LOCATION,
+} from 'vitamui-library';
+import { DiscussionServiceMock, tenantConfigServiceMock } from 'vitamui-library/testing';
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
 import { ArchiveSearchCollectComponent } from './archive-search-collect.component';
 import { ArchiveSearchHelperService } from './archive-search-criteria/services/archive-search-helper.service';
 import { ArchiveSharedDataService } from './archive-search-criteria/services/archive-shared-data.service';
@@ -163,5 +190,37 @@ describe('ArchiveSearchCollectComponent', () => {
     expect(component.isIndeterminate).toBeFalsy();
     expect(component.isAllChecked).toBeFalsy();
     expect(component.itemNotSelected).toBe(0);
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      const searchCriteriaService = TestBed.inject(SearchCriteriaService);
+      const getExternalKeyLabelSpy = vi.spyOn(searchCriteriaService, 'getExternalKeyLabel').mockResolvedValue('Champ métier externe');
+
+      component.showStoredSearchCriteria({
+        id: 'history-1',
+        name: 'saved search',
+        savingDate: new Date().toISOString(),
+        searchCriteriaList: [
+          {
+            criteria: '#management.ExternalField',
+            operator: 'EQ',
+            category: 'FIELDS',
+            keyTranslated: true,
+            valueTranslated: false,
+            dataType: 'STRING',
+            values: [{ id: '#management.ExternalField', value: 'some value' }],
+          },
+        ],
+      });
+
+      await vi.waitFor(() => {
+        expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      });
+
+      expect(getExternalKeyLabelSpy).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
+    });
   });
 });
