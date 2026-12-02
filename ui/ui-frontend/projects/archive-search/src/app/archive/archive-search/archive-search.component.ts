@@ -117,18 +117,20 @@ import {
   VitamuiRoles,
   VitamuiSupHeaderComponent,
   WAITING_RECALCULATE,
+  ArchiveSharedDataService,
+  ManagementRulesSharedDataService,
+  ArchiveFacetsService,
+  ActionsRules,
+  SearchCriteriaSaverComponent,
+  SearchCriteriaListComponent,
+  ArchiveSearchRulesFacetsComponent,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
-import { ManagementRulesSharedDataService } from '../../core/management-rules-shared-data.service';
 import { ArchiveService } from '../archive.service';
-import { ArchiveFacetsService } from '../common-services/archive-facets.service';
 import { ArchiveSearchHelperService } from '../common-services/archive-search-helper.service';
 import { ArchiveUnitDipService } from '../common-services/archive-unit-dip.service';
 import { ArchiveUnitEliminationService } from '../common-services/archive-unit-elimination.service';
 import { ComputeInheritedRulesService } from '../common-services/compute-inherited-rules.service';
 import { UpdateUnitManagementRuleService } from '../common-services/update-unit-management-rule.service';
-import { ActionsRules } from '../models/ruleAction.interface';
-import { SearchCriteriaSaverComponent } from './search-criteria-saver/search-criteria-saver.component';
 import { TransferAcknowledgmentComponent } from './transfer-acknowledgment/transfer-acknowledgment.component';
 import { PuaUpdateDialogComponent, PuaUpdateDialogComponentData } from './pua-update-dialog/pua-update-dialog.component';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
@@ -138,10 +140,8 @@ import { ReassignmentMode } from '../models/reassign-request.interface';
 import { TitleAndDescriptionCriteriaSearchComponent } from './title-and-description-criteria-search/title-and-description-criteria-search.component';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { CriteriaSearchComponent } from '../criteria-search/criteria-search.component';
-import { SearchCriteriaListComponent } from './search-criteria-list/search-criteria-list.component';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { AsyncPipe, CommonModule, NgClass, NgTemplateOutlet } from '@angular/common';
-import { ArchiveSearchRulesFacetsComponent } from './archive-search-rules-facets/archive-search-rules-facets.component';
 import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { SimpleCriteriaSearchComponent } from './simple-criteria-search/simple-criteria-search.component';
 import {

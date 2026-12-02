@@ -38,10 +38,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
-import { InjectorModule, LoggerModule, SearchCriteriaDto, StartupService, WINDOW_LOCATION } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../../../core/management-rules-shared-data.service';
+import {
+  InjectorModule,
+  LoggerModule,
+  SearchCriteriaDto,
+  StartupService,
+  WINDOW_LOCATION,
+  ManagementRulesSharedDataService,
+  ActionsRules,
+  ManagementRules,
+  RuleCategoryAction,
+} from 'vitamui-library';
 import { ArchiveService } from '../../../archive.service';
-import { ActionsRules, ManagementRules, RuleCategoryAction } from '../../../models/ruleAction.interface';
 import { ManagementRulesComponent } from './management-rules.component';
 
 const ruleActions: ActionsRules[] = [

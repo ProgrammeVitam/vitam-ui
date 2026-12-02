@@ -47,8 +47,8 @@ import {
   SearchCriteriaStatusEnum,
   SearchCriteriaTypeEnum,
   SearchCriteriaValue,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 
 const ALL_ARCHIVE_UNIT_TYPES = 'ALL_ARCHIVE_UNIT_TYPES';
 const ERRORS = 'ERRORS';
@@ -57,9 +57,8 @@ const ORIGIN_WAITING_RECALCULATE = 'ORIGIN_WAITING_RECALCULATE';
 
 const fieldKeys = [ALL_ARCHIVE_UNIT_TYPES, ERRORS, SearchCriteriaTypeEnum.FIELDS, SearchCriteriaTypeEnum.NODES];
 
-@Injectable({
-  providedIn: 'root',
-})
+/** Not provided in root: it uses the state of the feature (ArchiveSharedDataService). */
+@Injectable()
 export class ArchiveSearchHelperService {
   private readonly archiveExchangeDataService = inject(ArchiveSharedDataService);
 

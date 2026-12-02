@@ -1,5 +1,5 @@
 <div class="vitamui-sidepanel-header">
-  <app-classification-tree
+  <vitamui-classification-tree
     [hasMatchesInSearch]="hasMatchesInSearch()"
     [loadingHolding]="loadingHolding()"
     [nestedDataSourceFull]="nestedDataSourceFull"
@@ -11,7 +11,7 @@
     (showNodeDetail)="fetchUaFromNodeAndShowDetails($event, 'TREE')"
     (switchView)="switchViewAllNodes()"
   >
-  </app-classification-tree>
+  </vitamui-classification-tree>
 </div>
 
 @if (hasMatchesInSearch()) {

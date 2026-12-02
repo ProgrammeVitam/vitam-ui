@@ -4930,7 +4930,9 @@
         "Writer.Mandate": "Rights",
         "Writer.Nationality": "Nationality",
         "Writer.Position": "Position",
-        "Writer.Role": "Role"
+        "Writer.Role": "Role",
+        "ERRORS": "Errors",
+        "ARCHIVE_UNIT_WITH_ERRORS": "Archives with errors"
       },
       "NODES": {
         "NODE": "Position"

@@ -45,8 +45,8 @@ import {
   SearchCriteriaEltDto,
   SearchCriteriaStatusEnum,
   SearchCriteriaTypeEnum,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 import { ArchiveSearchHelperService } from './archive-search-helper.service';
 
 type SharedDataMock = Record<

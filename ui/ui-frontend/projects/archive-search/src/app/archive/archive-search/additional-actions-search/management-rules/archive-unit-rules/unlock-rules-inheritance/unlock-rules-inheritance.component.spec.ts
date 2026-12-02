@@ -37,7 +37,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UpdateUnitManagementRuleService } from 'projects/archive-search/src/app/archive/common-services/update-unit-management-rule.service';
 import { ManagementRulesValidatorService } from 'projects/archive-search/src/app/archive/validators/management-rules-validator.service';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { Observable, of } from 'rxjs';
 import {
   CriteriaDataType,
@@ -48,9 +47,12 @@ import {
   SearchCriteriaDto,
   SearchCriteriaTypeEnum,
   WINDOW_LOCATION,
+  ActionsRules,
+  ManagementRules,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
 import { VitamUICommonTestModule } from 'vitamui-library/testing';
-import { ActionsRules, ManagementRules, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { UnlockRulesInheritanceComponent } from './unlock-rules-inheritance.component';
 
 const accessContract = 'AccessContract';

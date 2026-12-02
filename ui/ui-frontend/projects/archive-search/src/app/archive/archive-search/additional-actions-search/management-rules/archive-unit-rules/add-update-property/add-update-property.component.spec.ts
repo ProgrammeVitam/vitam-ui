@@ -36,11 +36,18 @@
  */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { of } from 'rxjs';
-import { InjectorModule, LoggerModule, WINDOW_LOCATION } from 'vitamui-library';
+import {
+  InjectorModule,
+  LoggerModule,
+  WINDOW_LOCATION,
+  ActionsRules,
+  ManagementRules,
+  RuleActionsEnum,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
+} from 'vitamui-library';
 import { RuleTypeEnum } from '../../../../../models/rule-type-enum';
-import { ActionsRules, ManagementRules, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { AddUpdatePropertyComponent } from './add-update-property.component';
 
 const accessContract = 'AccessContract';

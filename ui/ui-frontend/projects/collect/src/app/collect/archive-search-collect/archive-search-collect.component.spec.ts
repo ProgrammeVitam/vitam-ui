@@ -63,16 +63,16 @@ import {
   VALID_COMPUTED_INHERITED_RULES_FACET,
   VitamTenantConfigService,
   WINDOW_LOCATION,
+  ArchiveSharedDataService,
+  NodeData,
 } from 'vitamui-library';
 import { DiscussionServiceMock, tenantConfigServiceMock } from 'vitamui-library/testing';
 import { ArchiveSearchCollectComponent } from './archive-search-collect.component';
 import { ArchiveSearchHelperService } from './archive-search-criteria/services/archive-search-helper.service';
-import { ArchiveSharedDataService } from '../core/archive-shared-data.service';
 import { ArchiveCollectService } from './archive-collect.service';
 import { SimpleCriteriaSearchComponent } from './archive-search-criteria/components/simple-criteria-search/simple-criteria-search.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
-import { NodeData } from './archive-search-criteria/models/nodedata.interface';
 
 const arrayWithExactContents = <T>(arr: T[]) => expect.arrayContaining(arr as any);
 

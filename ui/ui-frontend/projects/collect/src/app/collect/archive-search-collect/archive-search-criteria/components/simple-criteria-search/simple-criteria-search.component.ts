@@ -67,10 +67,10 @@ import {
   SelectWithTreeComponent,
   TooltipDirective,
   VitamuiSelectOptions,
+  ArchiveSearchConstsEnum,
+  ArchiveSharedDataService,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSearchConstsEnum } from '../../models/archive-search-consts-enum';
-import { ArchiveSharedDataService } from '../../../../core/archive-shared-data.service';
-import { ManagementRulesSharedDataService } from '../../services/management-rules-shared-data.service';
 import { ActivatedRoute, Params } from '@angular/router';
 import { ArchiveSearchHelperService } from '../../services/archive-search-helper.service';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
