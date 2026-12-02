@@ -91,15 +91,18 @@ Dans cet exemple, il est prévu pour respecter les contraintes de flux inter-zon
 
 ##### Zone IHM
 
-La zone IHM se compose de plusieurs services:
+La zone IHM se compose d'une seule application frontend, UI Portal. Elle charge à la demande (lazy loading) les fonctionnalités des anciennes applications :
 
-* UI Identity
-* UI Portal
-* UI Referential
-* UI Ingest
-* UI Archive Search
-* UI Collect
-* UI Pastis
+* Identity
+* Referential
+* Ingest
+* Archive Search
+* Collect
+* Pastis
+
+Son vhost nginx relaie l'API de chaque fonctionnalité (`/<fonctionnalité>-api`) vers l'API Gateway avec le certificat client de cette fonctionnalité (`ui-identity`, `ui-referential`…). Chaque fonctionnalité garde ainsi son contexte de sécurité, qui restreint les rôles de ses appels.
+
+La zone IHM-ADMIN relaie l'API d'administration des organisations (`/identity-admin-api`) avec le certificat `ui-identity-admin`. Ses pages sont servies par UI Portal.
 
 ##### Zone API
 
@@ -321,7 +324,7 @@ Voici le schéma de communication global illustrant cette architecture de confia
 Comme l'illustre ce schéma :
 
 * **Accès externe** : Les utilisateurs et systèmes accèdent aux services Web via un Reverse Proxy (RP).
-* **IHM (VitamUI-UI)** : Le composant RP transmet les flux applicatifs vers les services UI (en http).
+* **IHM (VitamUI-UI)** : Le composant RP transmet les flux applicatifs vers l'application frontend unique, `ui-portal` (en http). Celle-ci appelle l'API de chaque fonctionnalité avec le certificat client de cette fonctionnalité (`ui-identity`, `ui-referential`…).
 * **Passerelle (API Gateway)** : Les interfaces IHM communiquent avec le point d'entrée central des APIs internes (`api-gateway`) au travers d'une connexion obligatoirement en `mTLS` (authentification mutuelle via certificats chiffrés).
 * **Services Internes (VitamUI Services)** : L'api-gateway retransmet les requêtes aux services internes spécifiques en transférant les informations d'identité initiales (`x-ssl-cert`) de manière sécurisée en HTTPS simple.
 * **Sécurité & IAM** : Les différents services communiquent avec l'IAM en `mTLS` (ex: pour instancier des sessions applicatives). IAM lui même communique en mTLS avec le CAS.
