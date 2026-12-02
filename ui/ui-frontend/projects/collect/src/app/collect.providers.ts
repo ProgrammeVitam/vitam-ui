@@ -46,6 +46,7 @@ import { TransactionApiService } from './collect/core/api/transaction-api.servic
 import { ProjectsService } from './collect/projects/projects.service';
 import { SipImportTrackingService } from './collect/shared/sip-import-tracking.service';
 import { TransactionResolver } from './collect/transactions/transaction-resolver.service';
+import { TransactionsToProcessService } from './collect/transactions/transactions-to-process.service';
 import { TransactionsService } from './collect/transactions/transactions.service';
 
 /**
@@ -66,6 +67,7 @@ export function provideCollectServices(): Provider[] {
     TransactionApiService,
     TransactionResolver,
     TransactionsService,
+    TransactionsToProcessService,
     provideArchiveSearchSharedServices({ searchCriteriaHistoryApi: ProjectsApiService }),
     {
       provide: ARCHIVE_UNIT_INHERITED_RULES_LOADER,
