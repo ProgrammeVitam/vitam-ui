@@ -387,7 +387,9 @@ export class SelectComponent extends AbstractFormInputDirective implements After
   protected clearAllSelectedOptions(): void {
     this.showOnlySelectedOption = false;
     this.control.reset();
-    this.onChange(this._multiple ? [] : undefined);
+    // null, not undefined: an undefined form value is dropped by JSON.stringify, silently
+    // omitting a required field from the request body sent on launch.
+    this.onChange(this._multiple ? [] : null);
   }
 
   protected onSearch(value: string): void {
