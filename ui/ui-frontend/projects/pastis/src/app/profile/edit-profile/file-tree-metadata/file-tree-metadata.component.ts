@@ -362,7 +362,9 @@ export class FileTreeMetadataComponent implements OnInit, OnDestroy {
             this.fileService.nodeChange.next(this.clickedNode());
             const filteredData = this.fileService.filteredNode.getValue();
             // Initial data for metadata table based on rules defined by tabChildrenRulesChange
-            if (filteredData) {
+            // The tree of the previous opening of the editor is replayed (currentTree is a BehaviorSubject) before the
+            // SEDA node of this one is known: the table is filled once the tree of this profile is loaded
+            if (filteredData && this.selectedSedaNode()) {
               const dataTable = this.fileMetadataService.fillDataTable(
                 this.selectedSedaNode(),
                 filteredData,
