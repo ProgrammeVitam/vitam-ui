@@ -47,8 +47,8 @@ import { TenantSelectionGuard } from './tenant-selection.guard';
 import { TenantSelectionService } from './tenant-selection.service';
 
 /** Route of the archive-search page in the single application: the feature route consumes no segment. */
-function route(tenantIdentifier?: string): ActivatedRouteSnapshot {
-  const pathFromRoot = [[], ['archive-search'], [], ['archive-search']].map((segments) => ({
+function route(tenantIdentifier?: string, lastSegments = ['archive-search']): ActivatedRouteSnapshot {
+  const pathFromRoot = [[], ['archive-search'], [], lastSegments].map((segments) => ({
     url: segments.map((path) => new UrlSegment(path, {})),
   }));
   const params = tenantIdentifier ? { tenantIdentifier } : {};
@@ -83,6 +83,17 @@ describe('tenant guards in the single application', () => {
     expect(TestBed.inject(TenantSelectionGuard).canActivate(route())).toBe(true);
 
     expect(router.navigate).toHaveBeenCalledWith(['/', 'archive-search', 'archive-search', '1']);
+  });
+
+  it('should redirect to the selected tenant with the router, without reloading the page', () => {
+    TestBed.overrideProvider(TenantSelectionService, {
+      useValue: { getSelectedTenant: () => ({ identifier: 2 }), setLastTenantIdentifier: vi.fn() },
+    });
+
+    // The guard is on the tenant selection route ('<page>/tenant')
+    expect(TestBed.inject(TenantSelectionGuard).canActivate(route(undefined, ['archive-search', 'tenant']))).toBe(false);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/', 'archive-search', 'archive-search', 'tenant', '2']);
   });
 
   it('should redirect to the tenant selection page without an empty segment when the tenant is unknown', () => {
