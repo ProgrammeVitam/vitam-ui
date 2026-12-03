@@ -1,0 +1,122 @@
+{
+  "configVersion": 1,
+  "timestamp": 1796312691042,
+  "index": "/vitam-ui/story_17014_ds_pages/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/vitam-ui/story_17014_ds_pages/chunk-236YVLTV.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-C76DDBYP.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-QFH4D5CN.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-TKXNVR5B.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-VWGZSJF5.js",
+        "/vitam-ui/story_17014_ds_pages/main-YP3364X3.js",
+        "/vitam-ui/story_17014_ds_pages/styles-C22O7C3F.css"
+      ],
+      "patterns": []
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/vitam-ui/story_17014_ds_pages/assets/account-header-bg.jpg",
+        "/vitam-ui/story_17014_ds_pages/assets/bg-customer-select.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/bg-tenant-select.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/config.json",
+        "/vitam-ui/story_17014_ds_pages/assets/country/en.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/country/fr.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/footer-logo.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/i18n/en.json",
+        "/vitam-ui/story_17014_ds_pages/assets/i18n/fr.json",
+        "/vitam-ui/story_17014_ds_pages/assets/logo.png",
+        "/vitam-ui/story_17014_ds_pages/assets/logo.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/logo_FOOTER.png",
+        "/vitam-ui/story_17014_ds_pages/assets/logo_HEADER.png",
+        "/vitam-ui/story_17014_ds_pages/assets/logo_PORTAL.png",
+        "/vitam-ui/story_17014_ds_pages/assets/logo_USER.png",
+        "/vitam-ui/story_17014_ds_pages/assets/my-account.svg",
+        "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/README.md",
+        "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/en.json",
+        "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/fr.json",
+        "/vitam-ui/story_17014_ds_pages/assets/user_icon.png",
+        "/vitam-ui/story_17014_ds_pages/assets/vitam-logo.png"
+      ],
+      "patterns": []
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "assets",
+      "patterns": [
+        "\\/assets\\/.*"
+      ],
+      "strategy": "performance",
+      "maxSize": 100,
+      "maxAge": 1800000,
+      "timeoutMs": 10000,
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "version": 1
+    }
+  ],
+  "hashTable": {
+    "/vitam-ui/story_17014_ds_pages/assets/account-header-bg.jpg": "fdc25ee6846edde0c4d5d6991d970e621f1a0aa0",
+    "/vitam-ui/story_17014_ds_pages/assets/bg-customer-select.svg": "0e9bc0fabae742969014b5fef803eee707922634",
+    "/vitam-ui/story_17014_ds_pages/assets/bg-tenant-select.svg": "da489f784d433747fae9a8d873c7e8d658fbdf20",
+    "/vitam-ui/story_17014_ds_pages/assets/config.json": "dd0f2fce3add3fc6067c0e971889ea7677fe4287",
+    "/vitam-ui/story_17014_ds_pages/assets/country/en.svg": "2b5148a18b90f933e47bf895c26d61a52d21d9d8",
+    "/vitam-ui/story_17014_ds_pages/assets/country/fr.svg": "e3deb99b897e85df223b6d5d63628ea6d9c762c1",
+    "/vitam-ui/story_17014_ds_pages/assets/footer-logo.svg": "8d54e762125574e92769c3dfe308afc2307cce3b",
+    "/vitam-ui/story_17014_ds_pages/assets/i18n/en.json": "ab69df51d8c77e3c88b40aa6944f7a5100be7f35",
+    "/vitam-ui/story_17014_ds_pages/assets/i18n/fr.json": "fe0db0dbcc078dadf3bc07d8810b27ae47c0ecd8",
+    "/vitam-ui/story_17014_ds_pages/assets/logo.png": "918f4351c803e4440d869b689744c3f77a263461",
+    "/vitam-ui/story_17014_ds_pages/assets/logo.svg": "163806bb7a3e5505d7c2432965564eb8f851dc13",
+    "/vitam-ui/story_17014_ds_pages/assets/logo_FOOTER.png": "5b8fd9e0bdc417b8ecf5d06739a1ef89b1741d1e",
+    "/vitam-ui/story_17014_ds_pages/assets/logo_HEADER.png": "5b8fd9e0bdc417b8ecf5d06739a1ef89b1741d1e",
+    "/vitam-ui/story_17014_ds_pages/assets/logo_PORTAL.png": "918f4351c803e4440d869b689744c3f77a263461",
+    "/vitam-ui/story_17014_ds_pages/assets/logo_USER.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
+    "/vitam-ui/story_17014_ds_pages/assets/my-account.svg": "6fd87f211c8f87de0e73b0e01c138eaf90239869",
+    "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/README.md": "8827078e00e335c7e108ee0a1e9976d6d24fb89f",
+    "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/en.json": "756ae7535b54891ec2c202257ab4521f79342255",
+    "/vitam-ui/story_17014_ds_pages/assets/shared-i18n/fr.json": "388987355974f3605b3da1960d308ec2b00d4b9c",
+    "/vitam-ui/story_17014_ds_pages/assets/user_icon.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
+    "/vitam-ui/story_17014_ds_pages/assets/vitam-logo.png": "0bcb4aaad694b796cf574e4f7aca90b740bcb9f2",
+    "/vitam-ui/story_17014_ds_pages/chunk-236YVLTV.js": "25c1d5bbe544322b193d294c9702d66e2875a65f",
+    "/vitam-ui/story_17014_ds_pages/chunk-C76DDBYP.js": "705c98cdd408e219c35f033324057bcbd4755109",
+    "/vitam-ui/story_17014_ds_pages/chunk-QFH4D5CN.js": "fcd0853cbc87c7884676148d9fbcb1a3aec64878",
+    "/vitam-ui/story_17014_ds_pages/chunk-TKXNVR5B.js": "a0a0ed0d9bd443d09d26687690e5a3c47d1bd797",
+    "/vitam-ui/story_17014_ds_pages/chunk-VWGZSJF5.js": "db97d2b448e211bff02ec2c49881b04850ad5c57",
+    "/vitam-ui/story_17014_ds_pages/main-YP3364X3.js": "1804a8d645c7fda6e788188e8b357bdcd6e0ef0a",
+    "/vitam-ui/story_17014_ds_pages/styles-C22O7C3F.css": "e9159990eebdef959ea5d8f9aeb2e79cd2e67b0b"
+  },
+  "navigationUrls": [
+    {
+      "positive": true,
+      "regex": "^\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*\\.[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*\\/.*$"
+    }
+  ],
+  "navigationRequestStrategy": "performance"
+}
