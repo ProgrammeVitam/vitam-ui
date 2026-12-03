@@ -38,6 +38,8 @@ Conservez une copie de l'inventaire de la version précédente : elle sert à la
 
 Les variables `vitamui.ui_<application>` restent lues pour les paramètres propres à chaque fonctionnalité (`base_url`, `reassignment_enabled`, `offline_services`…), qui sont regroupés dans le `config.json` du portail. Leur `port_service` n'est plus utilisé, sauf pour `ui_portal`, `ui_identity_admin` et `ui_design_system`.
 
+Les champs non triables (`query_non_sortable_fields`) de `ui_archive_search` et de `ui_collect` sont fusionnés dans le `config.json` du portail : un champ non triable pour l'une des deux fonctionnalités l'est pour les deux. Si ces deux listes diffèrent sur votre plateforme, vérifiez que les tris ainsi retirés de l'une ou l'autre recherche sont acceptables.
+
 ---
 
 ## Application de la montée de version
@@ -66,4 +68,4 @@ ansible-playbook -i environments/<inventaire_precedent> ansible-vitamui-migratio
 
 ### Service workers des navigateurs
 
-Les anciennes applications enregistraient leur propre service worker (portée `/<application>/`). Le vhost du portail leur substitue le « safety worker » d'Angular, qui se désinscrit et vide ses caches. Aucune action n'est nécessaire de la part des utilisateurs : au plus tard au deuxième chargement d'une page, elle est servie par le portail.
+Les anciennes applications enregistraient leur propre service worker (portée `/<application>/`). Le vhost du portail leur substitue le « safety worker » d'Angular, qui se désinscrit. Il vide aussi tous les caches de service worker Angular du domaine, y compris celui du portail, qui sont reconstitués au chargement suivant. Aucune action n'est nécessaire de la part des utilisateurs : au plus tard au deuxième chargement d'une page, elle est servie par le portail.
