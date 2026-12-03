@@ -35,6 +35,8 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Provider } from '@angular/core';
+import { provideSignalFormsConfig } from '@angular/forms/signals';
+import { NG_STATUS_CLASSES } from '@angular/forms/signals/compat';
 import { APP_ROUTE_PREFIX, BASE_URL } from './injection-tokens';
 import { SearchUnitApiService } from '../../lib/api/search-unit-api.service';
 import { DiscussionService } from '../../lib/components/discussions/discussion.service';
@@ -143,13 +145,15 @@ function provideVitamuiApiServices(): Provider[] {
 
 /**
  * Provides everything a feature needs to call its API: BASE_URL, APP_ROUTE_PREFIX, the library services bound to
- * them, and the feature's own services.
+ * them, and the feature's own services. Also makes Signal Forms set the `ng-*` status classes (`ng-invalid`,
+ * `ng-touched`…) that the library styles rely on, e.g. to show the red border of an invalid field.
  */
 export function provideVitamuiFeature(config: VitamuiFeatureConfig, ...providers: Provider[]): Provider[] {
   return [
     { provide: BASE_URL, useValue: config.baseUrl },
     { provide: APP_ROUTE_PREFIX, useValue: config.routePrefix ?? '' },
     provideVitamuiApiServices(),
+    provideSignalFormsConfig({ classes: NG_STATUS_CLASSES }),
     providers,
   ];
 }
