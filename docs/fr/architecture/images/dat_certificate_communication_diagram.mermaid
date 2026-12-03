@@ -1,22 +1,17 @@
+%%{init: {"flowchart": {"wrappingWidth": 450}}}%%
 graph TD
 
     %% Service Definitions
     RP[Reverse Proxy]
 
     subgraph SERVICES_UI[VitamUI-UI Services]
-        direction TB
-        UPO[ui-portal]
-        UID[ui-identity]
-        UIA[ui-identity-admin]
-        UAS[ui-archive-search]
-        URE[ui-referential]
-        UCO[ui-collect]
-        UPA[ui-pastis]
-        UIN[ui-ingest]
+        direction LR
+        UPO["<b>ui-portal</b> : application unique<br/>API relayée → certificat client<br/>/portal-api → ui-portal<br/>/identity-api → ui-identity<br/>/referential-api → ui-referential<br/>/ingest-api → ui-ingest<br/>/archive-search-api → ui-archive-search<br/>/collect-api → ui-collect<br/>/pastis-api → ui-pastis"]
+        UIA["<b>ui-identity-admin</b> : relais de la zone admin<br/>/identity-admin-api → ui-identity-admin"]
     end
 
     API_GW[api-gateway]
-    CAS[cas-server]
+    CAS_SERVER[cas-server]
 
     subgraph VITAM_UI_SERVICES[VitamUI Services]
         direction TB
@@ -35,12 +30,13 @@ graph TD
 
     %% Communications
     EXTERNAL -->|https| RP
-    RP -->|http| SERVICES_UI
-    RP -->|https| CAS
-    SERVICES_UI -->|mTLS| API_GW
+    RP -->|http : pages et API| UPO
+    RP -->|http : /identity-admin-api| UIA
+    RP -->|https| CAS_SERVER
+    SERVICES_UI -->|mTLS : un certificat client par API| API_GW
     API_GW -->|https + x-ssl-cert| VITAM_UI_SERVICES
     VUI_SERVICES -->|mTLS| IAM
     VUI_SERVICES -->|https| SEC
 
-    IAM <-->|mTLS| CAS
+    IAM <-->|mTLS| CAS_SERVER
     IAM -->|https| SEC
