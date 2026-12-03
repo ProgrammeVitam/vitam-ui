@@ -38,9 +38,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Profile } from 'vitamui-library';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable()
 export class SharedService {
   private readonly sourceProfile = new BehaviorSubject<Profile>(null);
   private readonly readOnly = new BehaviorSubject<boolean>(false);
