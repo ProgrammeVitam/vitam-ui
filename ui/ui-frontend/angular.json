@@ -177,7 +177,11 @@
               ]
             },
             "scripts": [],
-            "sourceMap": true
+            "sourceMap": true,
+            "allowedCommonJsDependencies": [
+              "fast-xml-parser",
+              "jszip"
+            ]
           },
           "configurations": {
             "production": {
@@ -214,7 +218,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -230,7 +233,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -246,7 +248,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -262,7 +263,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -278,7 +278,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -294,7 +293,6 @@
                   "ignore": [
                     "i18n/**",
                     "i18n-old/**",
-                    "config-dev.json",
                     "config-dev.json"
                   ],
                   "output": "/assets"
@@ -715,19 +713,10 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "pastis:build",
-            "host": "dev.vitamui.com",
-            "port": 4251,
-            "servePath": "/pastis/"
-          },
-          "configurations": {
-            "standalone": {
-              "buildTarget": "pastis:build:standalone",
-              "host": "localhost",
-              "port": 8097
-            }
-          },
-          "defaultConfiguration": "standalone"
+            "buildTarget": "pastis:build:standalone",
+            "host": "localhost",
+            "port": 8097
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
