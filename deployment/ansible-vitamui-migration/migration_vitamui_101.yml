@@ -41,7 +41,7 @@
       file:
         path: "{{ item.1 | format(item.0) }}"
         state: absent
-      loop: "{{ former_frontend_applications | product(['/etc/nginx/conf.d/%s.conf', '/etc/nginx/conf.d/ssl/%s-ssl.conf', '/vitamui/data/%s']) | list }}"
+      loop: "{{ former_frontend_applications | product(['/etc/nginx/conf.d/%s.conf', '/etc/nginx/conf.d/ssl/%s-ssl.conf', (vitamui_defaults.folder.root_path | default('/vitamui')) + '/data/%s']) | list }}"
       register: removed_files
 
     - name: Get the services state
