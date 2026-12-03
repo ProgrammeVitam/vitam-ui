@@ -78,7 +78,17 @@ export enum ActionType {
   EXTRACT_AU = 'EXTRACT_AU',
 }
 
+export enum ExtractionTarget {
+  OTHER_METADATA = 'OtherMetadata',
+  METADATA_TEXT = 'Metadata.Text',
+  METADATA_DOCUMENT = 'Metadata.Document',
+  METADATA_IMAGE = 'Metadata.Image',
+  METADATA_AUDIO = 'Metadata.Audio',
+  METADATA_VIDEO = 'Metadata.Video',
+}
+
 interface ActionDetail {
   Type: ActionType;
+  ExtractionTarget?: ExtractionTarget;
   Values: ActionValues;
 }
