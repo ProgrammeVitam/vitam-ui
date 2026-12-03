@@ -212,6 +212,7 @@
       "BROWSE": "or browse",
       "ADD_FILE_DESCRIPTION": "Max size: 1 GB",
       "UPLOAD_SIP_ERROR": "SIP file validation error",
+      "UPLOAD_ERROR": "Error while uploading the file",
       "UPLOAD_QUOTA_EXCEEDED_ERROR": "The storage quota allocated to your tenant has been reached. Please contact your administrator."
     },
     "MODAL": {
@@ -319,9 +320,36 @@
     "TRANSACTION_REOPEN_ERROR": "An error occurred while reopening the ingest request",
     "BATCH_ERROR_RECORDED": "Errors recorded",
     "SIP_IMPORT_IN_PROGRESS": "SIP import in progress, validation will be available once the import is complete",
+    "CREATE_TRANSACTION": {
+      "SURTITLE": "Create a manual transaction",
+      "DESCRIPTION_TITLE": "Transaction description",
+      "CONTEXT_TITLE": "Transaction context",
+      "ATTACHMENT_TITLE": "Attachment position",
+      "UPLOAD_TITLE": "Loading the directories and documents to submit",
+      "DOWNLOAD_TITLE": "File upload",
+      "PROJECT_ID": "Technical identifier of the deposit project",
+      "PROJECT_NAME": "Project name",
+      "PROJECT_DESCRIPTION": "Project description",
+      "MESSAGE_IDENTIFIER": "Message identifier",
+      "MESSAGE_IDENTIFIER_INFO_IDENTICAL": "Identical for all transactions",
+      "MESSAGE_IDENTIFIER_INFO_SERIAL_NUMBER": "Automatic addition of a serial number",
+      "COMMENT": "Comment",
+      "CONTEXT_INFO": "Some information is set by the deposit project. The rest is specific to each transaction.",
+      "ATTACHMENT_NONE_INFO": "No attachment is defined at the deposit project level.",
+      "ATTACHMENT_READONLY_INFO": "Attachments are defined at the deposit project level and are for information only.",
+      "JSLT_INFO": "The project contains a JSLT file, defining automatic metadata transformation and/or data processing rules, which applies to the transaction's archive units.",
+      "SUBMIT": "Create a transaction",
+      "CREATE_ERROR": "Error while creating the transaction",
+      "REFERENTIAL_LOAD_ERROR": "Error while loading the referentials",
+      "FILING_PLAN_LOAD_ERROR": "Error while loading the filing plan",
+      "UPLOAD_SIP_ERROR_TRANSACTION_CREATED": "SIP file validation error. The transaction was created but is empty: you can retry the upload from it.",
+      "UPLOAD_ERROR_TRANSACTION_CREATED": "Error while uploading the file. The transaction was created but is empty: you can retry the upload from it.",
+      "UPLOAD_QUOTA_EXCEEDED_ERROR_TRANSACTION_CREATED": "The storage quota allocated to your tenant has been reached. The transaction was created but is empty. Please contact your administrator."
+    },
     "PROJECT_TRANSACTION_PREVIEW": {
       "ACTIONS": {
-        "SHOW_TRANSACTIONS": "go to list transactions",
+        "CREATE_TRANSACTION": "Create a transaction in this project",
+        "SHOW_TRANSACTIONS": "Go to all project transactions",
         "VALIDATE": "Validate"
       },
       "STATUS": {
