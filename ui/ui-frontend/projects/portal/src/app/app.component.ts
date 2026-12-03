@@ -35,8 +35,10 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Component, inject, OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs/operators';
 import { FooterComponent, HeaderModule, Logger, StartupService, SubrogationModule, VitamuiBodyComponent } from 'vitamui-library';
-import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
@@ -47,6 +49,16 @@ import { RouterOutlet } from '@angular/router';
 export class AppComponent implements OnInit {
   private readonly startupService = inject(StartupService);
   private readonly logger = inject(Logger);
+  private readonly router = inject(Router);
+
+  /** Whether the current page is displayed alone, without the header and the footer (route data 'fullPage'). */
+  readonly fullPage = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => isFullPage(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: false },
+  );
 
   title = 'Portal App';
 
@@ -67,4 +79,12 @@ export class AppComponent implements OnInit {
     const uiConfig: any = this.startupService.getConfigStringValue('UI');
     this.hasLangSelection = uiConfig?.hasLangSelection ?? true;
   }
+}
+
+function isFullPage(route: ActivatedRouteSnapshot): boolean {
+  let deepest = route;
+  while (deepest.firstChild) {
+    deepest = deepest.firstChild;
+  }
+  return !!deepest.data['fullPage'];
 }
