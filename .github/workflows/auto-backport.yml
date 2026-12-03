@@ -58,6 +58,7 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
+      issues: write # labels of the backport pull request
     if: ${{ needs.setup-matrix.outputs.matrix != '[]' && needs.setup-matrix.outputs.matrix != '' }}
     strategy:
       matrix:
@@ -69,6 +70,7 @@ jobs:
         with:
           fetch-depth: 0 # Fetches all history for all branches and tags (required for cherry-picking)
       - name: Backport Action
+        id: backport
         uses: korthout/backport-action@8560fb503c275d433c56f05a2f64850093baa9f7 # v4.7.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -79,7 +81,28 @@ jobs:
           experimental: '{ "conflict_resolution": "draft_commit_conflicts" }'
           add_labels: 'Cherry-Pick'
           copy_all_reviewers: true
-          copy_labels_pattern: '^(?!CP V\d+\.\d+$).*$' # All labels, except ones like "CP V9.1" or "CP V9.2"
+          # All labels, except ones like "CP V9.1" or "CP V9.2", and the review labels (set by the next step)
+          copy_labels_pattern: '^(?!CP V\d+\.\d+$|DEV REVIEW$|1 REVIEW$).*$'
           copy_milestone: true
           pull_description: 'Cherry-Picked from #${pull_number}'
           pull_title: 'CP V${{ matrix.target.version }} - ${pull_title}'
+      # Review labels: a backport without conflict was already reviewed in the original pull request, so it is ready
+      # for review and one approval is enough ("DEV REVIEW" + "1 REVIEW", even if the original had 2). A conflict makes
+      # a draft pull request: no review label, the author sets "DEV REVIEW" once the conflict is resolved.
+      - name: Set the review labels
+        if: ${{ !cancelled() && steps.backport.outputs.created_pull_numbers != '' }} # also after a conflict
+        uses: actions/github-script@v8
+        env:
+          CREATED: ${{ steps.backport.outputs.created_pull_numbers }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            for (const n of process.env.CREATED.split(' ').filter(Boolean).map(Number)) {
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: n });
+              if (pr.draft) {
+                core.info(`#${n}: conflict (draft), no review label`);
+                continue;
+              }
+              await github.rest.issues.addLabels({ owner, repo, issue_number: n, labels: ['DEV REVIEW', '1 REVIEW'] });
+              core.info(`#${n}: "DEV REVIEW" and "1 REVIEW" added`);
+            }
