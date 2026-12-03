@@ -1,5 +1,5 @@
-name: Update index.html
-description: "Update the index.html file to reflect available branch directories"
+name: Update gh-pages
+description: "Publish or delete a branch directory on gh-pages and update the index.html file listing them, in a single commit"
 inputs:
   github_token:
     description: 'Set a generated GITHUB_TOKEN for pushing to the remote branch.'
@@ -7,45 +7,110 @@ inputs:
   branch_to_delete:
     description: "Name of the branch to delete (optional)"
     required: false
+  publish_dir:
+    description: "Directory whose content replaces destination_dir on gh-pages (optional)"
+    required: false
+  destination_dir:
+    description: "Directory of gh-pages replaced by the content of publish_dir (required with publish_dir)"
+    required: false
+  source_sha:
+    description: "Commit the published files were built from (optional): recorded in destination_dir, a build older than the one already published there is not pushed"
+    required: false
+  commit_message:
+    description: "Message of the commit pushed to gh-pages"
+    required: false
+    default: "Update index.html"
 runs:
   using: "composite"
   steps:
-    - name: Clone the gh-pages branch
+    - name: Update gh-pages
       env:
-        GITHUB_TOKEN: ${{ inputs.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        REPOSITORY: ${{ github.repository }}
+        BRANCH_TO_DELETE: ${{ inputs.branch_to_delete }}
+        PUBLISH_DIR: ${{ inputs.publish_dir }}
+        DESTINATION_DIR: ${{ inputs.destination_dir }}
+        COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        SOURCE_SHA: ${{ inputs.source_sha }}
       run: |
+        set -euo pipefail
+        if [ -n "$PUBLISH_DIR" ]; then
+          # A relative path inside gh-pages (e.g. a branch name with slashes), without any hidden or ".." component
+          if [ -z "$DESTINATION_DIR" ] || [[ "$DESTINATION_DIR" == /* ]] || [[ "/$DESTINATION_DIR" == */.* ]]; then
+            echo "Invalid destination_dir: '$DESTINATION_DIR'" >&2
+            exit 1
+          fi
+          PUBLISH_DIR=$(realpath "$PUBLISH_DIR")
+        fi
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
-        git clone --depth 1 --branch gh-pages https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }} gh-pages
-      shell: bash
-    - name: Remove directory for deleted branch (if applicable)
-      if: inputs.branch_to_delete != ''
-      run: |
+        REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${REPOSITORY}"
+        git clone --depth 1 --branch gh-pages "$REMOTE" gh-pages
         cd gh-pages
-        rm -rf "${{ inputs.branch_to_delete }}/"
-      shell: bash
-    - name: Update the index.html file
-      run: |
-        cd gh-pages
-        # Generate the index.html
-        echo '<!DOCTYPE html>' > index.html
-        echo "<html lang='en'>" >> index.html
-        echo "<head><meta charset='UTF-8'><title>Available Design System versions</title></head>" >> index.html
-        echo "<body><h1>Available Design System versions</h1><ul>" >> index.html
-        for dir in */; do
-          echo "<li><a href='${dir}'>${dir}</a></li>" >> index.html
+
+        apply_changes() {
+          if [ -n "$BRANCH_TO_DELETE" ]; then
+            rm -rf "${BRANCH_TO_DELETE:?}/"
+          fi
+          if [ -n "$PUBLISH_DIR" ] && [ -n "$SOURCE_SHA" ] && [ -f "$DESTINATION_DIR/.source-sha" ]; then
+            # Never replace a newer build: GitHub does not guarantee that runs start in the order they were triggered
+            published=$(cat "$DESTINATION_DIR/.source-sha")
+            if [ "$published" != "$SOURCE_SHA" ]; then
+              if ! status=$(GH_TOKEN=$GITHUB_TOKEN gh api "repos/$REPOSITORY/compare/$published...$SOURCE_SHA" --jq .status 2>&1); then
+                # Publish anyway only when the published commit itself no longer exists (rewritten branch): it cannot be
+                # newer than this build. A 404 on this build's own commit, or any other error, aborts the publication.
+                published_check=$(GH_TOKEN=$GITHUB_TOKEN gh api "repos/$REPOSITORY/commits/$published" --silent 2>&1) && published_check="exists"
+                # (the commits endpoint answers 422 "No commit found" for an unknown SHA, 404 for an unknown repository)
+                if [[ "$status" != *"HTTP 404"* ]] || [[ "$published_check" != *"No commit found"* ]] ||
+                  ! GH_TOKEN=$GITHUB_TOKEN gh api "repos/$REPOSITORY/commits/$SOURCE_SHA" --silent; then
+                  echo "Cannot compare $published with $SOURCE_SHA, publication aborted: $status" >&2
+                  exit 1
+                fi
+                status=unknown
+              fi
+              if [ "$status" = "behind" ]; then
+                echo "$DESTINATION_DIR already holds a newer build ($published), $SOURCE_SHA is not published"
+                exit 0
+              fi
+            fi
+          fi
+          if [ -n "$PUBLISH_DIR" ]; then
+            # Replace the whole directory: files of previous builds (hashed names) must not pile up
+            rm -rf "${DESTINATION_DIR:?}"
+            mkdir -p "$DESTINATION_DIR"
+            cp -R "$PUBLISH_DIR/." "$DESTINATION_DIR/"
+            if [ -n "$SOURCE_SHA" ]; then
+              echo "$SOURCE_SHA" > "$DESTINATION_DIR/.source-sha"
+            fi
+          fi
+          {
+            echo '<!DOCTYPE html>'
+            echo "<html lang='en'>"
+            echo "<head><meta charset='UTF-8'><title>Available Design System versions</title></head>"
+            echo "<body><h1>Available Design System versions</h1><ul>"
+            for dir in */; do
+              echo "<li><a href='${dir}'>${dir}</a></li>"
+            done
+            echo "</ul></body></html>"
+          } > index.html
+          git add -A .
+          git commit -m "$COMMIT_MESSAGE" || echo "No changes to commit"
+        }
+
+        # Publications of several branches can run at the same time (those of one branch are serialized by the
+        # workflow's concurrency group, so a retry never replaces a newer build of the same directory): when the push is rejected because another one
+        # pushed first, start again from the new gh-pages head and apply the changes again.
+        apply_changes
+        for attempt in 1 2 3 4 5; do
+          if git push "$REMOTE" HEAD:gh-pages; then
+            exit 0
+          fi
+          echo "Push rejected (attempt $attempt), retrying on the new gh-pages head"
+          sleep $((attempt * 5))
+          git fetch --depth 1 "$REMOTE" gh-pages
+          git reset --hard FETCH_HEAD
+          apply_changes
         done
-        echo "</ul></body></html>" >> index.html
-      shell: bash
-    - name: Commit and push changes
-      env:
-        GITHUB_TOKEN: ${{ inputs.GITHUB_TOKEN }}
-      run: |
-        cd gh-pages
-        git add index.html
-        if [ -n "${{ inputs.branch_to_delete }}" ]; then
-          git add "${{ inputs.branch_to_delete }}" || echo "Directory already deleted"
-        fi
-        git commit -m "Update index.html" || echo "No changes to commit"
-        git push https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }} gh-pages
+        echo "Could not push to gh-pages" >&2
+        exit 1
       shell: bash
