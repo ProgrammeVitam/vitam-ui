@@ -234,6 +234,28 @@ describe('ProjectPreviewComponent', () => {
     expect(projectServiceMock.updateProjectDescription).toHaveBeenCalled();
   });
 
+  it('should keep the name following messageIdentifier for a manual/flow project (name was equal to messageIdentifier)', async () => {
+    const spy = vi.spyOn(projectServiceMock, 'updateProjectDescription').mockReturnValue(of(projectAfterUpdate));
+    component.project.set({ ...project, name: project.messageIdentifier });
+    component.showEdit(component.tabs().at(0));
+    component.form.messageIdentifier().value.set('edited identifier');
+    component.update();
+    await component.updateProject(false);
+
+    expect((spy.mock.lastCall as unknown as [Project])[0].name).toBe('edited identifier');
+  });
+
+  it('should keep the name frozen for a multi-transactions project (name was distinct from messageIdentifier)', async () => {
+    const spy = vi.spyOn(projectServiceMock, 'updateProjectDescription').mockReturnValue(of(projectAfterUpdate));
+    component.project.set({ ...project, name: 'My multi-transactions project' });
+    component.showEdit(component.tabs().at(0));
+    component.form.messageIdentifier().value.set('edited identifier');
+    component.update();
+    await component.updateProject(false);
+
+    expect((spy.mock.lastCall as unknown as [Project])[0].name).toBe('My multi-transactions project');
+  });
+
   it('should search the archive units of the project in the collect feature', async () => {
     await fixture.whenStable();
 
