@@ -69,10 +69,10 @@ The URL never changes, and API calls are always routed by nginx to the
 api-gateway (the dev server never sees them), each with the client
 certificate of its security context as in `frontend_apis`
 (`deployment/roles/nginx_webapp/defaults/main.yml`). `/identity-admin-api` is
-rewritten to `/identity-api` and presents `ui-identity-admin`. One difference
-with deployed environments: `/identity-api` presents `ui-identity-admin` too,
-since the dev database registers no certificate for the `ui-identity` context
-(`tools/docker/mongo/hosts`).
+rewritten to `/identity-api` and presents `ui-identity-admin`. The dev
+database must register the certificate of each context, as the V10.1 database
+scripts do (restart it with `tools/docker/mongo/restart_dev.sh` if
+`/identity-api` is rejected by the api-gateway).
 `./vitamui-nginx.sh status` shows the current mode of each app: `live (:port)`,
 `dist`, or `no dist (404)` when the app has neither.
 

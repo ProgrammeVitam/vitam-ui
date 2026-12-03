@@ -58,7 +58,7 @@ API_APPS=(portal identity referential ingest archive-search collect pastis)
 # Expected client certificate per API prefix (cf. conf/snippets/maps.conf).
 declare -A EXPECTED_CN=(
   [portal]=ui-portal
-  [identity]=ui-identity-admin
+  [identity]=ui-identity
   [identity-admin]=ui-identity-admin
   [referential]=ui-referential
   [ingest]=ui-ingest
