@@ -80,5 +80,6 @@ export enum ActionType {
 
 interface ActionDetail {
   Type: ActionType;
+  ExtractionTarget?: string;
   Values: ActionValues;
 }
