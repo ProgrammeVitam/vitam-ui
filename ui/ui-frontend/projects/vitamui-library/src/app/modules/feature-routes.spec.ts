@@ -66,7 +66,7 @@ describe('feature routes', () => {
     expect(isVitamuiFeatureRoute(wrapper)).toBe(true);
     expect(wrapper.path).toBe('');
     expect(wrapper.component).toBe(HostComponent);
-    expect(wrapper.children).toBe(pages);
+    expect(wrapper.children).toEqual(pages);
 
     const injector = createEnvironmentInjector(wrapper.providers, TestBed.inject(EnvironmentInjector));
     expect(injector.get(BASE_URL)).toBe('/identity-api');
@@ -82,7 +82,19 @@ describe('feature routes', () => {
     const [guarded] = wrapper.children;
     expect(isVitamuiFeatureRoute(guarded)).toBe(true);
     expect(guarded.canActivate).toEqual([guard]);
-    expect(guarded.children).toBe(pages);
+    expect(guarded.children).toEqual(pages);
+  });
+
+  it('should not share the route objects of a feature mounted twice', () => {
+    const lazyPage = { path: 'customer', loadChildren: () => Promise.resolve([]), children: [{ path: 'detail' }] };
+    const [identity] = vitamuiFeatureRoutes({ baseUrl: '/identity-api' }, [lazyPage]);
+    const [identityAdmin] = vitamuiFeatureRoutes({ baseUrl: '/identity-admin-api' }, [lazyPage]);
+
+    // The router keeps the lazy loaded routes and their injector on the route object: each feature needs its own.
+    expect(identity.children[0]).toEqual(lazyPage);
+    expect(identity.children[0]).not.toBe(lazyPage);
+    expect(identity.children[0]).not.toBe(identityAdmin.children[0]);
+    expect(identity.children[0].children[0]).not.toBe(identityAdmin.children[0].children[0]);
   });
 
   describe('featurePagePath', () => {

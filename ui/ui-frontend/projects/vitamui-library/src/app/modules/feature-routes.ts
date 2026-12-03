@@ -100,9 +100,8 @@ interface VitamuiFeatureRoutesConfig extends VitamuiFeatureConfig {
  * components of a dialog would be created from the root injector, i.e. with the services of the shell).
  */
 export function vitamuiFeatureRoutes(config: VitamuiFeatureRoutesConfig, routes: Routes): Routes {
-  const children = config.canActivate?.length
-    ? [markFeatureRoute({ path: '', canActivate: config.canActivate, children: routes })]
-    : routes;
+  const pages = copyRoutes(routes);
+  const children = config.canActivate?.length ? [markFeatureRoute({ path: '', canActivate: config.canActivate, children: pages })] : pages;
   return [
     markFeatureRoute({
       path: '',
@@ -111,4 +110,13 @@ export function vitamuiFeatureRoutes(config: VitamuiFeatureRoutesConfig, routes:
       children,
     }),
   ];
+}
+
+/**
+ * Copies of the given routes and of their children. The router keeps the module or routes it lazy loads, with their
+ * injector, on the route object itself: a feature mounted twice (identity and identity-admin) must not share its route
+ * objects, or the second one would reuse the injector, hence the BASE_URL, of the first one.
+ */
+function copyRoutes(routes: Routes): Routes {
+  return routes.map((route) => (route.children ? { ...route, children: copyRoutes(route.children) } : { ...route }));
 }
