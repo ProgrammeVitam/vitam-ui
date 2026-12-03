@@ -1,0 +1,46 @@
+name: Check required approvals
+run-name: Checking the approvals of pull request ${{ github.event.pull_request.number }}
+# Team rule: a pull request needs 2 approvals, or 1 when it carries the "1 REVIEW" label (minor change). The branch
+# rules only require 1 approval: this check, once required by the branch rules, blocks the merge until the count is met.
+# It fails (red) while approvals are missing, and runs again on each review and on each label change.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed]
+concurrency:
+  group: required-approvals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  required-approvals:
+    name: Required approvals
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Count the approvals
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            // read again: the event payload may predate a label change
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            const required = pr.labels.some((l) => l.name === '1 REVIEW') ? 1 : 2;
+
+            // latest verdict of each reviewer other than the author (a plain comment does not cancel an approval,
+            // a request for changes or a dismissal does), as GitHub counts them
+            const reviews = await github.paginate(github.rest.pulls.listReviews, { owner, repo, pull_number, per_page: 100 });
+            const verdicts = new Map();
+            for (const r of reviews) {
+              if (!r.user || r.user.login === pr.user.login) continue;
+              if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) verdicts.set(r.user.login, r.state);
+            }
+            const approvers = [...verdicts].filter(([, state]) => state === 'APPROVED').map(([login]) => login);
+
+            const summary = `${approvers.length}/${required} approval(s)${approvers.length ? ` (${approvers.join(', ')})` : ''}`;
+            if (approvers.length < required) {
+              core.setFailed(`${summary}: ${required} required${required === 1 ? ' ("1 REVIEW" label)' : ' (add the "1 REVIEW" label for a minor change)'}.`);
+            } else {
+              core.info(`${summary}: OK.`);
+            }
