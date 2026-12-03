@@ -70,7 +70,7 @@
   {% else %}
   ]
   {% endif %}
-  {% if (vitamui_struct.vitamui_component in ["ui-collect", "ui-portal"]) and (vitamui.collect.offline_services | default([]) | length > 0) %}
+  {% if (vitamui_struct.vitamui_component in ["ui-collect", "ui-portal"]) and (vitamui.ui_collect.offline_services | default([]) | length > 0) %}
   ,"COLLECT": {
     "OFFLINE_SERVICES": {{ vitamui.ui_collect.offline_services | to_json(indent=2, sort_keys=True) }}
   }
@@ -81,6 +81,13 @@
   {% if (vitamui_struct.vitamui_component in ["ui-archive-search", "ui-collect"]) %}
   ,"NON_SORTABLE_FIELDS": {{ vitamui_struct.query_non_sortable_fields | default(default_non_sortable_fields) | to_json }}
   {% elif vitamui_struct.vitamui_component == "ui-portal" %}
-  ,"NON_SORTABLE_FIELDS": {{ vitamui.ui_archive_search.query_non_sortable_fields | default(vitamui.ui_collect.query_non_sortable_fields | default(default_non_sortable_fields)) | to_json }}
+  {# The portal serves archive-search and collect: a field is not sortable if it is not sortable for one of them. #}
+  {% set archive_search_fields = vitamui.ui_archive_search.query_non_sortable_fields | default(default_non_sortable_fields) %}
+  {% set collect_fields = vitamui.ui_collect.query_non_sortable_fields | default(default_non_sortable_fields) %}
+  {% set non_sortable_fields = {} %}
+  {% for collection in (archive_search_fields.keys() | list + collect_fields.keys() | list) | unique %}
+  {% set _ = non_sortable_fields.update({collection: (archive_search_fields.get(collection, []) + collect_fields.get(collection, [])) | unique | list}) %}
+  {% endfor %}
+  ,"NON_SORTABLE_FIELDS": {{ non_sortable_fields | to_json }}
   {% endif %}
 }
