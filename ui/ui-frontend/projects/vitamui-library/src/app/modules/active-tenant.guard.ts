@@ -77,8 +77,23 @@ export class ActiveTenantGuard {
       }
     }
     // redirect user to the tenant selection page
-    this.router.navigate(routePath(route).concat(['tenant']));
+    this.router.navigate(tenantSelectionPath(route));
 
     return false;
   }
+}
+
+/**
+ * Path of the tenant selection page of the given route: its path up to the segment of the tenant identifier
+ * (e.g. '/referential/agencies/tenant' for '/referential/agencies/tenant/2/agencies/3').
+ */
+function tenantSelectionPath(route: ActivatedRouteSnapshot): string[] {
+  const index = route.pathFromRoot.findIndex((r) => r.routeConfig?.path?.split('/').includes(':tenantIdentifier'));
+  if (index < 0) {
+    return routePath(route).concat(['tenant']);
+  }
+  const tenantRoute = route.pathFromRoot[index];
+  const tenantSegmentIndex = tenantRoute.routeConfig.path.split('/').indexOf(':tenantIdentifier');
+  const segments = [...route.pathFromRoot.slice(0, index).flatMap((r) => r.url), ...tenantRoute.url.slice(0, tenantSegmentIndex)];
+  return ['/', ...segments.map((segment) => segment.path).filter((path) => path !== '')];
 }
