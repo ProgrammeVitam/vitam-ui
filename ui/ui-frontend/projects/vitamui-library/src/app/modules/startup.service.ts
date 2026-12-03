@@ -211,7 +211,12 @@ export class StartupService {
 
   /** Router path of the portal when it is served by this (single) application, undefined otherwise (see appRouterPath). */
   getPortalRouterPath(): string | undefined {
-    return appRouterPath(this.getPortalUrl(), this.getConfigStringValue('UI_URL'));
+    return this.getRouterPath(this.getPortalUrl());
+  }
+
+  /** Router path of the given URL when it is served by this (single) application, undefined otherwise (see appRouterPath). */
+  getRouterPath(url: string): string | undefined {
+    return appRouterPath(url, this.getConfigStringValue('UI_URL'));
   }
 
   getLoginUrl(): string {
