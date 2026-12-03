@@ -116,6 +116,7 @@ import {
   ArchiveSharedDataService,
   SearchCriteriaListComponent,
   ArchiveSearchRulesFacetsComponent,
+  APP_ROUTE_PREFIX,
 } from 'vitamui-library';
 import { ArchiveCollectService } from './archive-collect.service';
 import { ArchiveSearchHelperService } from './archive-search-criteria/services/archive-search-helper.service';
@@ -231,6 +232,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
   private readonly vitamConfigurationService = inject(VitamTenantConfigService);
   private readonly sipImportTrackingService = inject(SipImportTrackingService);
   private readonly startupService = inject(StartupService);
+  private readonly routePrefix = inject(APP_ROUTE_PREFIX);
 
   private readonly nonSortableFields: string[] = (this.startupService.getConfigObjectValue('NON_SORTABLE_FIELDS') || {})['Unit'] || [];
 
@@ -489,7 +491,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
                 map((project) => {
                   return {
                     label: project.messageIdentifier,
-                    redirectUrl: `collect/transactions/${projectId}`,
+                    redirectUrl: `${this.routePrefix}/collect/transactions/${projectId}`,
                   };
                 }),
               ),
