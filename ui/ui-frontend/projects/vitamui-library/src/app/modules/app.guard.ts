@@ -57,6 +57,16 @@ export class AppGuard {
   private readonly router = inject(Router);
   private readonly translateService = inject(TranslateService);
 
+  constructor() {
+    // Once per guard: it is activated on every navigation, and its features live as long as the (single) application
+    this.translateService.onLangChange.subscribe((_: LangChangeEvent) => {
+      const appId = this.startupService.CURRENT_APP_ID;
+      if (appId) {
+        this.titleService.setTitle(this.translateService.instant(APPLICATION_TRANSLATE_PATH + '.' + appId + '.NAME'));
+      }
+    });
+  }
+
   canActivate(next: ActivatedRouteSnapshot): Observable<boolean> | Promise<boolean> | boolean | UrlTree {
     if (!next.data.hasOwnProperty('appId')) {
       console.error('AppGuard Error: Missing "appId" property in route declaration. Please add the property to the route\'s data');
@@ -78,9 +88,6 @@ export class AppGuard {
     if (this.translateService.getCurrentLang()) {
       this.titleService.setTitle(this.translateService.instant(`${APPLICATION_TRANSLATE_PATH}.${appId}.NAME`));
     }
-    this.translateService.onLangChange.subscribe((_: LangChangeEvent) => {
-      this.titleService.setTitle(this.translateService.instant(APPLICATION_TRANSLATE_PATH + '.' + appId + '.NAME'));
-    });
 
     // set user default tenant Identifier whenever we switch pages
     this.startupService.setTenantIdentifier();
