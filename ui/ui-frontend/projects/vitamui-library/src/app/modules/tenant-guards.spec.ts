@@ -47,9 +47,10 @@ import { TenantSelectionGuard } from './tenant-selection.guard';
 import { TenantSelectionService } from './tenant-selection.service';
 
 /** Route of the archive-search page in the single application: the feature route consumes no segment. */
-function route(tenantIdentifier?: string, lastSegments = ['archive-search']): ActivatedRouteSnapshot {
-  const pathFromRoot = [[], ['archive-search'], [], lastSegments].map((segments) => ({
+function route(tenantIdentifier?: string, lastSegments = ['archive-search'], lastPath?: string): ActivatedRouteSnapshot {
+  const pathFromRoot = [[], ['archive-search'], [], lastSegments].map((segments, index, all) => ({
     url: segments.map((path) => new UrlSegment(path, {})),
+    routeConfig: index === all.length - 1 && lastPath ? { path: lastPath } : null,
   }));
   const params = tenantIdentifier ? { tenantIdentifier } : {};
   return { pathFromRoot, params, paramMap: convertToParamMap(params), data: { appId: 'ARCHIVE_SEARCH_MANAGEMENT_APP' } } as any;
@@ -100,6 +101,14 @@ describe('tenant guards in the single application', () => {
     expect(TestBed.inject(ActiveTenantGuard).canActivate(route('2'))).toBe(false);
 
     expect(router.navigate).toHaveBeenCalledWith(['/', 'archive-search', 'archive-search', 'tenant']);
+  });
+
+  it('should redirect to the tenant selection page of the feature, without the tenant segments', () => {
+    const tenantRoute = route('2', ['tenant', '2', 'agencies', '3'], 'tenant/:tenantIdentifier/agencies/:agencyIdentifier');
+
+    expect(TestBed.inject(ActiveTenantGuard).canActivate(tenantRoute)).toBe(false);
+
+    expect(router.navigate).toHaveBeenCalledWith(['/', 'archive-search', 'tenant']);
   });
 
   it('should accept a tenant of the application', () => {
