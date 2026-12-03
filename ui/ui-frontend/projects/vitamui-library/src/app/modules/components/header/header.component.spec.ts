@@ -34,9 +34,11 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { EMPTY, of } from 'rxjs';
+import { defer, EMPTY, NEVER, of, Subject } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { ApplicationService } from '../../application.service';
 import { AuthService } from '../../auth.service';
 import { GlobalEventService } from '../../global-event.service';
@@ -51,28 +53,93 @@ import { MenuOverlayService } from './menu/menu-overlay.service';
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
-  const startupService = { getPortalRouterPath: vi.fn() };
+  const startupService = { getPortalRouterPath: vi.fn(), getPortalUrl: vi.fn(), getHasSiteSelection: vi.fn() };
+
+  const currentAppId$ = new Subject<string>();
+  let activeCustomerSubscriptions = 0;
+  const followed = <T>() =>
+    defer(() => {
+      activeCustomerSubscriptions++;
+      return NEVER.pipe(finalize(() => activeCustomerSubscriptions--));
+    }) as unknown as T;
+  let hasTenantList = false;
+  let activeSelectedTenantSubscriptions = 0;
+  const tenantSelectionService = {
+    currentAppId$,
+    getTenants: () => [],
+    getLastTenantIdentifier$: () => NEVER,
+    getSelectedTenant$: () =>
+      defer(() => {
+        activeSelectedTenantSubscriptions++;
+        return NEVER.pipe(finalize(() => activeSelectedTenantSubscriptions--));
+      }),
+    setSelectedTenantByIdentifier: vi.fn(),
+  };
+  const customerSelectionService = { getCustomers$: () => followed(), getSelectedCustomerId$: () => followed() };
 
   const click = (init: MouseEventInit = {}) => new MouseEvent('click', { button: 0, cancelable: true, ...init });
 
   beforeEach(() => {
+    hasTenantList = false;
     TestBed.overrideComponent(HeaderComponent, { set: { template: '' } });
     TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
         { provide: StartupService, useValue: startupService },
         { provide: AuthService, useValue: { user$: EMPTY } },
-        { provide: ApplicationService, useValue: { hasTenantList: () => of(false) } },
+        {
+          provide: ApplicationService,
+          useValue: {
+            hasTenantList: () => of(hasTenantList),
+            getAppById: () => of({ hasCustomerList: true }),
+            getApplicationTenants: () => [],
+          },
+        },
         { provide: GlobalEventService, useValue: { pageEvent: EMPTY } },
         { provide: ThemeService, useValue: {} },
         { provide: SubrogationService, useValue: {} },
         { provide: MenuOverlayService, useValue: {} },
-        { provide: TenantSelectionService, useValue: {} },
-        { provide: CustomerSelectionService, useValue: {} },
+        { provide: TenantSelectionService, useValue: tenantSelectionService },
+        { provide: CustomerSelectionService, useValue: customerSelectionService },
       ],
     });
     component = TestBed.createComponent(HeaderComponent).componentInstance;
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+  });
+
+  it('should release the tenant of the previous route when the route has no tenant', async () => {
+    @Component({ template: '' })
+    class PageComponent {}
+    hasTenantList = true;
+    component = TestBed.createComponent(HeaderComponent).componentInstance;
+    const router = TestBed.inject(Router);
+    navigateByUrl.mockRestore();
+    router.resetConfig([
+      { path: 'ingest/tenant/:tenantIdentifier', component: PageComponent },
+      { path: 'identity', component: PageComponent },
+    ]);
+    component.ngOnInit();
+    const followedWithoutRouteTenant = activeSelectedTenantSubscriptions;
+
+    await router.navigateByUrl('/ingest/tenant/1');
+    expect(tenantSelectionService.setSelectedTenantByIdentifier).toHaveBeenCalledWith(1);
+    expect(activeSelectedTenantSubscriptions).toBe(followedWithoutRouteTenant + 1);
+
+    await router.navigateByUrl('/identity');
+    expect(activeSelectedTenantSubscriptions).toBe(followedWithoutRouteTenant);
+    component.ngOnDestroy();
+  });
+
+  it('should only follow the customers of the current application', () => {
+    component.ngOnInit();
+
+    currentAppId$.next('IDENTITY_APP');
+    currentAppId$.next('PORTAL_APP');
+    currentAppId$.next('IDENTITY_APP');
+
+    expect(activeCustomerSubscriptions).toBe(2);
+    component.ngOnDestroy();
+    expect(activeCustomerSubscriptions).toBe(0);
   });
 
   it('should open the portal with the router when it is served by this application', () => {

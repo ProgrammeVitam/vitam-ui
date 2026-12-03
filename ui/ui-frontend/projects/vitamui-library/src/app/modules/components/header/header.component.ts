@@ -37,9 +37,9 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subject } from 'rxjs';
-import { map, switchMap, takeUntil } from 'rxjs/operators';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { EMPTY, merge, Observable, Subject } from 'rxjs';
+import { filter, map, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ApplicationService } from '../../application.service';
 import { AuthService } from '../../auth.service';
@@ -161,11 +161,17 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
     this.initTenantSelection();
 
-    this.tenantSelectionService.currentAppId$.pipe(takeUntil(this.destroyer$)).subscribe((appIdentifier: ApplicationId) => {
-      this.currentAppId = appIdentifier;
-      this.initCurrentAppTenants(this.currentAppId);
-      this.initCustomerSelection(this.currentAppId);
-    });
+    // switchMap: the header outlives the features, so the customer selection of the previous application must be released.
+    this.tenantSelectionService.currentAppId$
+      .pipe(
+        tap((appIdentifier: ApplicationId) => {
+          this.currentAppId = appIdentifier;
+          this.initCurrentAppTenants(this.currentAppId);
+        }),
+        switchMap((appIdentifier: ApplicationId) => this.customerSelection$(appIdentifier)),
+        takeUntil(this.destroyer$),
+      )
+      .subscribe();
   }
 
   ngOnDestroy() {
@@ -208,23 +214,24 @@ export class HeaderComponent implements OnInit, OnDestroy {
    */
   private initTenantSelection(): void {
     if (this.router.events) {
-      this.router.events.pipe(takeUntil(this.destroyer$)).subscribe((data: any) => {
-        if (!this.hasTenantSelection()) return;
-        if (data?.snapshot?.params) {
-          const tenantIdentifier = +data.snapshot.params.tenantIdentifier;
-          if (tenantIdentifier) {
+      // switchMap: only the tenant of the last route is followed, instead of one more subscription per navigation.
+      // A route without tenant releases the tenant of the previous route, as the header outlives the features.
+      this.router.events
+        .pipe(
+          filter((event) => event instanceof NavigationEnd),
+          map(() => (this.hasTenantSelection() ? this.routeTenantIdentifier() : undefined)),
+          switchMap((tenantIdentifier: number) => {
+            if (!tenantIdentifier) return EMPTY;
             this.tenantSelectionService.setSelectedTenantByIdentifier(tenantIdentifier);
-            this.tenantSelectionService
-              .getSelectedTenant$()
-              .pipe(takeUntil(this.destroyer$))
-              .subscribe((tenant: Tenant) => {
-                if (tenant.identifier !== tenantIdentifier) {
-                  this.changeTenant(tenant.identifier);
-                }
-              });
-          }
-        }
-      });
+            return this.tenantSelectionService.getSelectedTenant$().pipe(
+              tap((tenant: Tenant) => {
+                if (tenant.identifier !== tenantIdentifier) this.changeTenant(tenant.identifier);
+              }),
+            );
+          }),
+          takeUntil(this.destroyer$),
+        )
+        .subscribe();
     }
 
     // Subscribe to route changes
@@ -285,32 +292,38 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Init customer selection feature & listeners if the current opened application requires it.
+   * Customer selection feature & listeners, if the current opened application requires it.
    */
-  private initCustomerSelection(appIdentifier: string): void {
-    if (appIdentifier) {
-      this.applicationService.getAppById(appIdentifier).subscribe((currentApp: Application) => {
-        if (currentApp?.hasCustomerList) {
-          this.customerSelectionService
-            .getCustomers$()
-            .pipe(takeUntil(this.destroyer$))
-            .subscribe((customers: MenuOption[]) => {
-              this.customers.set(customers);
-            });
+  private customerSelection$(appIdentifier: string): Observable<unknown> {
+    if (!appIdentifier) return EMPTY;
+    return this.applicationService.getAppById(appIdentifier).pipe(
+      switchMap((currentApp: Application) =>
+        currentApp?.hasCustomerList
+          ? merge(
+              this.customerSelectionService.getCustomers$().pipe(tap((customers: MenuOption[]) => this.customers.set(customers))),
+              this.customerSelectionService.getSelectedCustomerId$().pipe(
+                tap((identifier: string) => {
+                  const customers = this.customers();
+                  if (customers && (!this.selectedCustomer() || this.selectedCustomer().value !== identifier)) {
+                    this.selectedCustomer.set(customers.find((value) => value.value === identifier));
+                    this.globalEventService.customerEvent.next(this.selectedCustomer().value);
+                  }
+                }),
+              ),
+            )
+          : EMPTY,
+      ),
+    );
+  }
 
-          this.customerSelectionService
-            .getSelectedCustomerId$()
-            .pipe(takeUntil(this.destroyer$))
-            .subscribe((identifier: string) => {
-              const customers = this.customers();
-              if (customers && (!this.selectedCustomer() || this.selectedCustomer().value !== identifier)) {
-                this.selectedCustomer.set(customers.find((value) => value.value === identifier));
-                this.globalEventService.customerEvent.next(this.selectedCustomer().value);
-              }
-            });
-        }
-      });
+  /** The tenant identifier of the deepest activated route, if any. */
+  private routeTenantIdentifier(): number | undefined {
+    let tenantIdentifier: number | undefined;
+    for (let route = this.router.routerState.snapshot.root; route; route = route.firstChild) {
+      const routeTenantIdentifier = +route.params['tenantIdentifier'];
+      if (routeTenantIdentifier) tenantIdentifier = routeTenantIdentifier;
     }
+    return tenantIdentifier;
   }
 
   private changeTenant(tenantIdentifier: number): void {
