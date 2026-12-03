@@ -35,6 +35,9 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Provider } from '@angular/core';
+import { CustomerDataService } from './customer/customer.data.service';
+import { SharedService } from './external-param-profile/shared.service';
+import { CustomerMenuService } from './subrogation/customer-select/customer-menu.service';
 import { TenantApiService } from './customer/tenant-api.service';
 import { UserApiService } from './core/api/user-api.service';
 import { CustomerApiService } from './core/api/customer-api.service';
@@ -73,7 +76,8 @@ import { UserResolver } from './user/user-resolver.service';
 import { UserService } from './user/user.service';
 
 /**
- * Services of the identity feature whose HTTP calls depend on BASE_URL, directly or through another service.
+ * Services of the identity feature whose HTTP calls depend on BASE_URL, directly or through another service, or holding
+ * the state of the feature (identity and identity-admin must not share it).
  * They are not provided in root: they must be provided with the feature's BASE_URL (see provideVitamuiFeature).
  */
 export function provideIdentityServices(): Provider[] {
@@ -85,12 +89,15 @@ export function provideIdentityServices(): Provider[] {
     ProfileService,
     SubrogationService,
     CustomerCreateValidators,
+    CustomerDataService,
+    CustomerMenuService,
     CustomerListService,
     CustomerResolver,
     CustomerSelectService,
     CustomerService,
     ExternalParamProfileService,
     ExternalParamProfileValidators,
+    SharedService,
     GroupApiService,
     GroupResolver,
     GroupService,
