@@ -34,7 +34,7 @@
     "publish:portal": "cp projects/portal/package.json dist/portal/browser/package.json && npm publish dist/portal/browser/",
     "start": "NODE_OPTIONS=--openssl-legacy-provider ng serve --ssl --ssl-key ../../dev-deployment/environments/certs/vitamui-services/servers/reverse/reverse.key --ssl-cert ../../dev-deployment/environments/certs/vitamui-services/servers/reverse/reverse.crt",
     "start:design-system": "npm run start -- design-system",
-    "start:pastis-standalone": "npm run start -- pastis --configuration=standalone",
+    "start:pastis-standalone": "npm run start -- pastis",
     "start:vitamui": "npm run start -- portal",
     "test": "ng test",
     "test:archive-search": "ng test archive-search",
