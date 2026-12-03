@@ -48,7 +48,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 })
 export class InformationBlocComponent {
   readonly color = input<'primary' | 'secondary' | 'danger' | 'success' | 'warning' | 'neutral'>('danger');
-  messageKey = 'COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.SOME_OBJECTS_CONTAINS_ERRORS';
+  readonly messageKey = input('COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.SOME_OBJECTS_CONTAINS_ERRORS');
   readonly icon = input<'exclamation-point' | 'anomalie' | 'info'>('exclamation-point');
   readonly decoration = input<'default' | 'bordered'>('default');
   readonly withObjectsTabLink = input(false);
