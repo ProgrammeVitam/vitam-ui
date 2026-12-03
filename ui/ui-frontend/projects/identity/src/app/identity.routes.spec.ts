@@ -48,6 +48,16 @@ describe('identityRoutes', () => {
     expect(pages.slice(1)).toEqual(IDENTITY_ROUTES);
   });
 
+  it('should give identity and identity-admin their own page routes', () => {
+    const lazyPages = (routes: Routes): Routes => routes[0].children.filter((route) => route.loadChildren);
+    const identity = lazyPages(identityRoutes({ baseUrl: '/identity-api', routePrefix: '/identity' }));
+    const identityAdmin = lazyPages(identityRoutes({ baseUrl: '/identity-admin-api', routePrefix: '/identity-admin' }));
+
+    // The router keeps a lazy loaded module and its injector (hence its BASE_URL) on the route object.
+    expect(identity.length).toBeGreaterThan(0);
+    identity.forEach((page, index) => expect(page).not.toBe(identityAdmin[index]));
+  });
+
   it('should lazy load every page of the feature', async () => {
     const pages = await Promise.all(IDENTITY_ROUTES.filter((route) => route.loadChildren).map((route) => route.loadChildren()));
 
