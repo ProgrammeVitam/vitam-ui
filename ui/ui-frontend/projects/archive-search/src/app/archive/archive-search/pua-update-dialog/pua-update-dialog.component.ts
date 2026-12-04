@@ -50,10 +50,11 @@ import {
   SelectComponent,
   VitamuiSelectOptions,
   SnackBarService,
+  RuleActions,
+  RuleSearchCriteriaDto,
 } from 'vitamui-library';
 import { map, skip } from 'rxjs/operators';
 import { ArchiveService } from '../../archive.service';
-import { RuleActions, RuleSearchCriteriaDto } from '../../models/ruleAction.interface';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 type PuaAction = 'update' | 'delete';

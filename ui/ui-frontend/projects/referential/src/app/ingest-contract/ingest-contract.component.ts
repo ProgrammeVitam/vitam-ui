@@ -34,7 +34,8 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { ChangeDetectorRef, Component, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -87,6 +88,7 @@ const IMPORT_FILE_MODEL_NAME = 'Import_ingest_contract_template.csv';
 })
 export class IngestContractComponent extends SidenavPage<IngestContract> implements OnInit {
   dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly applicationService = inject(ApplicationService);
@@ -110,7 +112,7 @@ export class IngestContractComponent extends SidenavPage<IngestContract> impleme
   constructor() {
     super();
 
-    this.globalEventService.tenantEvent.subscribe(() => {
+    this.globalEventService.tenantEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.refreshList();
     });
 

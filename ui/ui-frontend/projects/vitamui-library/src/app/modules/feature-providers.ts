@@ -79,11 +79,12 @@ import { ExternalReferentialService } from './services/external-referential.serv
 import { ProfileService } from './services/profile.service';
 import { ReclassificationApiService } from './services/reclassification-api.service';
 import { ReclassificationService } from './services/reclassification.service';
+import { SubrogationModalService } from './subrogation/subrogation-modal/subrogation-modal.service';
 import { SubrogationService } from './subrogation/subrogation.service';
 import { TenantSelectionGuard } from './tenant-selection.guard';
 import { VitamTenantConfigService } from './vitam-tenant-config.service';
 
-interface VitamuiFeatureConfig {
+export interface VitamuiFeatureConfig {
   /** Prefix of the API calls of the feature (e.g. './identity-api'). It selects the gateway routes and the security context. */
   baseUrl: string;
   /** Prefix of the feature routes, used for absolute navigations ('' while each feature is a separate application). */
@@ -136,6 +137,7 @@ function provideVitamuiApiServices(): Provider[] {
     SecurityService,
     SiteApiService,
     SubrogationApiService,
+    SubrogationModalService,
     SubrogationService,
     TenantSelectionGuard,
     UserApiService,

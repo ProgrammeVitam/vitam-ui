@@ -425,7 +425,11 @@ export class FileTreeMetadataComponent implements OnInit, OnDestroy {
   }
 
   navigate(d: BreadcrumbDataTop) {
-    if (d.external) {
+    // The portal is opened with the router when PASTIS is a feature of the single application (not in standalone mode)
+    const portalPath = d.external && d.url === this.startupService.getPortalUrl() ? this.startupService.getPortalRouterPath?.() : undefined;
+    if (portalPath !== undefined) {
+      this.router.navigateByUrl(portalPath);
+    } else if (d.external) {
       window.location.assign(d.url);
     } else {
       this.router.navigate([d.url], { skipLocationChange: false });

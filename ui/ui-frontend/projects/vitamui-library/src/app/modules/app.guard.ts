@@ -37,7 +37,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { Title } from '@angular/platform-browser';
-import { ActivatedRouteSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, UrlTree } from '@angular/router';
 import { LangChangeEvent, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -54,9 +54,20 @@ export class AppGuard {
   private readonly titleService = inject(Title);
   private readonly globalEventService = inject(GlobalEventService);
   private readonly location = inject(WINDOW_LOCATION);
+  private readonly router = inject(Router);
   private readonly translateService = inject(TranslateService);
 
-  canActivate(next: ActivatedRouteSnapshot): Observable<boolean> | Promise<boolean> | boolean {
+  constructor() {
+    // Once per guard: it is activated on every navigation, and its features live as long as the (single) application
+    this.translateService.onLangChange.subscribe((_: LangChangeEvent) => {
+      const appId = this.startupService.CURRENT_APP_ID;
+      if (appId) {
+        this.titleService.setTitle(this.translateService.instant(APPLICATION_TRANSLATE_PATH + '.' + appId + '.NAME'));
+      }
+    });
+  }
+
+  canActivate(next: ActivatedRouteSnapshot): Observable<boolean> | Promise<boolean> | boolean | UrlTree {
     if (!next.data.hasOwnProperty('appId')) {
       console.error('AppGuard Error: Missing "appId" property in route declaration. Please add the property to the route\'s data');
       return false;
@@ -64,6 +75,11 @@ export class AppGuard {
     const appId = next.data['appId'];
     const foundAppProfile = this.authService.user.profileGroup.profiles.find((profile) => profile.applicationName === appId);
     if (!foundAppProfile) {
+      // The portal is opened with the router when it is the single application serving this page
+      const portalPath = this.startupService.getPortalRouterPath();
+      if (portalPath !== undefined) {
+        return this.router.parseUrl(portalPath);
+      }
       this.location.href = this.startupService.getPortalUrl();
       return false;
     }
@@ -72,9 +88,6 @@ export class AppGuard {
     if (this.translateService.getCurrentLang()) {
       this.titleService.setTitle(this.translateService.instant(`${APPLICATION_TRANSLATE_PATH}.${appId}.NAME`));
     }
-    this.translateService.onLangChange.subscribe((_: LangChangeEvent) => {
-      this.titleService.setTitle(this.translateService.instant(APPLICATION_TRANSLATE_PATH + '.' + appId + '.NAME'));
-    });
 
     // set user default tenant Identifier whenever we switch pages
     this.startupService.setTenantIdentifier();

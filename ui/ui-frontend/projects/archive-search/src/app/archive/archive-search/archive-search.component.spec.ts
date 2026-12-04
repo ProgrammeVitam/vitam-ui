@@ -62,9 +62,10 @@ import {
   VitamuiRoles,
   VitamTenantConfigService,
   WINDOW_LOCATION,
+  ArchiveSharedDataService,
+  NodeData,
 } from 'vitamui-library';
 import { tenantConfigServiceMock } from 'vitamui-library/testing';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
 import { ArchiveService } from '../archive.service';
 import { ArchiveSearchHelperService } from '../common-services/archive-search-helper.service';
 import { ArchiveUnitDipService } from '../common-services/archive-unit-dip.service';
@@ -74,7 +75,6 @@ import { UpdateUnitManagementRuleService } from '../common-services/update-unit-
 import { ArchiveSearchComponent } from './archive-search.component';
 import { TransferAcknowledgmentComponent } from './transfer-acknowledgment/transfer-acknowledgment.component';
 import { SimpleCriteriaSearchComponent } from './simple-criteria-search/simple-criteria-search.component';
-import { NodeData } from '../models/nodedata.interface';
 
 const arrayWithExactContents = <T>(arr: T[]) => expect.arrayContaining(arr as any);
 

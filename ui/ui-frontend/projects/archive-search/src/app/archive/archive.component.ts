@@ -49,9 +49,9 @@ import {
   TooltipDirective,
   Unit,
   VitamuiTitleBreadcrumbComponent,
+  ArchiveSharedDataService,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../core/archive-shared-data.service';
-import { ManagementRulesSharedDataService } from '../core/management-rules-shared-data.service';
 import { ArchiveService } from './archive.service';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { FilingHoldingSchemeComponent } from './filing-holding-scheme/filing-holding-scheme.component';

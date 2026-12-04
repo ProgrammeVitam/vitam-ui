@@ -34,9 +34,8 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, ElementRef, forwardRef, inject, OnChanges, OnDestroy, SimpleChanges, input, viewChild } from '@angular/core';
+import { Component, ElementRef, forwardRef, inject, OnChanges, SimpleChanges, input, viewChild } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { EditableFieldComponent } from '../editable-field/editable-field.component';
 import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
@@ -56,7 +55,7 @@ const MULTIPLE_INPUT_VALUE_ACCESSOR: any = {
   providers: [MULTIPLE_INPUT_VALUE_ACCESSOR],
   imports: [CdkOverlayOrigin, FormsModule, ReactiveFormsModule, MatProgressSpinner, CdkConnectedOverlay, NgClass, TruncatePipe],
 })
-export class VitamuiMultiInputsComponent extends EditableFieldComponent implements OnDestroy, OnChanges {
+export class VitamuiMultiInputsComponent extends EditableFieldComponent implements OnChanges {
   values: string[] = [];
 
   readonly maxlength = input<number>(undefined);
@@ -65,7 +64,6 @@ export class VitamuiMultiInputsComponent extends EditableFieldComponent implemen
   readonly searchActivated = input(false);
   readonly reset = input(false);
   private readonly input = viewChild<ElementRef>('input');
-  valSub: Subscription;
 
   constructor() {
     const elementRef = inject(ElementRef);
@@ -105,10 +103,6 @@ export class VitamuiMultiInputsComponent extends EditableFieldComponent implemen
       this.values.splice(index, 1);
       this.onChange(this.values);
     }
-  }
-
-  ngOnDestroy(): void {
-    this.valSub.unsubscribe();
   }
 
   override ngOnChanges(changes: SimpleChanges): void {

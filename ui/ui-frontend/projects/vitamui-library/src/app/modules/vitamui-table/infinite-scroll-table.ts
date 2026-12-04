@@ -68,7 +68,7 @@ export class InfiniteScrollTable<T> {
           if (data.length >= INFINITE_SCROLL_MAX_ITEMS) {
             this.infiniteScrollDisabled.set(true);
           }
-          this.updatedData.next();
+          this.notifyUpdatedData();
         },
         () => this.pending.set(false),
       );
@@ -80,7 +80,7 @@ export class InfiniteScrollTable<T> {
     if (!this.pending()) {
       this.pending.set(true);
       this.dataSource.set([]);
-      this.updatedData.next();
+      this.notifyUpdatedData();
       this.searchService
         .search(pageRequest)
         .pipe(finalize(() => this.pending.set(false)))
@@ -90,7 +90,7 @@ export class InfiniteScrollTable<T> {
             if (!this.overridePendingChange) {
               this.pending.set(false);
             }
-            this.updatedData.next();
+            this.notifyUpdatedData();
           },
           error: (e) => console.error(e),
         });
@@ -99,5 +99,15 @@ export class InfiniteScrollTable<T> {
 
   onScroll() {
     this.loadMore();
+  }
+
+  /**
+   * The subclasses close updatedData when they are destroyed, while a search may still be pending (e.g. one started by
+   * a tenant event emitted by the guard of the next page): its result is then ignored.
+   */
+  private notifyUpdatedData() {
+    if (!this.updatedData.closed) {
+      this.updatedData.next();
+    }
   }
 }

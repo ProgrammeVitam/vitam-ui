@@ -45,6 +45,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { filter, of, switchMap, take } from 'rxjs';
 import {
   AgencyService,
+  APP_ROUTE_PREFIX,
   ConfirmDialogComponent,
   ConfirmDialogData,
   DEFAULT_PAGE_SIZE,
@@ -101,6 +102,7 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
   private readonly startupService = inject(StartupService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  private readonly routePrefix = inject(APP_ROUTE_PREFIX);
   private readonly destroyRef = inject(DestroyRef);
 
   private currentQuery: string;
@@ -228,7 +230,7 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
   }
 
   searchArchiveUnitsByTransaction(transaction: Transaction) {
-    this.router.navigate(['collect/tenant/' + this.tenantIdentifier + '/units', transaction.projectId, transaction.id]);
+    this.router.navigate([`${this.routePrefix}/collect/tenant/${this.tenantIdentifier}/units`, transaction.projectId, transaction.id]);
   }
 
   canSendTransaction(transaction: Transaction): boolean {

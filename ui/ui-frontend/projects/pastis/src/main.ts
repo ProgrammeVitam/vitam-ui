@@ -47,7 +47,6 @@ import { bootstrapApplication, BrowserModule, Title } from '@angular/platform-br
 import { PastisConfigurationFactory } from './app/app.module';
 import { environment } from './environments/environment';
 import {
-  AuthenticationModule,
   ENVIRONMENT,
   InjectorModule,
   LoggerModule,
@@ -72,23 +71,18 @@ import { ServiceWorkerModule } from '@angular/service-worker';
 import { providePastisServices } from './app/pastis.providers';
 import { AppComponent } from './app/app.component';
 
-const startupServiceClass = environment.standalone ? StandaloneStartupService : StartupService;
-const themeServiceClass = environment.standalone ? StandaloneThemeService : ThemeService;
-const authenticationModuleClass = environment.standalone ? NoAuthenticationModule : AuthenticationModule.forRoot();
-
+// PASTIS standalone: within VitamUI, PASTIS is a feature of the portal (see pastis.routes.ts)
 if (environment.production) {
   enableProdMode();
 }
 
-if (environment.standalone) {
-  document.title = 'PASTIS';
-  document.getElementById('favicon').setAttribute('href', '../assets/favicon.ico');
-}
+document.title = 'PASTIS';
+document.getElementById('favicon').setAttribute('href', '../assets/favicon.ico');
 bootstrapApplication(AppComponent, {
   providers: [
     provideZonelessChangeDetection(),
     importProvidersFrom(
-      authenticationModuleClass,
+      NoAuthenticationModule,
       InjectorModule,
       LoggerModule.forRoot(),
       BrowserAnimationsModule,
@@ -116,8 +110,8 @@ bootstrapApplication(AppComponent, {
       const initializerFn = PastisConfigurationFactory(inject(PastisConfiguration));
       return initializerFn();
     }),
-    { provide: StartupService, useClass: startupServiceClass },
-    { provide: ThemeService, useClass: themeServiceClass },
+    { provide: StartupService, useClass: StandaloneStartupService },
+    { provide: ThemeService, useClass: StandaloneThemeService },
     DatePipe,
   ],
 }).catch((err) => console.error(err));

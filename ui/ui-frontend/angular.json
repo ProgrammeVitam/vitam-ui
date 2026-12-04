@@ -13,94 +13,6 @@
         }
       },
       "architect": {
-        "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "outputPath": "dist/identity",
-            "index": "projects/identity/src/index.html",
-            "browser": "projects/identity/src/main.ts",
-            "tsConfig": "projects/identity/tsconfig.app.json",
-            "assets": [
-              "projects/identity/src/assets",
-              "projects/identity/src/favicon.ico",
-              "projects/identity/src/manifest.webmanifest",
-              {
-                "glob": "**/*",
-                "input": "projects/vitamui-library/src/assets",
-                "output": "/assets"
-              }
-            ],
-            "styles": [
-              "projects/identity/src/sass/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "projects/vitamui-library/src/sass"
-              ]
-            },
-            "scripts": [],
-            "sourceMap": true
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/identity/src/environments/environment.ts",
-                  "with": "projects/identity/src/environments/environment.prod.ts"
-                }
-              ],
-              "assets": [
-                {
-                  "glob": "**/*",
-                  "input": "projects/identity/src/assets/",
-                  "ignore": [
-                    "config-dev.json"
-                  ],
-                  "output": "/assets"
-                },
-                "projects/identity/src/favicon.ico",
-                {
-                  "glob": "**/*",
-                  "input": "projects/vitamui-library/src/assets",
-                  "output": "/assets"
-                }
-              ],
-              "serviceWorker": "projects/identity/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/identity/"
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
-            }
-          }
-        },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "options": {
-            "buildTarget": "identity:build",
-            "host": "dev.vitamui.com",
-            "port": 4201,
-            "servePath": "/identity/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "identity:build:development"
-            },
-            "production": {
-              "buildTarget": "identity:build:production"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -110,7 +22,7 @@
               "projects/identity/test.ts"
             ],
             "outputFile": "junit/identity.xml",
-            "buildTarget": "identity:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {
@@ -144,7 +56,110 @@
             "browser": "projects/portal/src/main.ts",
             "tsConfig": "projects/portal/tsconfig.app.json",
             "assets": [
-              "projects/portal/src/assets",
+              {
+                "glob": "**/*",
+                "input": "projects/portal/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/portal/src/assets/i18n",
+                "output": "/assets/i18n/portal"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/identity/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/identity/src/assets/i18n",
+                "output": "/assets/i18n/identity"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/referential/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/referential/src/assets/i18n",
+                "output": "/assets/i18n/referential"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/ingest/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/ingest/src/assets/i18n",
+                "output": "/assets/i18n/ingest"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/archive-search/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/archive-search/src/assets/i18n",
+                "output": "/assets/i18n/archive-search"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/collect/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/collect/src/assets/i18n",
+                "output": "/assets/i18n/collect"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/pastis/src/assets/",
+                "ignore": [
+                  "i18n/**",
+                  "i18n-old/**",
+                  "config-dev.json"
+                ],
+                "output": "/assets"
+              },
+              {
+                "glob": "*.json",
+                "input": "projects/pastis/src/assets/i18n",
+                "output": "/assets/i18n/pastis"
+              },
               "projects/portal/src/favicon.ico",
               "projects/portal/src/manifest.webmanifest",
               {
@@ -162,7 +177,11 @@
               ]
             },
             "scripts": [],
-            "sourceMap": true
+            "sourceMap": true,
+            "allowedCommonJsDependencies": [
+              "fast-xml-parser",
+              "jszip"
+            ]
           },
           "configurations": {
             "production": {
@@ -171,6 +190,10 @@
                 {
                   "replace": "projects/portal/src/environments/environment.ts",
                   "with": "projects/portal/src/environments/environment.prod.ts"
+                },
+                {
+                  "replace": "projects/pastis/src/environments/environment.ts",
+                  "with": "projects/pastis/src/environments/environment.prod.ts"
                 }
               ],
               "assets": [
@@ -178,9 +201,106 @@
                   "glob": "**/*",
                   "input": "projects/portal/src/assets/",
                   "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
                     "config-dev.json"
                   ],
                   "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/portal/src/assets/i18n",
+                  "output": "/assets/i18n/portal"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/identity/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/identity/src/assets/i18n",
+                  "output": "/assets/i18n/identity"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/referential/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/referential/src/assets/i18n",
+                  "output": "/assets/i18n/referential"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/ingest/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/ingest/src/assets/i18n",
+                  "output": "/assets/i18n/ingest"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/archive-search/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/archive-search/src/assets/i18n",
+                  "output": "/assets/i18n/archive-search"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/collect/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/collect/src/assets/i18n",
+                  "output": "/assets/i18n/collect"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "projects/pastis/src/assets/",
+                  "ignore": [
+                    "i18n/**",
+                    "i18n-old/**",
+                    "config-dev.json"
+                  ],
+                  "output": "/assets"
+                },
+                {
+                  "glob": "*.json",
+                  "input": "projects/pastis/src/assets/i18n",
+                  "output": "/assets/i18n/pastis"
                 },
                 "projects/portal/src/favicon.ico",
                 {
@@ -256,94 +376,6 @@
         }
       },
       "architect": {
-        "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "outputPath": "dist/referential",
-            "index": "projects/referential/src/index.html",
-            "browser": "projects/referential/src/main.ts",
-            "tsConfig": "projects/referential/tsconfig.app.json",
-            "assets": [
-              "projects/referential/src/assets",
-              "projects/referential/src/favicon.ico",
-              "projects/referential/src/manifest.webmanifest",
-              {
-                "glob": "**/*",
-                "input": "projects/vitamui-library/src/assets",
-                "output": "/assets"
-              }
-            ],
-            "styles": [
-              "projects/referential/src/sass/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "projects/vitamui-library/src/sass"
-              ]
-            },
-            "scripts": [],
-            "sourceMap": true
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/referential/src/environments/environment.ts",
-                  "with": "projects/referential/src/environments/environment.prod.ts"
-                }
-              ],
-              "assets": [
-                {
-                  "glob": "**/*",
-                  "input": "projects/referential/src/assets/",
-                  "ignore": [
-                    "config-dev.json"
-                  ],
-                  "output": "/assets"
-                },
-                "projects/referential/src/favicon.ico",
-                {
-                  "glob": "**/*",
-                  "input": "projects/vitamui-library/src/assets",
-                  "output": "/assets"
-                }
-              ],
-              "serviceWorker": "projects/referential/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/referential/"
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
-            }
-          }
-        },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "options": {
-            "buildTarget": "referential:build",
-            "host": "dev.vitamui.com",
-            "port": 4202,
-            "servePath": "/referential/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "referential:build:development"
-            },
-            "production": {
-              "buildTarget": "referential:build:production"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -353,7 +385,7 @@
               "projects/referential/test.ts"
             ],
             "outputFile": "junit/referential.xml",
-            "buildTarget": "referential:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {
@@ -536,78 +568,6 @@
         }
       },
       "architect": {
-        "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "outputPath": "dist/ingest",
-            "index": "projects/ingest/src/index.html",
-            "browser": "projects/ingest/src/main.ts",
-            "tsConfig": "projects/ingest/tsconfig.app.json",
-            "assets": [
-              "projects/ingest/src/favicon.ico",
-              "projects/ingest/src/assets",
-              "projects/ingest/src/manifest.webmanifest",
-              {
-                "glob": "**/*",
-                "input": "projects/vitamui-library/src/assets",
-                "output": "/assets"
-              }
-            ],
-            "styles": [
-              "projects/ingest/src/sass/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "projects/vitamui-library/src/sass"
-              ]
-            },
-            "scripts": [],
-            "sourceMap": true
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/ingest/src/environments/environment.ts",
-                  "with": "projects/ingest/src/environments/environment.prod.ts"
-                }
-              ],
-              "serviceWorker": "projects/ingest/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/ingest/"
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
-            }
-          }
-        },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "options": {
-            "buildTarget": "ingest:build",
-            "host": "dev.vitamui.com",
-            "port": 4208,
-            "servePath": "/ingest/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "ingest:build:development"
-            },
-            "production": {
-              "buildTarget": "ingest:build:production"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -617,7 +577,7 @@
               "projects/ingest/test.ts"
             ],
             "outputFile": "junit/ingest.xml",
-            "buildTarget": "ingest:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {
@@ -642,81 +602,6 @@
         }
       },
       "architect": {
-        "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "allowedCommonJsDependencies": [
-              "fast-xml-parser"
-            ],
-            "outputPath": "dist/archive-search",
-            "index": "projects/archive-search/src/index.html",
-            "browser": "projects/archive-search/src/main.ts",
-            "tsConfig": "projects/archive-search/tsconfig.app.json",
-            "assets": [
-              "projects/archive-search/src/assets",
-              "projects/archive-search/src/favicon.ico",
-              "projects/archive-search/src/manifest.webmanifest",
-              {
-                "glob": "**/*",
-                "input": "projects/vitamui-library/src/assets",
-                "output": "/assets"
-              }
-            ],
-            "styles": [
-              "projects/archive-search/src/sass/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "projects/vitamui-library/src/sass"
-              ]
-            },
-            "scripts": [],
-            "sourceMap": true
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/archive-search/src/environments/environment.ts",
-                  "with": "projects/archive-search/src/environments/environment.prod.ts"
-                }
-              ],
-              "serviceWorker": "projects/archive-search/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/archive-search/"
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
-            }
-          }
-        },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "options": {
-            "buildTarget": "archive-search:build",
-            "host": "dev.vitamui.com",
-            "port": 4209,
-            "servePath": "/archive-search/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "archive-search:build:development"
-            },
-            "production": {
-              "buildTarget": "archive-search:build:production"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -726,7 +611,7 @@
               "projects/archive-search/test.ts"
             ],
             "outputFile": "junit/archive-search.xml",
-            "buildTarget": "archive-search:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {
@@ -751,81 +636,6 @@
         }
       },
       "architect": {
-        "build": {
-          "builder": "@angular/build:application",
-          "options": {
-            "allowedCommonJsDependencies": [
-              "jszip"
-            ],
-            "outputPath": "dist/collect",
-            "index": "projects/collect/src/index.html",
-            "browser": "projects/collect/src/main.ts",
-            "tsConfig": "projects/collect/tsconfig.app.json",
-            "assets": [
-              "projects/collect/src/assets",
-              "projects/collect/src/favicon.ico",
-              "projects/collect/src/manifest.webmanifest",
-              {
-                "glob": "**/*",
-                "input": "projects/vitamui-library/src/assets",
-                "output": "/assets"
-              }
-            ],
-            "styles": [
-              "projects/collect/src/sass/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "projects/vitamui-library/src/sass"
-              ]
-            },
-            "scripts": [],
-            "sourceMap": true
-          },
-          "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/collect/src/environments/environment.ts",
-                  "with": "projects/collect/src/environments/environment.prod.ts"
-                }
-              ],
-              "serviceWorker": "projects/collect/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/collect/"
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
-            }
-          }
-        },
-        "serve": {
-          "builder": "@angular/build:dev-server",
-          "options": {
-            "buildTarget": "collect:build",
-            "host": "dev.vitamui.com",
-            "port": 4210,
-            "servePath": "/collect/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "collect:build:development"
-            },
-            "production": {
-              "buildTarget": "collect:build:production"
-            }
-          },
-          "defaultConfiguration": "development"
-        },
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
@@ -835,7 +645,7 @@
               "projects/collect/test.ts"
             ],
             "outputFile": "junit/collect.xml",
-            "buildTarget": "collect:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {
@@ -889,22 +699,6 @@
             "sourceMap": true
           },
           "configurations": {
-            "production": {
-              "outputHashing": "all",
-              "fileReplacements": [
-                {
-                  "replace": "projects/pastis/src/environments/environment.ts",
-                  "with": "projects/pastis/src/environments/environment.prod.ts"
-                }
-              ],
-              "serviceWorker": "projects/pastis/ngsw-config.json"
-            },
-            "development": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "baseHref": "/pastis/"
-            },
             "standalone": {
               "fileReplacements": [
                 {
@@ -912,38 +706,17 @@
                   "with": "projects/pastis/src/environments/environment.standalone.ts"
                 }
               ]
-            },
-            "test": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "styles": [],
-              "assets": []
             }
-          }
+          },
+          "defaultConfiguration": "standalone"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "pastis:build",
-            "host": "dev.vitamui.com",
-            "port": 4251,
-            "servePath": "/pastis/"
-          },
-          "configurations": {
-            "development": {
-              "buildTarget": "pastis:build:development"
-            },
-            "production": {
-              "buildTarget": "pastis:build:production"
-            },
-            "standalone": {
-              "buildTarget": "pastis:build:standalone",
-              "host": "localhost",
-              "port": 8097
-            }
-          },
-          "defaultConfiguration": "development"
+            "buildTarget": "pastis:build:standalone",
+            "host": "localhost",
+            "port": 8097
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -954,7 +727,7 @@
               "projects/pastis/test.ts"
             ],
             "outputFile": "junit/pastis.xml",
-            "buildTarget": "pastis:build:test"
+            "buildTarget": "portal:build:test"
           }
         },
         "lint": {

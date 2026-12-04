@@ -13,6 +13,7 @@
               [class]="button.outline ? 'contrast-outline contrast-primary-outline' : 'contrast contrast-primary'"
               [href]="button.url"
               [target]="button.target || '_self'"
+              (click)="open($event, button)"
             >
               {{ button.label }}
             </a>
