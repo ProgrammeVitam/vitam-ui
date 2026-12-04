@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796312691042,
+  "timestamp": 1796409880373,
   "index": "/vitam-ui/story_17014_ds_pages/index.html",
   "assetGroups": [
     {
@@ -12,11 +12,11 @@
       },
       "urls": [
         "/vitam-ui/story_17014_ds_pages/chunk-236YVLTV.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-32BDD4Q3.js",
         "/vitam-ui/story_17014_ds_pages/chunk-C76DDBYP.js",
-        "/vitam-ui/story_17014_ds_pages/chunk-QFH4D5CN.js",
-        "/vitam-ui/story_17014_ds_pages/chunk-TKXNVR5B.js",
+        "/vitam-ui/story_17014_ds_pages/chunk-TZOHJCYX.js",
         "/vitam-ui/story_17014_ds_pages/chunk-VWGZSJF5.js",
-        "/vitam-ui/story_17014_ds_pages/main-YP3364X3.js",
+        "/vitam-ui/story_17014_ds_pages/main-2KDAWIMT.js",
         "/vitam-ui/story_17014_ds_pages/styles-C22O7C3F.css"
       ],
       "patterns": []
@@ -93,11 +93,11 @@
     "/vitam-ui/story_17014_ds_pages/assets/user_icon.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
     "/vitam-ui/story_17014_ds_pages/assets/vitam-logo.png": "0bcb4aaad694b796cf574e4f7aca90b740bcb9f2",
     "/vitam-ui/story_17014_ds_pages/chunk-236YVLTV.js": "25c1d5bbe544322b193d294c9702d66e2875a65f",
+    "/vitam-ui/story_17014_ds_pages/chunk-32BDD4Q3.js": "a334ad570487c316adff53b706a18129fc3f8eda",
     "/vitam-ui/story_17014_ds_pages/chunk-C76DDBYP.js": "705c98cdd408e219c35f033324057bcbd4755109",
-    "/vitam-ui/story_17014_ds_pages/chunk-QFH4D5CN.js": "fcd0853cbc87c7884676148d9fbcb1a3aec64878",
-    "/vitam-ui/story_17014_ds_pages/chunk-TKXNVR5B.js": "a0a0ed0d9bd443d09d26687690e5a3c47d1bd797",
+    "/vitam-ui/story_17014_ds_pages/chunk-TZOHJCYX.js": "d3da07c3d9977081f679ff37e9f938133eed63bc",
     "/vitam-ui/story_17014_ds_pages/chunk-VWGZSJF5.js": "db97d2b448e211bff02ec2c49881b04850ad5c57",
-    "/vitam-ui/story_17014_ds_pages/main-YP3364X3.js": "1804a8d645c7fda6e788188e8b357bdcd6e0ef0a",
+    "/vitam-ui/story_17014_ds_pages/main-2KDAWIMT.js": "2ef95e467704a400ab1a2dd8cc6567aa4f8614ad",
     "/vitam-ui/story_17014_ds_pages/styles-C22O7C3F.css": "e9159990eebdef959ea5d8f9aeb2e79cd2e67b0b"
   },
   "navigationUrls": [
