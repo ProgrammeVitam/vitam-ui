@@ -82,6 +82,7 @@ public class ManagementContractService extends AbstractService {
     private static final String MANAGEMENT_CONTRACT_NOT_FOUND = "Unable to find Management Contracts";
     private static final String MANAGEMENT_CONTRACT_EVENT_ID_APP_SESSION = "Management Contracts EvIdAppSession : {} ";
     private static final String MANAGEMENT_CONTRACT_NOT_PATCH = "Can't patch management contract";
+    private static final String PERSISTENT_IDENTIFIER_POLICY = "PersistentIdentifierPolicy";
 
     private final ObjectMapper objectMapper;
 
@@ -251,7 +252,12 @@ public class ManagementContractService extends AbstractService {
             serializedManagementContractModel,
             PatchManagementContractModel.class
         );
-        final JsonNode patchQuery = buildPatchQuery(patchManagementContractModel);
+        // An empty list is dropped by the serialization above (ManagementContractModel is NON_EMPTY):
+        // it must be explicitly unset to remove the existing policies.
+        final boolean unsetPersistentIdentifierPolicy =
+            managementContractDto.getPersistentIdentifierPolicyList() != null &&
+            managementContractDto.getPersistentIdentifierPolicyList().isEmpty();
+        final JsonNode patchQuery = buildPatchQuery(patchManagementContractModel, unsetPersistentIdentifierPolicy);
         final RequestResponse<?> requestResponse = vitamUIManagementContractCommonService.patchManagementContract(
             vitamContext,
             identifier,
@@ -292,13 +298,22 @@ public class ManagementContractService extends AbstractService {
         this.managementContractModelToDtoConverter = managementContractModelToDtoConverter;
     }
 
-    private JsonNode buildPatchQuery(PatchManagementContractModel patchManagementContractModel) {
+    private JsonNode buildPatchQuery(
+        PatchManagementContractModel patchManagementContractModel,
+        boolean unsetPersistentIdentifierPolicy
+    ) {
         final JsonNode jsonNode = objectMapper.valueToTree(patchManagementContractModel);
         final ObjectNode action = JsonHandler.createObjectNode();
         action.set("$set", jsonNode);
 
         final ArrayNode actions = JsonHandler.createArrayNode();
         actions.add(action);
+
+        if (unsetPersistentIdentifierPolicy) {
+            final ObjectNode unsetAction = JsonHandler.createObjectNode();
+            unsetAction.set("$unset", JsonHandler.createArrayNode().add(PERSISTENT_IDENTIFIER_POLICY));
+            actions.add(unsetAction);
+        }
 
         final ObjectNode query = JsonHandler.createObjectNode();
         query.set("$action", actions);
