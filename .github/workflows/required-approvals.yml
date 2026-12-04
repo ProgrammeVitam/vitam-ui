@@ -1,0 +1,63 @@
+name: Check required approvals
+run-name: Checking the approvals of pull request ${{ github.event.pull_request.number }}
+# Team rule: a pull request needs 2 approvals, or 1 when it carries the "1 REVIEW" label (minor change). The branch
+# rules only require 1 approval: this check, once required by the branch rules, blocks the merge until the count is met.
+# It runs again on each review and on each label change, and posts the "Approvals" commit status on the head commit:
+# pending (yellow) while approvals are missing, success once the count is met. A status rather than a failing job: a
+# failed run emails the author of the pull request each time, and a pending status blocks the merge just the same.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed]
+concurrency:
+  group: required-approvals-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  required-approvals:
+    name: Count approvals
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Count the approvals
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            // read again: the event payload may predate a label change
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+            const required = pr.labels.some((l) => l.name === '1 REVIEW') ? 1 : 2;
+
+            // latest verdict of each reviewer other than the author (a plain comment does not cancel an approval,
+            // a request for changes or a dismissal does), as GitHub counts them
+            const reviews = await github.paginate(github.rest.pulls.listReviews, { owner, repo, pull_number, per_page: 100 });
+            const verdicts = new Map();
+            for (const r of reviews) {
+              if (!r.user || r.user.login === pr.user.login) continue;
+              if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) verdicts.set(r.user.login, r.state);
+            }
+            const approvers = [...verdicts].filter(([, state]) => state === 'APPROVED').map(([login]) => login);
+
+            const summary = `${approvers.length}/${required} approval(s)${approvers.length ? ` (${approvers.join(', ')})` : ''}`;
+            const ok = approvers.length >= required;
+            const description = ok
+              ? `${summary}: OK.`
+              : `${summary}: ${required} required${required === 1 ? ' ("1 REVIEW" label)' : ' ("1 REVIEW" label for a minor change)'}.`;
+            core.info(description);
+            if (pr.head.repo?.full_name !== `${owner}/${repo}`) {
+              // pull request from a fork: its token cannot post a status, fail instead
+              if (!ok) core.setFailed(description);
+              return;
+            }
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: pr.head.sha,
+              context: 'Approvals',
+              state: ok ? 'success' : 'pending',
+              description: description.slice(0, 140),
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });
