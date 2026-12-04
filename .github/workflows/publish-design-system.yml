@@ -14,6 +14,11 @@ on:
       paths: # only if design system or library changed
         - 'ui/ui-frontend/projects/design-system/**'
         - 'ui/ui-frontend/projects/vitamui-library/**'
+# One publication at a time per destination directory (a branch and a tag of the same name share it); the action
+# also skips a build older than the published one, as runs do not always start in the order they were triggered
+concurrency:
+  group: publish-design-system-${{ github.ref_name }}
+  cancel-in-progress: false
 jobs:
   build-and-publish-design-system:
     name: Build design system
@@ -31,17 +36,14 @@ jobs:
         run: npm ci
       - name: Build design-system app
         working-directory: ui/ui-frontend
-        run: npm run build:design-system -- --base-href=/vitam-ui/${{ github.ref_name }}/ --deploy-url=/vitam-ui/${{ github.ref_name }}/
+        # No source maps: they are useless on the published demo and weighed most of the gh-pages branch
+        run: npm run build:design-system -- --source-map=false --base-href=/vitam-ui/${{ github.ref_name }}/ --deploy-url=/vitam-ui/${{ github.ref_name }}/
+      # One commit for the files and the index, so that a single GitHub Pages deployment is triggered
       - name: Publish design system to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+        uses: ./.github/actions/update-gh-pages-index
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ui/ui-frontend/dist/design-system/browser
           destination_dir: ${{ github.ref_name }}
-          keep_files: true
-          allow_empty_commit: false
+          source_sha: ${{ github.sha }}
           commit_message: "Publish design system for branch ${{ github.ref_name }}"
-      - name: Update index.html
-        uses: ./.github/actions/update-gh-pages-index
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
