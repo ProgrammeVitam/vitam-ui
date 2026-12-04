@@ -29,8 +29,10 @@ package fr.gouv.vitamui.referential.common.dto.preservation.scenario;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import fr.gouv.vitam.common.model.administration.ActionTypePreservation;
+import fr.gouv.vitam.common.model.administration.preservation.ExtractionTarget;
 
 public record ActionDetail(
     @JsonProperty("Type") ActionTypePreservation type,
+    @JsonProperty("ExtractionTarget") ExtractionTarget extractionTarget,
     @JsonProperty("Values") ActionValues values
 ) {}
