@@ -1,6 +1,9 @@
 name: Auto Backport
+# pull_request, not pull_request_target: GitHub now refuses pull_request_target on public repositories by default.
+# The pull requests come from branches of this repository, so the job token can still write (a pull request from a
+# fork gets a read-only token: its backport fails and must be done by hand).
 on:
-  pull_request_target:
+  pull_request:
     types: [closed, labeled]
 
 jobs:
