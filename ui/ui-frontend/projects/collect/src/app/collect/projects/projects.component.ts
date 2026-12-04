@@ -86,8 +86,15 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
   selectedTabIndex = 1;
 
   readonly transactionsToProcessTabLabelMap: { [k: string]: string } = {
+    '=0': 'COLLECT.TRANSACTIONS_TO_PROCESS.NO_TRANSACTION',
     '=1': 'COLLECT.TRANSACTIONS_TO_PROCESS.SINGLE_TRANSACTION',
     other: 'COLLECT.TRANSACTIONS_TO_PROCESS.TAB_LABEL',
+  };
+
+  readonly projectsTabLabelMap: { [k: string]: string } = {
+    '=0': 'COLLECT.NO_PROJECT_TAB_LABEL',
+    '=1': 'COLLECT.SINGLE_PROJECT_TAB_LABEL',
+    other: 'COLLECT.PROJECTS_TAB_LABEL',
   };
 
   readonly projectListComponent = viewChild(ProjectListComponent);
