@@ -64,7 +64,7 @@ iam-client:
 vitamui:
   portal.url: https://dev.vitamui.com:9000/
 
-cas_secret_token: tokcas_ie6UZsEcHIWrfv2x
+cas_secret_token: changeit_dev_cas_secret_token
 
 # Root: logging - Logback and logging levels
 logging:

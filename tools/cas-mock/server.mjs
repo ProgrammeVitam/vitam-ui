@@ -60,7 +60,7 @@ const config = {
   ),
   keystorePassword: env('CAS_MOCK_KEYSTORE_PASSWORD', 'changeme'),
   // Same values as cas-server's dev configuration (cas/cas-server/src/main/config/).
-  casSecretToken: env('CAS_MOCK_SECRET_TOKEN', 'tokcas_ie6UZsEcHIWrfv2x'),
+  casSecretToken: env('CAS_MOCK_SECRET_TOKEN', 'changeit_dev_cas_secret_token'),
   casTenant: env('CAS_MOCK_TENANT', '-1'),
   casIdentity: env('CAS_MOCK_IDENTITY', 'cas'),
   // Optional default email, prefilled in the login form.

@@ -117,8 +117,9 @@ iam-client:
 vitamui:
   portal.url: https://dev.vitamui.com/
 
-# Development value, also loaded by the IAM dev profile: see the note above the cas section.
-cas_secret_token: tokcas_ie6UZsEcHIWrfv2x
+# Development value, also loaded by the IAM dev profile: see the note above the cas section. Its "changeit" prefix
+# makes the deployment checks refuse it (deployment/roles/checks/tasks/check_passwords.yml).
+cas_secret_token: changeit_dev_cas_secret_token
 
 # Root: logging - Logback and logging levels
 logging:
