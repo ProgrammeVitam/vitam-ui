@@ -209,6 +209,78 @@ public class SanityCheckerTest {
     }
 
     @Test
+    void testIsValidProfileFileNameWithParenthesesAndSpaces() {
+        final String goodFileName = "OK_profilRNG_matrice (1).rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(goodFileName)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithAccentedCharacters() {
+        final String goodFileName = "profil_archivé_référentiel.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(goodFileName)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithNameLongerThan255Characters() {
+        final String goodFileName = "a".repeat(300) + ".rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(goodFileName)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithUncommonButLegitPunctuation() {
+        final String goodFileName = "profil d’archivage; matrice – v2 (°003).rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(goodFileName)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithScriptTag() {
+        final String badFileName = "<script>.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithPathTraversal() {
+        final String badFileName = "../profil.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithUnixPathSeparator() {
+        final String badFileName = "a/b.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithWindowsPathSeparator() {
+        final String badFileName = "a\\b.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithLineSeparator() {
+        final String badFileName = "a\u2028b.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithParagraphSeparator() {
+        final String badFileName = "a\u2029b.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithRightToLeftOverride() {
+        final String badFileName = "facture\u202egnp.exe";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
+    void testIsValidProfileFileNameWithExtendedControlCharacter() {
+        final String badFileName = "a\u0085b.rng";
+        assertThatCode(() -> SanityChecker.isValidProfileFileName(badFileName)).hasMessage("The fileName is not valid");
+    }
+
+    @Test
     void testIsValidFileNameWithXmlString() {
         final String badString = "text<strong>text</strong>bb";
         assertThatCode(() -> SanityChecker.isValidFileName(badString)).hasMessage("The fileName is not valid");
