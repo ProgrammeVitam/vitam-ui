@@ -34,6 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
+import { I18nPluralPipe, NgLocalization } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -131,6 +132,31 @@ describe('ProjectsComponent', () => {
       (component as unknown as { transactionsToProcessListComponent: () => unknown }).transactionsToProcessListComponent = () => undefined;
 
       expect(() => component.onSearch('my query')).not.toThrow();
+    });
+  });
+
+  describe('projectsTabLabelMap', () => {
+    // Guards against a regression of Bug #17224 ("1 projects created"): the '=0'/'=1' exact-match
+    // keys must stay distinct from 'other', since the i18nPlural pipe falls back to 'other' as soon
+    // as one of them is missing or miskeyed.
+    const i18nPluralPipe = new I18nPluralPipe(
+      new (class extends NgLocalization {
+        getPluralCategory(value: number): string {
+          return value === 1 ? 'one' : 'other';
+        }
+      })(),
+    );
+
+    it('should use the no-project label when there are 0 projects', () => {
+      expect(i18nPluralPipe.transform(0, component.projectsTabLabelMap)).toBe('COLLECT.NO_PROJECT_TAB_LABEL');
+    });
+
+    it('should use the singular label when there is 1 project', () => {
+      expect(i18nPluralPipe.transform(1, component.projectsTabLabelMap)).toBe('COLLECT.SINGLE_PROJECT_TAB_LABEL');
+    });
+
+    it('should use the plural label when there are several projects', () => {
+      expect(i18nPluralPipe.transform(2, component.projectsTabLabelMap)).toBe('COLLECT.PROJECTS_TAB_LABEL');
     });
   });
 });

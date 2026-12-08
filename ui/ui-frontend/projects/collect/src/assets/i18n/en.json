@@ -145,11 +145,14 @@
     "NB_ENTRIES_TRANSACTIONS": "{{nb}} transactions",
     "SINGLE_TRANSACTION": "{{nb}} transaction",
     "PROJECTS_TAB_LABEL": "{{nb}} created projects",
+    "SINGLE_PROJECT_TAB_LABEL": "{{nb}} created project",
+    "NO_PROJECT_TAB_LABEL": "{{nb}} created projects",
     "FIELD_ORIGINATING_AGENCY_IDENTIFIER": "Originating agency",
     "FIELD_PROJECT_TITLE": "Project title",
     "TRANSACTIONS_TO_PROCESS": {
       "TAB_LABEL": "{{nb}} transactions to process",
       "SINGLE_TRANSACTION": "{{nb}} transaction to process",
+      "NO_TRANSACTION": "{{nb}} transactions to process",
       "FIELD_TRANSACTION_TITLE": "Transaction title"
     },
     "INGEST_LIST_TITLE": "Ingests of project",
