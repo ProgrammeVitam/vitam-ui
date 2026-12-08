@@ -327,13 +327,36 @@ public final class MetadataSearchCriteriaUtils {
             .collect(Collectors.toList());
         simpleCriteriaList.removeAll(virtualCriteriaList);
 
-        if (!CollectionUtils.isEmpty(nodesCriteriaList) && virtualCriteriaList.isEmpty()) {
+        boolean hasOrphansNodeCriteria = simpleCriteriaList
+            .stream()
+            .anyMatch(c -> ArchiveSearchConsts.ORPHANS_NODE_CRITERIA.equals(c.getCriteria()));
+
+        if (hasOrphansNodeCriteria && (!CollectionUtils.isEmpty(nodesCriteriaList) || !virtualCriteriaList.isEmpty())) {
+            // Vitam's roots/depthLimit mechanism restricts the whole request to the selected
+            // subtree(s) (and, unlike #allunitups IN, caps it to DEFAULT_DEPTH) and can't be
+            // OR-combined with the orphans filter, so both are expressed as an explicit query
+            // term instead of relying on select.addRoots(). The orphans criterion is dropped here
+            // and re-injected as an alternative parent below: as a standalone node/orphans filter when
+            // there's no virtual position (symmetric with the addRoots branch), or, when a virtual
+            // position is also checked, as an alternative parent inside buildVirtualPositionQuery
+            // itself (via hasOrphansNodeCriteria) — adding it here as well would AND-restrict the
+            // request with the virtual position's own alternative parents instead of extending it.
+            simpleCriteriaList = simpleCriteriaList
+                .stream()
+                .filter(c -> !ArchiveSearchConsts.ORPHANS_NODE_CRITERIA.equals(c.getCriteria()))
+                .collect(Collectors.toList());
+            if (!CollectionUtils.isEmpty(nodesCriteriaList) && virtualCriteriaList.isEmpty()) {
+                query.add(buildNodesOrOrphansQuery(nodesCriteriaList));
+            }
+        } else if (!CollectionUtils.isEmpty(nodesCriteriaList) && virtualCriteriaList.isEmpty()) {
             select.addRoots(nodesCriteriaList.toArray(new String[0]));
             query.setDepthLimit(DEFAULT_DEPTH);
         }
         fillQueryFromCriteriaList(query, simpleCriteriaList);
         for (SearchCriteriaEltDto virtualCriteria : virtualCriteriaList) {
-            query.add(buildVirtualPositionQuery(virtualCriteria.getValues(), nodesCriteriaList));
+            query.add(
+                buildVirtualPositionQuery(virtualCriteria.getValues(), nodesCriteriaList, hasOrphansNodeCriteria)
+            );
         }
         fillQueryFromMgtRulesCriteriaList(query, mgtRulesCriteriaList);
         if (query.isReady()) {
@@ -1589,9 +1612,17 @@ public final class MetadataSearchCriteriaUtils {
         );
     }
 
-    private static Query buildVirtualPositionQuery(List<CriteriaValue> values, List<String> checkedNodes)
-        throws InvalidCreateOperationException {
+    private static Query buildVirtualPositionQuery(
+        List<CriteriaValue> values,
+        List<String> checkedNodes,
+        boolean hasOrphansNodeCriteria
+    ) throws InvalidCreateOperationException {
         BooleanQuery anyPosition = or();
+        // Real nodes and the orphans ("Sans rattachement") pseudo-node are alternative parents of
+        // equal standing: a virtual position bound to one real parent must still match units checked
+        // under another real node, or without any attachment, exactly as when several real nodes are
+        // selected together.
+        Query checkedNodesOrOrphans = buildCheckedNodesOrOrphansQuery(checkedNodes, hasOrphansNodeCriteria);
         for (CriteriaValue value : values) {
             Query hasPath = VitamQueryHelper.buildSubQueryByOperator(
                 ArchiveSearchConsts.ARCHIVE_UNIT_VIRTUAL_PATHS,
@@ -1600,28 +1631,40 @@ public final class MetadataSearchCriteriaUtils {
             );
             String parentId = value.getVirtualNodeRealParentId();
             if (parentId == null) {
-                anyPosition.add(
-                    checkedNodes.isEmpty()
-                        ? hasPath
-                        : and().add(hasPath, in(ArchiveSearchConsts.ALL_UNIT_UPS, checkedNodes.toArray(new String[0])))
-                );
+                anyPosition.add(checkedNodesOrOrphans == null ? hasPath : and().add(hasPath, checkedNodesOrOrphans));
                 continue;
             }
             Query underParent = ArchiveSearchConsts.ORPHANS_NODE_CRITERIA.equals(parentId)
                 ? buildOrphansNodeQuery()
                 : in(ArchiveSearchConsts.ALL_UNIT_UPS, parentId);
             anyPosition.add(and().add(hasPath, underParent));
-            if (!checkedNodes.isEmpty()) {
-                anyPosition.add(
-                    and().add(hasPath, in(ArchiveSearchConsts.ALL_UNIT_UPS, checkedNodes.toArray(new String[0])))
-                );
+            if (checkedNodesOrOrphans != null) {
+                anyPosition.add(and().add(hasPath, checkedNodesOrOrphans));
             }
         }
         return anyPosition;
     }
 
+    private static Query buildCheckedNodesOrOrphansQuery(List<String> checkedNodes, boolean hasOrphansNodeCriteria)
+        throws InvalidCreateOperationException {
+        if (checkedNodes.isEmpty()) {
+            return hasOrphansNodeCriteria ? buildOrphansNodeQuery() : null;
+        }
+        Query checkedNodesQuery = in(ArchiveSearchConsts.ALL_UNIT_UPS, checkedNodes.toArray(new String[0]));
+        return hasOrphansNodeCriteria ? or().add(checkedNodesQuery).add(buildOrphansNodeQuery()) : checkedNodesQuery;
+    }
+
     private static Query buildOrphansNodeQuery() throws InvalidCreateOperationException {
-        return and().add(VitamQueryHelper.buildSubQueryByOperator(ArchiveSearchConsts.UNIT_UPS, null, MISSING));
+        // Returned bare (not and()-wrapped): a BooleanQuery only flattens into a parent of the same
+        // operator, so wrapping here would leave a stray nested $and when this is added under an $or
+        // (buildNodesOrOrphansQuery, buildCheckedNodesOrOrphansQuery).
+        return VitamQueryHelper.buildSubQueryByOperator(ArchiveSearchConsts.UNIT_UPS, null, MISSING);
+    }
+
+    private static Query buildNodesOrOrphansQuery(List<String> nodeIds) throws InvalidCreateOperationException {
+        return or()
+            .add(in(ArchiveSearchConsts.ALL_UNIT_UPS, nodeIds.toArray(new String[0])))
+            .add(buildOrphansNodeQuery());
     }
 
     private static Query buildArchiveWithErrorsQuery() throws InvalidCreateOperationException {
