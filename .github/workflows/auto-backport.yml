@@ -1,6 +1,11 @@
 name: Auto Backport
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by default since
+# 2026-12-02 (https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2).
+# The token gets the write permissions below because the pull requests come from branches of this repository: a pull
+# request from a fork gets a read-only token, so its backport fails and must be done by hand. Dependabot pull requests
+# are not concerned: the run is triggered by whoever merges or labels them, not by Dependabot.
 on:
-  pull_request_target:
+  pull_request:
     types: [closed, labeled]
 
 jobs:
@@ -68,6 +73,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # the merge commit, on the base branch as with pull_request_target, rather than the default refs/pull/N/merge,
+          # which GitHub no longer updates once the pull request is merged (a "CP Vx.y" label added after the merge)
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0 # Fetches all history for all branches and tags (required for cherry-picking)
       - name: Backport Action
         id: backport
