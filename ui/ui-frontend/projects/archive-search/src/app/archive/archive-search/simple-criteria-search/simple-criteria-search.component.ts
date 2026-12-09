@@ -44,6 +44,13 @@ import {
   CriteriaDataType,
   CriteriaOperator,
   CriteriaValue,
+<<<<<<< HEAD
+=======
+  DatepickerComponent,
+  EditableInputComponent,
+  FormFieldValueWrapperComponent,
+  getSchemaElementLabel,
+>>>>>>> b82176ab5 (Bug #17125: [Collect|Search] The external metadata search filter is not translated in the Search and Collect applications.)
   ItemNode,
   SchemaElement,
   SchemaService,
@@ -239,7 +246,7 @@ export class SimpleCriteriaSearchComponent implements OnInit {
     const parent = path.reduce((acc, p) => acc.children.find((o) => o.item.FieldName === p), {
       children: otherCriteriaOptions,
     } as ItemNode<SchemaElement>);
-    return `${criteria.ShortName}${parent?.item ? ` (${parent.item.ShortName})` : ''}`;
+    return getSchemaElementLabel(criteria, parent?.item);
   }
 
   addCriteria(
