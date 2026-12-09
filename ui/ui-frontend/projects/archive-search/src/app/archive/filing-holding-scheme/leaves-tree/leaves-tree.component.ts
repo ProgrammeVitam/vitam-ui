@@ -52,8 +52,8 @@ import {
   Unit,
   UnitType,
   VitamuiTreeNodeComponent,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 import { ArchiveService } from '../../archive.service';
 import { first } from 'rxjs/operators';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';

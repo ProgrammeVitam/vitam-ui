@@ -44,9 +44,9 @@ import {
   PipesModule,
   Unit,
   VersionWithQualifierDto,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
 import { ArchiveService } from '../../archive.service';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 

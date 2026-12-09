@@ -34,7 +34,8 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, inject, OnInit, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -81,6 +82,7 @@ import { AsyncPipe } from '@angular/common';
 export class RuleComponent extends SidenavPage<Rule> implements OnInit {
   ruleService = inject(RuleService);
   dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly translateService = inject(TranslateService);
@@ -100,7 +102,7 @@ export class RuleComponent extends SidenavPage<Rule> implements OnInit {
   constructor() {
     super();
 
-    this.globalEventService.tenantEvent.subscribe(() => {
+    this.globalEventService.tenantEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.refreshList();
     });
 

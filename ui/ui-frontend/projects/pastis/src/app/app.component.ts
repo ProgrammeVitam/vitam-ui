@@ -35,23 +35,17 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Component } from '@angular/core';
-import { environment } from '../environments/environment';
-import { FooterComponent, HeaderModule, SubrogationModule, VitamuiBodyComponent } from 'vitamui-library';
 import { MatToolbar } from '@angular/material/toolbar';
 import { RouterOutlet } from '@angular/router';
+import { VitamuiBodyComponent } from 'vitamui-library';
 
+/** Root component of PASTIS standalone: within VitamUI, PASTIS is a feature of the portal. */
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
-  imports: [HeaderModule, MatToolbar, VitamuiBodyComponent, RouterOutlet, FooterComponent, SubrogationModule],
+  imports: [MatToolbar, VitamuiBodyComponent, RouterOutlet],
 })
 export class AppComponent {
   title = 'Pastis Application';
-  isStandalone: boolean = environment.standalone;
-  public sedaviewRoute: boolean;
-
-  constructor() {
-    this.sedaviewRoute = document.URL.substring(document.URL.lastIndexOf('/'), document.URL.length) === '/sedaview';
-  }
 }

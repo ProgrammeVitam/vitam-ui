@@ -43,28 +43,16 @@ mvn clean spring-boot:run -Pdev
 # Install dependencies
 cd ui/ui-frontend && npm install
 
-# Start individual apps (requires SSL certs in dev-deployment/)
-npm run start:portal        # Port 4200
-npm run start:identity       # Port 4201
-npm run start:ingest         # Port 4202
-npm run start:archive-search # Port 4203
-npm run start:referential    # Port 4204
-npm run start:collect        # Port 4205
-npm run start:pastis         # Port 4206
-npm run start:design-system  # Port 4207
+# Start the apps (requires SSL certs in dev-deployment/)
+npm run start:vitamui        # Port 4200 — the single app (project `portal`), every feature included
+npm run start:design-system  # Port 4242
 
-# Build individual apps
+# Build the single app (and the PASTIS standalone app, served by api-pastis/pastis-standalone)
 npm run build:portal
-npm run build:identity
-# etc.
+npm run build:pastis-standalone
 
-# Run tests for a single app
-npm run test:portal
+# Run the tests or the lint of a single project (feature projects only have test and lint targets)
 npm run test:identity
-# etc.
-
-# Lint a single app
-npm run lint:portal
 npm run lint:identity
 # etc.
 ```
@@ -88,13 +76,13 @@ Root modules:
 ### Frontend Structure
 
 `ui/ui-frontend/` is an Angular multi-project workspace:
-- `projects/portal/` - Main portal app
+- `projects/portal/` - The single frontend application (`npm run start:vitamui`): hosts every feature project below as a lazy-loaded route. The feature projects are not built on their own (no `build`/`serve` targets): they expose their routes in `<app>.routes.ts`, and their tests and lint run on their own
 - `projects/identity/` - User/identity management
 - `projects/ingest/` - Archive ingestion
 - `projects/archive-search/` - Archive search
 - `projects/referential/` - Reference data management
 - `projects/collect/` - Collection management
-- `projects/pastis/` - PASTIS app
+- `projects/pastis/` - PASTIS feature, also built as the PASTIS standalone app (`build:pastis-standalone`)
 - `projects/design-system/` - Component documentation
 - `projects/vitamui-library/` - Shared Angular component library, never built on its own: the `vitamui-library` and `vitamui-library/testing` path aliases (root `tsconfig.json`) point to its sources, which each app compiles directly
 
@@ -120,7 +108,7 @@ Root modules:
 2. Start SMTP (optional): `cd tools/docker/mail && ./start.sh`
 3. Start CAS: `cd cas/cas-server && ./run.sh` — or, to log in with an email and no password, the dev-only mock `tools/cas-mock/start.sh` (see its README)
 4. Start backend APIs (in order): security → iam → others
-5. Start frontend apps: `npm run start:<app>`
+5. Start the frontend: `npm run start:vitamui` (and `npm run start:design-system` if needed)
 
 ### Prerequisites for Dev
 

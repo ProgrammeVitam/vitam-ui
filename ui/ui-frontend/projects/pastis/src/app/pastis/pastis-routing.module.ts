@@ -78,6 +78,8 @@ const routes: Route[] = standalone
         path: 'tenant/:tenantIdentifier/sedaview',
         component: SedaVisualizerComponent,
         canActivate: [ActiveTenantGuard],
+        // Opened in a new window: the page is displayed without the header of the portal
+        data: { fullPage: true },
       },
       {
         path: 'tenant/:tenantIdentifier/createTest',

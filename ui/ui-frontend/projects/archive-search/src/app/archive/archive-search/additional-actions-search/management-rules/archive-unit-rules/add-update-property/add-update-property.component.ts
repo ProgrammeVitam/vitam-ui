@@ -38,10 +38,16 @@ import { Component, inject, OnDestroy, OnInit, TemplateRef, viewChild, input, si
 import { MatDialog, MatDialogActions, MatDialogClose } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { ManagementRulesSharedDataService } from '../../../../../../core/management-rules-shared-data.service';
 import { RuleTypeEnum } from '../../../../../models/rule-type-enum';
-import { ActionsRules, ManagementRules, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
-import { DialogHeaderComponent, SelectComponent } from 'vitamui-library';
+import {
+  DialogHeaderComponent,
+  SelectComponent,
+  ManagementRulesSharedDataService,
+  ActionsRules,
+  ManagementRules,
+  RuleActionsEnum,
+  RuleCategoryAction,
+} from 'vitamui-library';
 import { form, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 
