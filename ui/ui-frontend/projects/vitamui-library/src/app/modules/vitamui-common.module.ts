@@ -109,7 +109,6 @@ import { CollapseContainerDirective } from './directives/collapse/collapse-conta
 import { CollapseDirective } from './directives/collapse/collapse.directive';
 import { CollapseTriggerForDirective } from './directives/collapse/collapse-trigger-for.directive';
 import { CommonConfirmDialogComponent } from './components/common-confirm-dialog/common-confirm-dialog.component';
-import { CommonTooltipComponent } from './components/common-tooltip/common-tooltip.component';
 import { DialogHeaderComponent } from '../../lib/components/dialog/dialog-header/dialog-header.component';
 import { DownloadSnackBarComponent } from './components/download-snack-bar/download-snack-bar.component';
 import { EditableButtonToggleComponent } from './components/editable-field/editable-toggle-group/editable-button-toggle.component';
@@ -217,7 +216,6 @@ function startupServiceFactory(startupService: StartupService, authService: Auth
     CollapseDirective,
     CollapseTriggerForDirective,
     CommonConfirmDialogComponent,
-    CommonTooltipComponent,
     DialogHeaderComponent,
     DownloadSnackBarComponent,
     EditableButtonToggleComponent,
@@ -305,7 +303,6 @@ function startupServiceFactory(startupService: StartupService, authService: Auth
     CollapseDirective,
     CollapseTriggerForDirective,
     CommonConfirmDialogComponent,
-    CommonTooltipComponent,
     DialogHeaderComponent,
     DownloadSnackBarComponent,
     EditableButtonToggleComponent,

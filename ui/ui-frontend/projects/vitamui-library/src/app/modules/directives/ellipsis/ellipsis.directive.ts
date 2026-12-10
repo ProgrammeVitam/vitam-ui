@@ -34,48 +34,26 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import {
-  AfterViewInit,
-  ComponentRef,
-  Directive,
-  ElementRef,
-  HostBinding,
-  HostListener,
-  inject,
-  input,
-  OnDestroy,
-  OnInit,
-  Renderer2,
-} from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, HostBinding, HostListener, inject, input, OnInit, Renderer2 } from '@angular/core';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
-import { ConnectedPosition, Overlay, OverlayPositionBuilder, OverlayRef } from '@angular/cdk/overlay';
-import { ComponentPortal } from '@angular/cdk/portal';
-import { CommonTooltipComponent } from '../../components/common-tooltip/common-tooltip.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { provideTooltipFollowingOrigin } from '../../components/common-tooltip/tooltip-follow-origin';
 
-const ELLIPSIS_TOOLTIP_POSITION: ConnectedPosition = {
-  originX: 'start',
-  originY: 'bottom',
-  overlayX: 'start',
-  overlayY: 'top',
-};
-
-@Directive({ selector: '[vitamuiCommonEllipsis]' })
-export class EllipsisDirective implements OnInit, AfterViewInit, OnDestroy {
+/** Truncates its text with an ellipsis, and displays the whole text in a tooltip of the design system when it is truncated. */
+@Directive({ selector: '[vitamuiCommonEllipsis]', hostDirectives: [MatTooltip], providers: [provideTooltipFollowingOrigin()] })
+export class EllipsisDirective implements OnInit, AfterViewInit {
   private readonly renderer = inject(Renderer2);
   private readonly elementRef = inject(ElementRef);
-  private readonly overlay = inject(Overlay);
-  private readonly overlayPositionBuilder = inject(OverlayPositionBuilder);
+  private readonly matTooltip = inject(MatTooltip, { self: true });
 
-  isToolTipOnMouseEnter = input(false, { transform: coerceBooleanProperty });
   vitamuiCommonEllipsisLines = input(1);
   breakAll = input(false, { transform: coerceBooleanProperty });
 
   domElement: HTMLElement;
 
   private isTruncated = false;
-  private overlayRef: OverlayRef;
-  private tooltipRef: ComponentRef<CommonTooltipComponent>;
-  private isConnectedInterval: ReturnType<typeof setInterval>;
+  /** MatTooltip listens to the pointer events of its host once it has been enabled with a message. */
+  private isTooltipListening = false;
 
   ngOnInit(): void {
     this.domElement = this.elementRef.nativeElement;
@@ -89,27 +67,25 @@ export class EllipsisDirective implements OnInit, AfterViewInit, OnDestroy {
     this.checkTruncation();
   }
 
-  ngOnDestroy(): void {
-    this.closeTooltip();
-    this.overlayRef?.dispose();
-  }
-
   @HostListener('window:resize')
   checkTruncation() {
     this.isTruncated = this.domElement.offsetHeight < this.domElement.scrollHeight;
-    if (!this.isTruncated) this.closeTooltip();
+    this.updateTooltip();
   }
 
   @HostListener('mouseenter')
   onMouseEnter() {
-    if (this.isToolTipOnMouseEnter()) this.checkTruncation();
-    if (this.isTruncated) this.openTooltip();
+    const wasTooltipListening = this.isTooltipListening;
+    // The text may have changed since the last check (translation, asynchronous data)
+    this.checkTruncation();
+    // MatTooltip does not get the current mouseenter event when it starts listening while handling it
+    if (this.isTruncated && !wasTooltipListening) this.matTooltip.show();
   }
 
   @HostListener('mouseleave')
   @HostListener('click')
   onMouseLeave() {
-    this.closeTooltip();
+    this.matTooltip.hide(0);
   }
 
   @HostBinding('style.-webkit-line-clamp')
@@ -117,29 +93,11 @@ export class EllipsisDirective implements OnInit, AfterViewInit, OnDestroy {
     return this.vitamuiCommonEllipsisLines() > 1 ? this.vitamuiCommonEllipsisLines() : null;
   }
 
-  private openTooltip() {
-    if (!this.overlayRef) this.createOverlayRef();
-    if (!this.overlayRef.hasAttached()) {
-      this.tooltipRef = this.overlayRef.attach(new ComponentPortal(CommonTooltipComponent));
-      this.tooltipRef.instance.text = this.domElement.textContent;
-      this.tooltipRef.instance.position = 'BOTTOM';
-
-      this.isConnectedInterval = setInterval(() => {
-        if (!this.domElement.isConnected) this.closeTooltip();
-      }, 100);
-    }
-  }
-
-  private closeTooltip() {
-    clearInterval(this.isConnectedInterval);
-    if (this.overlayRef?.hasAttached()) this.overlayRef.detach();
-  }
-
-  private createOverlayRef() {
-    const positionStrategy = this.overlayPositionBuilder
-      .flexibleConnectedTo(this.elementRef)
-      .withPositions([ELLIPSIS_TOOLTIP_POSITION])
-      .withPush(false);
-    this.overlayRef = this.overlay.create({ positionStrategy, scrollStrategy: this.overlay.scrollStrategies.reposition() });
+  private updateTooltip() {
+    // An empty message disables the tooltip (not `disabled`, which is bound to a class of the host and may change after it was checked)
+    const text = this.isTruncated ? (this.domElement.textContent?.trim() ?? '') : '';
+    // Setting the message updates the ARIA description of the host: only do it when it changes (it is checked on every resize)
+    if (this.matTooltip.message !== text) this.matTooltip.message = text;
+    if (text) this.isTooltipListening = true;
   }
 }

@@ -37,13 +37,12 @@
 import { AfterViewInit, Component, signal, viewChildren } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { InputComponent, TooltipDirective } from 'vitamui-library';
-import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'design-system-tooltip',
   templateUrl: './tooltip.component.html',
   styleUrls: ['./tooltip.component.scss'],
-  imports: [FormField, TooltipDirective, MatTooltipModule, InputComponent],
+  imports: [FormField, TooltipDirective, InputComponent],
 })
 export class TooltipComponent implements AfterViewInit {
   outlineValues = [true, false] as const;

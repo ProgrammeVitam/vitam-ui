@@ -34,152 +34,60 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { coerceBooleanProperty } from '@angular/cdk/coercion';
-import { ConnectedPosition, Overlay, OverlayPositionBuilder, OverlayRef } from '@angular/cdk/overlay';
-import { ComponentPortal } from '@angular/cdk/portal';
-import {
-  ComponentRef,
-  Directive,
-  ElementRef,
-  HostListener,
-  inject,
-  OnChanges,
-  OnDestroy,
-  OnInit,
-  SimpleChanges,
-  input,
-} from '@angular/core';
+import { coerceBooleanProperty, coerceNumberProperty } from '@angular/cdk/coercion';
+import { Directive, effect, inject, input } from '@angular/core';
+import { MatTooltip, TooltipPosition as MatTooltipPosition } from '@angular/material/tooltip';
+import { provideTooltipFollowingOrigin } from './tooltip-follow-origin';
 import type { TooltipPosition } from './TooltipPosition.enum';
-import { CommonTooltipComponent } from './common-tooltip.component';
 
-const VITAMUI_TOOL_TIP_POSITIONS: { [key: string]: ConnectedPosition } = {
-  TOP: {
-    originX: 'start',
-    originY: 'top',
-    overlayX: 'start',
-    overlayY: 'bottom',
-  },
-  BOTTOM: {
-    originX: 'start',
-    originY: 'bottom',
-    overlayX: 'start',
-    overlayY: 'top',
-  },
-  LEFT: {
-    originX: 'start',
-    originY: 'center',
-    overlayX: 'end',
-    overlayY: 'center',
-  },
-  RIGHT: {
-    originX: 'end',
-    originY: 'center',
-    overlayX: 'start',
-    overlayY: 'center',
-  },
+const MAT_TOOLTIP_POSITIONS: Record<TooltipPosition, MatTooltipPosition> = {
+  TOP: 'above',
+  BOTTOM: 'below',
+  LEFT: 'left',
+  RIGHT: 'right',
 };
 
-const TOOLTIP_TRIGGER_CLASS = 'tooltip-trigger';
-
-@Directive({ selector: '[vitamuiTooltip]' })
-export class TooltipDirective implements OnInit, OnDestroy, OnChanges {
-  private readonly overlay = inject(Overlay);
-  private readonly overlayPositionBuilder = inject(OverlayPositionBuilder);
-  private readonly elementRef = inject(ElementRef);
+/**
+ * Tooltip of the design system, built on the Angular Material tooltip (positioning, accessibility, keyboard and touch support).
+ * Its look (colors, outline variant and arrow) comes from the global styles of `_tooltip.scss`.
+ * The text is displayed as plain text: line breaks (`\n`) are kept.
+ */
+@Directive({
+  selector: '[vitamuiTooltip]',
+  hostDirectives: [MatTooltip],
+  providers: [provideTooltipFollowingOrigin()],
+  host: {
+    '[class.tooltip-trigger]': '!disabled() && !!text()',
+    // If the tooltip host is destroyed (removed from DOM) on click (e.g.: an option in a select input), we'll never have mouseleave/blur event, so we also hide the tooltip on click
+    '(click)': 'hide(0)',
+  },
+})
+export class TooltipDirective {
+  private readonly matTooltip = inject(MatTooltip, { self: true });
 
   readonly text = input<string>(undefined, { alias: 'vitamuiTooltip' });
+  /** Displays the light variant: white background, colored border and text. */
   readonly outline = input(false, { transform: coerceBooleanProperty });
   readonly vitamuiTooltipPosition = input<TooltipPosition>('BOTTOM');
+  /** Color of the tooltip: `primary` (default), `secondary`, `red` or `orange`. Other classes are added to the tooltip element. */
   readonly vitamuiTooltipClass = input<string>(undefined);
-  readonly vitamuiTooltipShowDelay = input(0);
+  readonly vitamuiTooltipShowDelay = input(0, { transform: (value: unknown) => coerceNumberProperty(value, 0) });
   /** Disables the display of the tooltip. */
   readonly disabled = input<boolean, any>(false, { alias: 'vitamuiTooltipDisabled', transform: coerceBooleanProperty });
 
-  #tooltipRef?: ComponentRef<CommonTooltipComponent>;
-  #showTimeoutId: ReturnType<typeof setTimeout>;
-  #hideTimeoutId: ReturnType<typeof setTimeout>;
-  #testRemovedInterval: ReturnType<typeof setInterval>;
-  #overlayRef: OverlayRef;
-
-  ngOnInit(): void {
-    if (!this.disabled() && this.text()) (this.elementRef.nativeElement as HTMLElement).classList.add(TOOLTIP_TRIGGER_CLASS);
+  constructor() {
+    effect(() => (this.matTooltip.message = this.text()));
+    effect(() => (this.matTooltip.position = MAT_TOOLTIP_POSITIONS[this.vitamuiTooltipPosition()] ?? 'below'));
+    effect(() => (this.matTooltip.tooltipClass = [this.vitamuiTooltipClass() ?? '', this.outline() ? 'outline' : ''].join(' ').trim()));
+    effect(() => (this.matTooltip.showDelay = this.vitamuiTooltipShowDelay()));
+    effect(() => (this.matTooltip.disabled = this.disabled()));
   }
 
-  ngOnChanges(changes: SimpleChanges) {
-    if (this.#tooltipRef?.instance) {
-      this.updateTooltip();
-    }
-    if (changes['disabled']) {
-      const disabled = this.disabled();
-      if (disabled) (this.elementRef.nativeElement as HTMLElement).classList.remove(TOOLTIP_TRIGGER_CLASS);
-      else (this.elementRef.nativeElement as HTMLElement).classList.add(TOOLTIP_TRIGGER_CLASS);
-
-      // If tooltip is disabled, hide immediately.
-      if (disabled && this.#overlayRef) {
-        this.hide();
-      }
-    }
+  show(delay?: number) {
+    this.matTooltip.show(delay);
   }
 
-  ngOnDestroy() {
-    this.closeToolTip();
-    this.#overlayRef?.dispose();
-  }
-
-  @HostListener('mouseenter')
-  @HostListener('focus')
-  show() {
-    clearTimeout(this.#hideTimeoutId);
-    clearTimeout(this.#showTimeoutId);
-
-    if (!this.disabled() && this.text()) {
-      this.openToolTip();
-    }
-  }
-
-  @HostListener('mouseleave')
-  @HostListener('blur')
-  @HostListener('click') // If the tooltip host is destroyed (removed from DOM) on click (e.g.: an option in a select input), we'll never have mouseleave/blur event, so we also hide the tooltip on click
-  hide() {
-    clearTimeout(this.#showTimeoutId);
-    clearInterval(this.#testRemovedInterval);
-    this.#hideTimeoutId = setTimeout(() => this.closeToolTip(), this.vitamuiTooltipShowDelay());
-  }
-
-  private openToolTip() {
-    if (!this.#overlayRef) this.createOverlayRef();
-    if (!this.#overlayRef.hasAttached()) {
-      this.#showTimeoutId = setTimeout(() => {
-        const tooltipPortal = new ComponentPortal(CommonTooltipComponent);
-        this.#tooltipRef = this.#overlayRef.attach(tooltipPortal);
-        this.updateTooltip();
-
-        this.#testRemovedInterval = setInterval(() => {
-          if (!this.elementRef.nativeElement.isConnected) this.hide();
-        }, 100);
-      }, this.vitamuiTooltipShowDelay());
-    }
-  }
-
-  private updateTooltip() {
-    this.#tooltipRef.instance.text = this.text();
-    this.#tooltipRef.instance.position = this.vitamuiTooltipPosition();
-    this.#tooltipRef.instance.outline = this.outline();
-    this.#tooltipRef.instance.className = this.vitamuiTooltipClass();
-  }
-
-  private createOverlayRef() {
-    const position = VITAMUI_TOOL_TIP_POSITIONS[this.vitamuiTooltipPosition()];
-    const positionStrategy = this.overlayPositionBuilder.flexibleConnectedTo(this.elementRef).withPositions([position]).withPush(false);
-    this.#overlayRef = this.overlay.create({
-      positionStrategy,
-      scrollStrategy: this.overlay.scrollStrategies.reposition(),
-    });
-  }
-
-  private closeToolTip() {
-    if (this.#overlayRef?.hasAttached()) {
-      this.#overlayRef.detach();
-    }
+  hide(delay?: number) {
+    this.matTooltip.hide(delay);
   }
 }

@@ -55,7 +55,7 @@
                 [disabled]="option.disabled"
                 [vitamuiTooltip]="option.info"
               >
-                <span [innerHTML]="option.label | highlight: searchText()" vitamuiCommonEllipsis [isToolTipOnMouseEnter]="true"></span>
+                <span [innerHTML]="option.label | highlight: searchText()" vitamuiCommonEllipsis></span>
               </mat-option>
               @if (!last) {
                 <mat-divider></mat-divider>
@@ -119,7 +119,7 @@
                   [disabled]="option.disabled"
                   [vitamuiTooltip]="option.info"
                 >
-                  <span [innerHTML]="option.label | highlight: searchText()" vitamuiCommonEllipsis [isToolTipOnMouseEnter]="true"></span>
+                  <span [innerHTML]="option.label | highlight: searchText()" vitamuiCommonEllipsis></span>
                 </mat-option>
                 @if (!last) {
                   <mat-divider></mat-divider>
