@@ -1,31 +1,46 @@
 :host {
-  .style {
-    border-radius: 5px;
-    &.primary {
-      background-color: var(--vitamui-primary-50);
-    }
-    &.secondary {
-      background-color: var(--vitamui-secondary-50);
-    }
-    &.danger {
-      background-color: var(--vitamui-red-50);
-    }
-    &.success {
-      background-color: var(--vitamui-green-50);
-    }
-    &.warning {
-      background-color: var(--vitamui-orange-50);
-    }
-    &.neutral {
-      background-color: var(--vitamui-grey-50);
-    }
+  display: block;
+}
+
+.information-detail {
+  border-radius: 5px;
+
+  &.primary {
+    background-color: var(--vitamui-primary-50);
+  }
+  &.secondary {
+    background-color: var(--vitamui-secondary-50);
+  }
+  &.danger {
+    background-color: var(--vitamui-red-50);
+  }
+  &.success {
+    background-color: var(--vitamui-green-50);
+  }
+  &.warning {
+    background-color: var(--vitamui-orange-50);
+  }
+  &.neutral {
+    background-color: var(--vitamui-grey-50);
   }
 }
 
-.word-break {
-  word-break: break-all;
+// The toggle looks like a link preceded by a 24px chevron
+.toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+
+  .vitamui-icon {
+    font-size: 24px;
+    line-height: 24px;
+  }
 }
 
-.detData {
-  padding-left: 14px;
+// The detail is aligned under the link (22px high), after the chevron (24px high)
+.ev-det-data {
+  margin-top: -2px;
+  padding-left: 24px;
 }

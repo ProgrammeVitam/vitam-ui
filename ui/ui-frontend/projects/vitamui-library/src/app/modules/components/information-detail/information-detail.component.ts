@@ -34,7 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, OnChanges, input, model } from '@angular/core';
+import { Component, OnChanges, SimpleChanges, input, model } from '@angular/core';
 import type { ValidationError } from '../../models/units/unit.interface';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -47,10 +47,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class InformationDetailComponent implements OnChanges {
   readonly error = input<ValidationError>(undefined);
   readonly color = input<'primary' | 'secondary' | 'danger' | 'success' | 'warning' | 'neutral'>('danger');
-  readonly hideEvDetData = model<boolean>(undefined);
+  readonly hideEvDetData = model<boolean>(true);
 
-  ngOnChanges() {
-    this.hideEvDetData.set(true);
+  ngOnChanges(changes: SimpleChanges) {
+    // Collapse the detail when the error changes, but keep the initial state given by hideEvDetData
+    if (changes['error'] && !changes['error'].firstChange) {
+      this.hideEvDetData.set(true);
+    }
   }
 
   toggleEvDetDataDisplay() {
