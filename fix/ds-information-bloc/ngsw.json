@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796911824122,
+  "timestamp": 1796914780622,
   "index": "/vitam-ui/fix/ds-information-bloc/index.html",
   "assetGroups": [
     {
@@ -11,12 +11,12 @@
         "ignoreVary": true
       },
       "urls": [
-        "/vitam-ui/fix/ds-information-bloc/chunk-42K3IAOA.js",
         "/vitam-ui/fix/ds-information-bloc/chunk-7G6SEQP2.js",
-        "/vitam-ui/fix/ds-information-bloc/chunk-FASDIGP7.js",
         "/vitam-ui/fix/ds-information-bloc/chunk-LY3GI3XB.js",
+        "/vitam-ui/fix/ds-information-bloc/chunk-TS5WBEKG.js",
         "/vitam-ui/fix/ds-information-bloc/chunk-VEFYXDKP.js",
-        "/vitam-ui/fix/ds-information-bloc/main-DR463HZS.js",
+        "/vitam-ui/fix/ds-information-bloc/chunk-YRA6B2SD.js",
+        "/vitam-ui/fix/ds-information-bloc/main-TW4266RA.js",
         "/vitam-ui/fix/ds-information-bloc/styles-C22O7C3F.css"
       ],
       "patterns": []
@@ -92,12 +92,12 @@
     "/vitam-ui/fix/ds-information-bloc/assets/shared-i18n/fr.json": "7d0180390169e8d30d253af94b956a861d18e69e",
     "/vitam-ui/fix/ds-information-bloc/assets/user_icon.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
     "/vitam-ui/fix/ds-information-bloc/assets/vitam-logo.png": "0bcb4aaad694b796cf574e4f7aca90b740bcb9f2",
-    "/vitam-ui/fix/ds-information-bloc/chunk-42K3IAOA.js": "afee141ce33a901658695fcbcb3af7d3a5b6a55c",
     "/vitam-ui/fix/ds-information-bloc/chunk-7G6SEQP2.js": "c343f9596c806868dce3a10fdbb85e829dadfeaa",
-    "/vitam-ui/fix/ds-information-bloc/chunk-FASDIGP7.js": "00b1e663bebc9f73411e7c0021ac6deadfeb018c",
     "/vitam-ui/fix/ds-information-bloc/chunk-LY3GI3XB.js": "2dde6c6947aa677c31457ef287e4bc46175b7a02",
+    "/vitam-ui/fix/ds-information-bloc/chunk-TS5WBEKG.js": "d46a0f6ecb6cf7c47472bbeb02281f118937bf12",
     "/vitam-ui/fix/ds-information-bloc/chunk-VEFYXDKP.js": "76d005e8f200021b2b8a266ea90d230f4386899e",
-    "/vitam-ui/fix/ds-information-bloc/main-DR463HZS.js": "2b4d85b9755b7da13376d376068743071dde7ae3",
+    "/vitam-ui/fix/ds-information-bloc/chunk-YRA6B2SD.js": "9e2ec6f678b2d9123844bcd6e00084a5127b5907",
+    "/vitam-ui/fix/ds-information-bloc/main-TW4266RA.js": "ea42ddf059433a86191a6fdb574605eab9012515",
     "/vitam-ui/fix/ds-information-bloc/styles-C22O7C3F.css": "e9159990eebdef959ea5d8f9aeb2e79cd2e67b0b"
   },
   "navigationUrls": [
