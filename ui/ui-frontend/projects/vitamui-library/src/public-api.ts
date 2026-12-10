@@ -50,6 +50,7 @@ export * from './lib/components/form-errors/form-control-warn';
 export * from './lib/components/vitamui-radio-group/vitamui-radio-group.component';
 
 export * from './lib/components/vitamui-radio/vitamui-radio.component';
+export * from './lib/components/vitamui-radio-card/vitamui-radio-card.component';
 
 export * from './lib/components/dialog/alert-dialog/alert-dialog.component';
 export * from './lib/components/dialog/confirm-dialog/confirm-dialog.component';

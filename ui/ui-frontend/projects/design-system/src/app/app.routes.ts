@@ -65,6 +65,7 @@ import { DialogComponent } from './components/organisms/dialog/dialog.component'
 import { SnackbarComponent } from './components/organisms/snackbar/snackbar.component';
 import { SlideToggleComponent } from './components/atoms/slide-toggle/slide-toggle.component';
 import { DesignSystemRadioComponent } from './components/molecules/inputs/radio/design-system-radio.component';
+import { DesignSystemRadioCardComponent } from './components/molecules/inputs/radio-card/design-system-radio-card.component';
 import { DesignSystemDiscussionComponent } from './components/organisms/discussion/design-system-discussion.component';
 
 export interface RouteData {
@@ -116,6 +117,7 @@ export const routes: Routes = [
           { path: 'select-with-tree', component: DesignSystemSelectWithTreeComponent },
           { path: 'checkboxes', component: DesignSystemCheckboxComponent },
           { path: 'radios', component: DesignSystemRadioComponent },
+          { path: 'radio-cards', component: DesignSystemRadioCardComponent },
           { path: 'datepicker', component: DesignSystemDatepickerComponent },
           { path: 'search-with-type-selector', component: DesignSystemSearchWithTypeSelectorComponent },
           { path: 'old-input', component: DesignSystemOldInputsComponent },
