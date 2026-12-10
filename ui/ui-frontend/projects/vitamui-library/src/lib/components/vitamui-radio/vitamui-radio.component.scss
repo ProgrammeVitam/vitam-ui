@@ -1,3 +1,8 @@
+:host {
+  // Its label is an inline block: as an inline element, the host would be shorter than it, and its tooltip would overlap it
+  display: inline-block;
+}
+
 input[type='radio'] {
   position: absolute;
   visibility: hidden;

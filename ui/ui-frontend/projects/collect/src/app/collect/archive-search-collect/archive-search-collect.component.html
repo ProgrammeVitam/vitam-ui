@@ -37,13 +37,13 @@
         <h5>
           {{ 'APPLICATION.COLLECT_APP.NAME' | translate }} : {{ projectName() }}
           @if (discussionEntities?.length) {
-            <button class="btn large secondary btn-circle" (click)="discussionPanel.opened.set(true); discussionPanel.expanded.set(true)">
-              <vitamui-discussion-icon
-                class="clickable"
-                [discussions]="discussionPanel.discussions()"
-                [vitamuiTooltip]="'DISCUSSION.OPEN' | translate"
-                vitamuiTooltipClass="secondary"
-              ></vitamui-discussion-icon>
+            <button
+              class="btn large secondary btn-circle"
+              (click)="discussionPanel.opened.set(true); discussionPanel.expanded.set(true)"
+              [vitamuiTooltip]="'DISCUSSION.OPEN' | translate"
+              vitamuiTooltipClass="secondary"
+            >
+              <vitamui-discussion-icon class="clickable" [discussions]="discussionPanel.discussions()"></vitamui-discussion-icon>
             </button>
             <vitamui-discussion-panel #discussionPanel [discussionEntities]="discussionEntities"></vitamui-discussion-panel>
           }
@@ -436,9 +436,7 @@
               <mat-spinner diameter="50" color="accent"></mat-spinner>
             }
             @if (!pending() && canLoadMore) {
-              <button (click)="loadMore()" class="btn">
-                {{ 'COLLECT.SHOW_MORE_RESULTS' | translate }}
-              </button>
+              <button (click)="loadMore()" class="btn">{{ 'COLLECT.SHOW_MORE_RESULTS' | translate }}</button>
             }
             @if (!pending() && !canLoadMore) {
               <span>{{ 'COLLECT.NO_MORE_RESULTS' | translate }}</span>
@@ -454,9 +452,7 @@
 <ng-template #confirmSecondActionBigNumberOfResultsActionDialog>
   <mat-dialog-content>
     @if (!shouldReadSelectedItemCount()) {
-      <div class="text-title">
-        {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.ACTION_ON_BIG_NUMBERS_TITLE_WITHOUT_EXACT_COUNT' | translate }}
-      </div>
+      <div class="text-title">{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.ACTION_ON_BIG_NUMBERS_TITLE_WITHOUT_EXACT_COUNT' | translate }}</div>
     }
     @if (shouldReadSelectedItemCount()) {
       <div class="text-title">
@@ -491,17 +487,13 @@
         }
       </div>
     }
-    <div class="text large bold">
-      {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.ACTION_ON_BIG_NUMBERS_MESSAGE_2' | translate }}
-    </div>
+    <div class="text large bold">{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.ACTION_ON_BIG_NUMBERS_MESSAGE_2' | translate }}</div>
   </mat-dialog-content>
   <mat-dialog-actions class="mat-dialog-actions-right">
     <button [matDialogClose]="true" class="btn primary btn-confirm-dialog margin-btn">
       {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CONFIRM' | translate }}
     </button>
-    <button matDialogClose class="btn cancel link" cdkFocusInitial>
-      {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CANCEL' | translate }}
-    </button>
+    <button matDialogClose class="btn cancel link" cdkFocusInitial>{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CANCEL' | translate }}</button>
   </mat-dialog-actions>
 </ng-template>
 
@@ -524,9 +516,7 @@
     <button [matDialogClose]="true" class="btn primary btn-confirm-dialog">
       {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CONFIRM' | translate }}
     </button>
-    <button matDialogClose class="btn cancel link" cdkFocusInitial>
-      {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CANCEL' | translate }}
-    </button>
+    <button matDialogClose class="btn cancel link" cdkFocusInitial>{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.CANCEL' | translate }}</button>
   </mat-dialog-actions>
 </ng-template>
 
@@ -539,9 +529,7 @@
       <div class="col-1">
         <i class="material-icons icon-style">cancel</i>
       </div>
-      <div class="col-11">
-        {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.PLATEFORM_THRESHOLD_REACHED_ALERT_MESSAGE' | translate }}
-      </div>
+      <div class="col-11">{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.PLATEFORM_THRESHOLD_REACHED_ALERT_MESSAGE' | translate }}</div>
     </div>
     <div class="row">
       <div class="col-1">
@@ -552,9 +540,7 @@
           {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.PLATEFORM_THRESHOLD_REACHED_ALERT_MESSAGE' | translate }}
         </div>
 
-        <div class="text small">
-          {{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.PLATEFORM_THRESHOLD_REACHED_ALERT_MESSAGE_2' | translate }}
-        </div>
+        <div class="text small">{{ 'COLLECT.OTHER_ACTIONS.DIALOG_MESSAGE.PLATEFORM_THRESHOLD_REACHED_ALERT_MESSAGE_2' | translate }}</div>
       </div>
     </div>
   </mat-dialog-content>
@@ -572,9 +558,7 @@
       <div class="col-1">
         <i class="material-icons icon-style">cancel</i>
       </div>
-      <div class="col-11">
-        {{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_TITLE' | translate }}
-      </div>
+      <div class="col-11">{{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_TITLE' | translate }}</div>
     </div>
     <br />
     <div class="row">
@@ -582,13 +566,9 @@
         <span class="vertical-line"></span>
       </div>
       <div class="col-11">
-        <div class="text small bold">
-          {{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_1' | translate }}
-        </div>
+        <div class="text small bold">{{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_1' | translate }}</div>
 
-        <div class="text small">
-          {{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_2' | translate }}
-        </div>
+        <div class="text small">{{ 'RECLASSIFICATION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_2' | translate }}</div>
       </div>
     </div>
   </mat-dialog-content>
@@ -605,9 +585,7 @@
       <div class="col-1">
         <i class="material-icons icon-style">cancel</i>
       </div>
-      <div class="col-11">
-        {{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_TITLE' | translate }}
-      </div>
+      <div class="col-11">{{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_TITLE' | translate }}</div>
     </div>
     <br />
     <div class="row">
@@ -615,13 +593,9 @@
         <span class="vertical-line"></span>
       </div>
       <div class="col-11">
-        <div class="text small bold">
-          {{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_1' | translate }}
-        </div>
+        <div class="text small bold">{{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_1' | translate }}</div>
 
-        <div class="text small">
-          {{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_2' | translate }}
-        </div>
+        <div class="text small">{{ 'DELETION.ALERTE_MESSAGES.ACTION_ALERTE_ONE_UNIT_2' | translate }}</div>
       </div>
     </div>
   </mat-dialog-content>
