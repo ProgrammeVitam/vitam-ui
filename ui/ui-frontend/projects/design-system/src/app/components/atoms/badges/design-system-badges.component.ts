@@ -40,7 +40,17 @@ import { BadgeComponent } from 'vitamui-library';
 @Component({
   imports: [BadgeComponent],
   templateUrl: './design-system-badges.component.html',
-  styleUrl: './design-system-badges.component.scss',
+  styles: `
+    /* Same layout as in Figma: one column per case, aligned on the left, so that the letters line up */
+    :host {
+      display: grid;
+      grid-template-columns: repeat(6, max-content);
+      justify-items: start;
+      align-items: center;
+      column-gap: 30px;
+      row-gap: 20px;
+    }
+  `,
 })
 export class DesignSystemBadgesComponent {
   colors = ['secondary', 'orange', 'red'] as const;
@@ -50,4 +60,14 @@ export class DesignSystemBadgesComponent {
     bordered: ['', 'H'],
     default: ['', 'A'],
   };
+  // Same texts as the Figma badges: by decoration, then by color, for the badges with a letter
+  textsWithLetter: { [key: string]: { [key: string]: string } } = {
+    filled: { secondary: '170', orange: '24 K', red: '1 M' },
+    bordered: { secondary: '170', orange: '24 K', red: '1M' },
+    default: { secondary: '17 972', orange: '24 K', red: '1M' },
+  };
+
+  text(decoration: string, letter: string, color: string): string {
+    return letter ? this.textsWithLetter[decoration][color] : '17 972';
+  }
 }
