@@ -10,36 +10,30 @@
       <div class="vitamui-table-rows">
         <div class="vitamui-row d-flex align-items-center">
           <div class="col-3 d-flex align-items-center">{{ permission.name }}</div>
-          <div
-            class="col-3 d-flex align-items-center"
-            [vitamuiTooltip]="permission.readPermission && permission.readPermission.description"
-          >
+          <div class="col-3 d-flex align-items-center">
             @if (permission.readPermission) {
               <vitamui-slide-toggle
+                [vitamuiTooltip]="permission.readPermission.description"
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.readPermission, 'read')]"
                 (change)="onSubmit()"
               >
               </vitamui-slide-toggle>
             }
           </div>
-          <div
-            class="col-3 d-flex align-items-center"
-            [vitamuiTooltip]="permission.writePermission && permission.writePermission.description"
-          >
+          <div class="col-3 d-flex align-items-center">
             @if (permission.writePermission) {
               <vitamui-slide-toggle
+                [vitamuiTooltip]="permission.writePermission.description"
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.writePermission, 'update')]"
                 (change)="onSubmit()"
               >
               </vitamui-slide-toggle>
             }
           </div>
-          <div
-            class="col-3 d-flex align-items-center"
-            [vitamuiTooltip]="permission.deletePermission && permission.deletePermission.description"
-          >
+          <div class="col-3 d-flex align-items-center">
             @if (permission.deletePermission) {
               <vitamui-slide-toggle
+                [vitamuiTooltip]="permission.deletePermission.description"
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.deletePermission, 'delete')]"
                 (change)="onSubmit()"
               >

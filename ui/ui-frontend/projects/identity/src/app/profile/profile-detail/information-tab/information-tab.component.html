@@ -48,12 +48,11 @@
         <div>{{ userLevel }}</div>
       </div>
     </div>
-    <div
-      class="col-6"
-      [vitamuiTooltip]="'USER_PROFILE.INFORMATIONS.SUBLEVEL_TOOLTIP' | translate"
-      [vitamuiTooltipDisabled]="profile()?.groupsCount === 0"
-    >
+    <div class="col-6">
       <vitamui-common-editable-level-input
+        [vitamuiTooltip]="'USER_PROFILE.INFORMATIONS.SUBLEVEL_TOOLTIP' | translate"
+        [vitamuiTooltipDisabled]="profile()?.groupsCount === 0"
+        [class.d-inline-block]="form.level().disabled()"
         [formField]="form.level"
         [prefix]="userLevel"
         [label]="'USER_PROFILE.INFORMATIONS.SUBLEVEL' | translate"

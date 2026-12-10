@@ -2,10 +2,14 @@
   @if (!selectedIdentityProvider) {
     <div class="vitamui-panel-content">
       @if (!readOnly()) {
-        <button class="btn primary" (click)="openCreateIDPDialog()" [disabled]="!domainsAvailable">
-          <div [vitamuiTooltipDisabled]="domainsAvailable" [vitamuiTooltip]="'CUSTOMER.SSO.UNAVAILABLE_DOMAINS' | translate">
-            {{ 'CUSTOMER.SSO.BUTTON' | translate }}
-          </div>
+        <button
+          class="btn primary"
+          (click)="openCreateIDPDialog()"
+          [disabled]="!domainsAvailable"
+          [vitamuiTooltipDisabled]="domainsAvailable"
+          [vitamuiTooltip]="'CUSTOMER.SSO.UNAVAILABLE_DOMAINS' | translate"
+        >
+          {{ 'CUSTOMER.SSO.BUTTON' | translate }}
         </button>
       }
       @for (provider of providers(); track provider) {

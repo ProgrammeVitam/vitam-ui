@@ -54,12 +54,11 @@
         <div>{{ authService.user.level }}</div>
       </div>
     </div>
-    <div
-      class="col-7"
-      [vitamuiTooltip]="'GROUP.INFORMATIONS.SUBLEVEL_TOOLTIP' | translate"
-      [vitamuiTooltipDisabled]="!form.level().disabled() || readOnly()"
-    >
+    <div class="col-7">
       <vitamui-common-editable-level-input
+        [vitamuiTooltip]="'GROUP.INFORMATIONS.SUBLEVEL_TOOLTIP' | translate"
+        [vitamuiTooltipDisabled]="!form.level().disabled() || readOnly()"
+        [class.d-inline-block]="form.level().disabled()"
         [formField]="form.level"
         [prefix]="authService.user.level"
         [label]="'GROUP.INFORMATIONS.SUBLEVEL' | translate"

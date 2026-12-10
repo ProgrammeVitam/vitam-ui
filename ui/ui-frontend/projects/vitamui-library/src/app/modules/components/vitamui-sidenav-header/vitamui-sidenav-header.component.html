@@ -7,11 +7,7 @@
     </div>
 
     @if (!loading()) {
-      <div
-        class="title"
-        [vitamuiTooltip]="hasToolTipOnTitle() && toolTipTitleText() ? toolTipTitleText() : null"
-        [vitamuiTooltipPosition]="hasToolTipOnTitle() && toolTipTitleText() ? 'BOTTOM' : null"
-      >
+      <div class="title">
         <i
           class="vitamui-icon {{ icon() }} mr-2"
           [ngClass]="{
@@ -24,7 +20,12 @@
         >
         </i>
         <div>
-          <h5 class="m-0" [ngClass]="{ 'text-primary': hasToolTipOnTitle() && toolTipTitleText() }">
+          <!-- Aligned at the start, its width is the one of its text, on which its tooltip is centered -->
+          <h5
+            class="m-0 align-self-start"
+            [ngClass]="{ 'text-primary': hasToolTipOnTitle() && toolTipTitleText() }"
+            [vitamuiTooltip]="hasToolTipOnTitle() && toolTipTitleText() ? toolTipTitleText() : null"
+          >
             {{ title() }}
           </h5>
           <p
