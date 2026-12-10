@@ -88,9 +88,15 @@ runs:
             echo "<html lang='en'>"
             echo "<head><meta charset='UTF-8'><title>Available Design System versions</title></head>"
             echo "<body><h1>Available Design System versions</h1><ul>"
-            for dir in */; do
-              echo "<li><a href='${dir}'>${dir}</a></li>"
-            done
+            # One entry per published build, i.e. per directory holding an index.html: a branch name with slashes
+            # (e.g. fix/foo) is published in nested directories. Directories inside a build are not listed.
+            find . -mindepth 2 -name index.html -not -path './.git/*' -printf '%h\n' | sed 's|^\./||' | LC_ALL=C sort |
+              awk '{ for (i = 1; i <= n; i++) if (index($0, kept[i] "/") == 1) next; kept[++n] = $0; print }' |
+              # Branch names may hold characters with a meaning in a URL or in HTML (e.g. fix/a#b): percent-encode
+              # each path component of the link and escape its text
+              perl -ne 'chomp; my $url = $_; $url =~ s{([^A-Za-z0-9._~/-])}{sprintf("%%%02X", ord $1)}ge;
+                s/&/&amp;/g; s/</&lt;/g; s/>/&gt;/g; s/"/&quot;/g; s/\x27/&#39;/g;
+                print "<li><a href=\x27$url/\x27>$_/</a></li>\n"'
             echo "</ul></body></html>"
           } > index.html
           git add -A .
