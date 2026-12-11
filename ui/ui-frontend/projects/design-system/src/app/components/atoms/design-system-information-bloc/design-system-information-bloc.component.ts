@@ -37,13 +37,64 @@
 import { Component } from '@angular/core';
 import { InformationBlocComponent } from 'vitamui-library';
 
+type InformationBlocColor = ReturnType<InformationBlocComponent['color']>;
+type InformationBlocIcon = ReturnType<InformationBlocComponent['icon']>;
+type InformationBlocDecoration = ReturnType<InformationBlocComponent['decoration']>;
+
+interface InformationBlocVariant {
+  decoration: InformationBlocDecoration;
+  label: string;
+  // One icon per color, in the order of COLORS
+  icons: InformationBlocIcon[];
+  // Number of first colors whose message ends with a link
+  withLink?: number;
+  messages?: Partial<Record<InformationBlocColor, string>>;
+}
+
+const COLORS: InformationBlocColor[] = ['danger', 'warning', 'success', 'primary', 'secondary', 'neutral'];
+const DEFAULT_MESSAGE = 'Message d’alerte sur des erreurs sans les détailler.';
+const REQUIRED_ERROR = 'Message d’erreur obligatoire';
+
+// Cases listed in the Figma DS ("InformationBloc" component): one column per variant
 @Component({
   imports: [InformationBlocComponent],
   templateUrl: './design-system-information-bloc.component.html',
-  styleUrl: './design-system-information-bloc.component.scss',
+  styles: `
+    :host {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 440px));
+      gap: 40px;
+      align-items: start;
+    }
+  `,
 })
 export class DesignSystemInformationBlocComponent {
-  colors = ['primary', 'secondary', 'danger', 'success', 'warning', 'neutral'] as const;
-  icons = ['exclamation-point', 'anomalie', 'info'] as const;
-  decorations = ['default', 'bordered'] as const;
+  protected readonly colors = COLORS;
+  protected readonly defaultMessage = DEFAULT_MESSAGE;
+  protected readonly variants: InformationBlocVariant[] = [
+    {
+      decoration: 'bordered',
+      label: 'Strong (bordered)',
+      icons: ['exclamation-point', 'anomalie', 'exclamation-point', 'exclamation-point', 'exclamation-point', 'exclamation-point'],
+      withLink: 3,
+    },
+    {
+      decoration: 'default',
+      label: 'Medium (default)',
+      icons: ['exclamation-point', 'anomalie', 'info', 'info', 'info', 'info'],
+      withLink: 3,
+    },
+    {
+      decoration: 'light',
+      label: 'Light',
+      icons: ['exclamation-point', 'anomalie', 'info', 'info', 'info', 'info'],
+      messages: { danger: 'Message d’erreur sous input par exemple' },
+    },
+    {
+      decoration: 'small',
+      label: 'Small',
+      icons: ['anomalie', 'anomalie', 'info', 'info', 'info', 'info'],
+      messages: Object.fromEntries(COLORS.map((color) => [color, REQUIRED_ERROR])),
+    },
+  ];
 }

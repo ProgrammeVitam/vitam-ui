@@ -1,4 +1,8 @@
+@use '../../../../sass/base/typography';
+
 :host {
+  display: block;
+
   &.primary {
     --color: var(--vitamui-primary);
     --background-color: var(--vitamui-primary-50);
@@ -21,6 +25,7 @@
   }
   &.neutral {
     --color: var(--vitamui-grey);
+    --message-color: var(--vitamui-grey-700);
     --background-color: var(--vitamui-grey-50);
   }
 
@@ -30,10 +35,50 @@
 
     .vitamui-icon {
       color: var(--color);
+      font-size: 20px;
+    }
+
+    .message {
+      @extend .text;
+      @extend .normal;
     }
 
     &.bordered {
-      border: 1px solid var(--color);
+      // Inner border, as in Figma: it does not add to the bloc's size
+      outline: 1px solid var(--color);
+      outline-offset: -1px;
+    }
+
+    &.light,
+    &.small {
+      background-color: transparent;
+      // Keep the icon on the first line when the message wraps (e.g. error message under a form field)
+      align-items: flex-start;
+
+      .message {
+        color: var(--message-color, var(--color));
+      }
+    }
+
+    &.light {
+      .vitamui-icon {
+        font-size: 24px;
+      }
+
+      .message {
+        @extend .bold;
+      }
+    }
+
+    &.small {
+      .vitamui-icon {
+        font-size: 14px;
+        line-height: 14px;
+      }
+
+      .message {
+        @extend .caption;
+      }
     }
   }
 }

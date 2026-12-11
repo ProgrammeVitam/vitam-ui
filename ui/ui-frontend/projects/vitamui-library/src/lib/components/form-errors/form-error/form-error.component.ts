@@ -37,12 +37,23 @@
 import { Component, input } from '@angular/core';
 import { MatError } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
+import { InformationBlocComponent } from '../../../../app/modules/components/information-bloc/information-bloc.component';
 
 @Component({
   selector: 'vitamui-form-error',
-  imports: [MatError, TranslatePipe],
+  imports: [MatError, TranslatePipe, InformationBlocComponent],
   templateUrl: './form-error.component.html',
-  styleUrl: './form-error.component.scss',
+  // Color and alignment come from the information bloc: remove Material's error color
+  // and its 16px-high ::before pseudo-element, which makes the line taller and shifts the text below the icon
+  styles: `
+    mat-error {
+      color: inherit;
+    }
+
+    mat-error::before {
+      display: none;
+    }
+  `,
 })
 export class FormErrorComponent {
   readonly errorKey = input<string>(undefined);

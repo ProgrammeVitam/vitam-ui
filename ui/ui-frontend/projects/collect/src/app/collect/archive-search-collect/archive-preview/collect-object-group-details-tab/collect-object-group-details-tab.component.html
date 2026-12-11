@@ -2,7 +2,9 @@
   <div class="object-details-group IDS">
     @if (objectsGroupErrors().length) {
       <div class="mb-3">
-        <vitamui-information-bloc [decoration]="'bordered'"></vitamui-information-bloc>
+        <vitamui-information-bloc [decoration]="'bordered'">
+          {{ 'COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.SOME_OBJECTS_CONTAINS_ERRORS' | translate }}
+        </vitamui-information-bloc>
       </div>
     }
     <div class="row">
