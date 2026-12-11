@@ -840,6 +840,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       criteria.valueTranslated,
       criteria.dataType,
       false,
+      criteria.keyLabel,
     );
   }
 
@@ -1181,7 +1182,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     setTimeout(() => this.applySearchCriteriaHistory(event));
   }
 
-  private applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
+  private async applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
     // TODO : to uncomment when filing will be available
     // this.setFilingHoldingScheme();
     // this.checkAllNodes(false);
@@ -1189,7 +1190,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     // Collect all criteria to update URL at once
     const criteriaToAddToUrl: any[] = [];
 
-    storedSearchCriteriaHistory.searchCriteriaList.forEach((criteria: SearchCriteriaEltements) => {
+    for (const criteria of storedSearchCriteriaHistory.searchCriteriaList) {
       this.fillTreeNodeAsSearchCriteriaHistory(criteria);
 
       const categoryName = typeof criteria.category === 'string' ? criteria.category : SearchCriteriaTypeEnum[criteria.category];
@@ -1199,6 +1200,9 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       if (isRuleCategory) {
         this.addCriteriaCategory(categoryName);
       }
+
+      // Not persisted with the saved search (depends on the current UI language): recomputed on every restore.
+      const keyLabel = await this.searchCriteriaService.getExternalKeyLabel(criteria.criteria).catch((): undefined => undefined);
 
       criteria.values.forEach((value) => {
         const isWaitingRecalculateCriteria =
@@ -1220,6 +1224,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
           criteria.valueTranslated,
           criteria.dataType,
           false,
+          keyLabel,
         );
 
         criteriaToAddToUrl.push({
@@ -1231,9 +1236,10 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
           category,
           valueTranslated: criteria.valueTranslated,
           dataType: criteria.dataType,
+          keyLabel,
         });
       });
-    });
+    }
 
     // Update URL with all restored criteria at once
     if (criteriaToAddToUrl.length > 0) {
@@ -1376,6 +1382,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     valueTranslated: boolean,
     dataType: string,
     emit: boolean,
+    keyLabel?: string,
   ) {
     this.archiveHelperService.addCriteria(
       this.searchCriterias,
@@ -1390,6 +1397,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       valueTranslated,
       dataType,
       emit,
+      keyLabel,
     );
   }
 
