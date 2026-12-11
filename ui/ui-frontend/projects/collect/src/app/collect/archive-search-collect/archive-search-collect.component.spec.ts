@@ -56,6 +56,7 @@ import {
   Project,
   SchemaService,
   SearchCriteriaDto,
+  SearchCriteriaService,
   Transaction,
   TransactionStatus,
   UnitType,
@@ -451,6 +452,38 @@ describe('ArchiveSearchCollectComponent', () => {
       component.exportArchiveUnitsToCsvFile();
 
       expect(archiveCollectServiceStub.exportCsvSearchArchiveUnitsByCriteria).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      const searchCriteriaService = TestBed.inject(SearchCriteriaService);
+      const getExternalKeyLabelSpy = vi.spyOn(searchCriteriaService, 'getExternalKeyLabel').mockResolvedValue('Champ métier externe');
+
+      component.showStoredSearchCriteria({
+        id: 'history-1',
+        name: 'saved search',
+        savingDate: new Date().toISOString(),
+        searchCriteriaList: [
+          {
+            criteria: '#management.ExternalField',
+            operator: 'EQ',
+            category: 'FIELDS',
+            keyTranslated: true,
+            valueTranslated: false,
+            dataType: 'STRING',
+            values: [{ id: '#management.ExternalField', value: 'some value' }],
+          },
+        ],
+      });
+
+      await vi.waitFor(() => {
+        expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      });
+
+      expect(getExternalKeyLabelSpy).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
     });
   });
 });
