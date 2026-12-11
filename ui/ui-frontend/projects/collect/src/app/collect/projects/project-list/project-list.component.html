@@ -102,6 +102,11 @@
               menuButtonSize="medium"
               (click)="stopPropagation($event)"
             >
+              @if (getProjectWorkflow(project) === Workflow.MANUAL) {
+                <button mat-menu-item (click)="createTransaction(project)">
+                  {{ 'COLLECT.PROJECT_TRANSACTION_PREVIEW.ACTIONS.CREATE_TRANSACTION' | translate }}
+                </button>
+              }
               <button mat-menu-item (click)="searchTransactions(project)">
                 {{ 'COLLECT.PROJECT_TRANSACTION_PREVIEW.ACTIONS.SHOW_TRANSACTIONS' | translate }}
               </button>

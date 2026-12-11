@@ -212,6 +212,7 @@
       "BROWSE": "ou Parcourir",
       "ADD_FILE_DESCRIPTION": "Poids maximal conseillé : 1 GB",
       "UPLOAD_SIP_ERROR": "Erreur de validation du fichier SIP",
+      "UPLOAD_ERROR": "Erreur lors du téléversement du fichier",
       "UPLOAD_QUOTA_EXCEEDED_ERROR": "Le quota de stockage alloué à votre tenant est atteint. Veuillez contacter votre administrateur."
     },
     "MODAL": {
@@ -319,9 +320,36 @@
     "TRANSACTION_REOPEN_ERROR": "Une erreur est survenue lors de la réouverture de la demande de versement",
     "BATCH_ERROR_RECORDED": "Erreurs enregistrées",
     "SIP_IMPORT_IN_PROGRESS": "Import du SIP en cours, la validation sera possible une fois l'import terminé",
+    "CREATE_TRANSACTION": {
+      "SURTITLE": "Créer une transaction manuelle",
+      "DESCRIPTION_TITLE": "Description de la transaction",
+      "CONTEXT_TITLE": "Contexte de la transaction",
+      "ATTACHMENT_TITLE": "Position de rattachement",
+      "UPLOAD_TITLE": "Chargement des répertoires et des documents à verser",
+      "DOWNLOAD_TITLE": "Téléchargement des fichiers",
+      "PROJECT_ID": "Identifiant technique du projet de versement",
+      "PROJECT_NAME": "Nom du projet",
+      "PROJECT_DESCRIPTION": "Description du projet",
+      "MESSAGE_IDENTIFIER": "Identifiant du message",
+      "MESSAGE_IDENTIFIER_INFO_IDENTICAL": "Identique pour toutes les transactions",
+      "MESSAGE_IDENTIFIER_INFO_SERIAL_NUMBER": "Ajout automatique d'un numéro de série",
+      "COMMENT": "Commentaire",
+      "CONTEXT_INFO": "Certaines informations sont imposées par le projet de versement. Les autres sont propres à chaque transaction.",
+      "ATTACHMENT_NONE_INFO": "Aucun rattachement n’est défini au niveau du projet de versement.",
+      "ATTACHMENT_READONLY_INFO": "Les rattachements sont définis au niveau du projet de versement et sont purement informatifs.",
+      "JSLT_INFO": "Le projet contient un fichier JSLT, définissant des règles de transformation automatique des métadonnées et/ou de traitement des données, qui s’applique aux unités archivistiques de la transaction.",
+      "SUBMIT": "Créer une transaction",
+      "CREATE_ERROR": "Erreur lors de la création de la transaction",
+      "REFERENTIAL_LOAD_ERROR": "Erreur lors du chargement des référentiels",
+      "FILING_PLAN_LOAD_ERROR": "Erreur lors du chargement du plan de classement",
+      "UPLOAD_SIP_ERROR_TRANSACTION_CREATED": "Erreur de validation du fichier SIP. La transaction a été créée mais est vide : vous pouvez retenter le téléversement depuis celle-ci.",
+      "UPLOAD_ERROR_TRANSACTION_CREATED": "Erreur lors du téléversement du fichier. La transaction a été créée mais est vide : vous pouvez retenter le téléversement depuis celle-ci.",
+      "UPLOAD_QUOTA_EXCEEDED_ERROR_TRANSACTION_CREATED": "Le quota de stockage alloué à votre tenant est atteint. La transaction a été créée mais est vide. Veuillez contacter votre administrateur."
+    },
     "PROJECT_TRANSACTION_PREVIEW": {
       "ACTIONS": {
-        "SHOW_TRANSACTIONS": "Accéder à la liste des versements du projet",
+        "CREATE_TRANSACTION": "Créer une transaction dans ce projet",
+        "SHOW_TRANSACTIONS": "Accéder à l'ensemble des transactions du projet",
         "VALIDATE": "Valider"
       },
       "STATUS": {
