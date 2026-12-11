@@ -67,6 +67,9 @@ public class CommonConstants {
 
     public static final String X_USER_TOKEN_HEADER = "X-User-Token";
 
+    /** Header carrying the new password on the IAM password change call of CAS. */
+    public static final String PASSWORD_HEADER = "password";
+
     public static final String X_APPLICATION_ID_HEADER = "X-Application-Id";
 
     public static final String X_IDENTITY_HEADER = "X-Identity";

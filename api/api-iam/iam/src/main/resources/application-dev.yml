@@ -95,7 +95,7 @@ cas-client:
 
 cas.password-reset-url.path: /cas/extras/passwordResetUrl
 cas.tenant.identifier: -1
-cas_secret_token: tokcas_ie6UZsEcHIWrfv2x
+cas_secret_token: changeit_dev_cas_secret_token
 
 download:
   signed-url:

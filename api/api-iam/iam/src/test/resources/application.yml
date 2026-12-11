@@ -51,7 +51,7 @@ cas.password-reset-url.path: /extras/passwordResetUrl
 mail.sender: noreply@change-it.fr
 mail.platform-name: VITAM-UI
 cas.tenant.identifier: -1
-cas_secret_token: tokcas_ie6UZsEcHIWrfv2x
+cas_secret_token: changeit_dev_cas_secret_token
 
 download:
   signed-url:
