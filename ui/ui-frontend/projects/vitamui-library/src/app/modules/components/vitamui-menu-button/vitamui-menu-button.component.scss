@@ -1,5 +1,9 @@
 @use '../../../../sass/mixins/elevation' as elevation;
 
+:host {
+  display: block;
+}
+
 ::ng-deep {
   .more-action-menu.mat-mdc-menu-panel {
     &.primary {
