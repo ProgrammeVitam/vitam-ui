@@ -143,6 +143,11 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
     this.isLPExtended = false;
   }
 
+  onTabChange() {
+    this.projectId = null;
+    this.closePanel();
+  }
+
   onSearch(event: string) {
     const criteria: string = event
       ? JSON.stringify({
