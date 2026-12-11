@@ -42,7 +42,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
-import fr.gouv.vitam.ingest.external.api.exception.IngestExternalException;
 import fr.gouv.vitamui.common.security.SanityChecker;
 import fr.gouv.vitamui.commons.api.CommonConstants;
 import fr.gouv.vitamui.commons.api.ParameterChecker;
@@ -216,7 +215,7 @@ public class IngestController {
         InputStream inputStream,
         @RequestHeader(value = CommonConstants.X_ACTION) final String action,
         @RequestHeader(value = CommonConstants.X_CONTEXT_ID) final String contextId
-    ) throws PreconditionFailedException, IngestExternalException {
+    ) throws PreconditionFailedException {
         ParameterChecker.checkParameter("The action and the context ID are mandatory parameters: ", action, contextId);
         LOGGER.debug("[Ingest] upload file ");
         return ingestService.streamingUpload(inputStream, contextId, action);

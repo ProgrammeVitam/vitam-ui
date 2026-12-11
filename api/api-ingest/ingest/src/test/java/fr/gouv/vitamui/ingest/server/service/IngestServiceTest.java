@@ -47,7 +47,7 @@ import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.administration.AccessContractModel;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
+import fr.gouv.vitamui.commons.api.CommonConstants;
 import fr.gouv.vitamui.commons.api.domain.GroupDto;
 import fr.gouv.vitamui.commons.api.domain.ProfileDto;
 import fr.gouv.vitamui.commons.api.domain.Role;
@@ -56,6 +56,11 @@ import fr.gouv.vitamui.commons.api.exception.ForbiddenException;
 import fr.gouv.vitamui.commons.security.client.dto.AuthUserDto;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AccessContractCommonService;
+import fr.gouv.vitamui.commons.vitam.client.ApplicationSessionId;
+import fr.gouv.vitamui.commons.vitam.client.Tenant;
+import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
+import fr.gouv.vitamui.commons.vitam.ingest.openapiclient.IngestApi;
 import fr.gouv.vitamui.iam.security.authentication.AuthenticationToken;
 import fr.gouv.vitamui.iam.security.service.ExternalParametersService;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
@@ -67,6 +72,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ResponseEntity;
 
 import java.io.InputStream;
 import java.util.Collections;
@@ -74,6 +81,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -101,7 +110,10 @@ class IngestServiceTest {
     private SecurityService securityService;
 
     @Mock
-    private IngestExternalClient ingestExternalClient;
+    private VitamIngestClientFactory vitamIngestClientFactory;
+
+    @Mock
+    private IngestApi ingestApi;
 
     @InjectMocks
     private IngestService ingestService;
@@ -150,7 +162,7 @@ class IngestServiceTest {
                 () -> ingestService.streamingUpload(InputStream.nullInputStream(), workflow, "RESUME")
             );
         }
-        verifyNoInteractions(ingestExternalClient);
+        verifyNoInteractions(vitamIngestClientFactory);
     }
 
     @Test
@@ -161,7 +173,7 @@ class IngestServiceTest {
             ForbiddenException.class,
             () -> ingestService.streamingUpload(InputStream.nullInputStream(), "DEFAULT_WORKFLOW", "RESUME")
         );
-        verifyNoInteractions(ingestExternalClient);
+        verifyNoInteractions(vitamIngestClientFactory);
     }
 
     @Test
@@ -184,20 +196,43 @@ class IngestServiceTest {
             ForbiddenException.class,
             () -> ingestService.streamingUpload(InputStream.nullInputStream(), "DEFAULT_WORKFLOW", "RESUME")
         );
-        verifyNoInteractions(ingestExternalClient);
+        verifyNoInteractions(vitamIngestClientFactory);
     }
 
     @Test
     void streamingUpload_should_send_the_upload_when_the_role_is_granted() throws Exception {
         authenticateWith(ServicesData.ROLE_CREATE_INGEST);
         when(securityService.getTenantIdentifier()).thenReturn(1);
-        when(ingestExternalClient.ingest(any(VitamContext.class), any(InputStream.class), any(), any())).thenReturn(
-            new RequestResponseOK<Void>()
+        when(securityService.getApplicationId()).thenReturn("MyApplicationId");
+        when(
+            vitamIngestClientFactory.ingestApi(
+                VitamCallContext.of(new Tenant(1)).withApplicationSessionId(new ApplicationSessionId("MyApplicationId"))
+            )
+        ).thenReturn(ingestApi);
+        when(
+            ingestApi.uploadSipWithHttpInfo(
+                eq("DEFAULT_WORKFLOW"),
+                eq("RESUME"),
+                any(InputStreamResource.class),
+                isNull(),
+                isNull()
+            )
+        ).thenReturn(ResponseEntity.accepted().header("X-Request-Id", "operationId").build());
+
+        final ResponseEntity<Void> response = ingestService.streamingUpload(
+            InputStream.nullInputStream(),
+            "DEFAULT_WORKFLOW",
+            "RESUME"
         );
 
-        ingestService.streamingUpload(InputStream.nullInputStream(), "DEFAULT_WORKFLOW", "RESUME");
-
-        verify(ingestExternalClient).ingest(any(VitamContext.class), any(InputStream.class), any(), any());
+        Assertions.assertEquals("operationId", response.getHeaders().getFirst(CommonConstants.X_OPERATION_ID_HEADER));
+        verify(ingestApi).uploadSipWithHttpInfo(
+            eq("DEFAULT_WORKFLOW"),
+            eq("RESUME"),
+            any(InputStreamResource.class),
+            isNull(),
+            isNull()
+        );
     }
 
     private void authenticateWith(final String... roles) {

@@ -7,10 +7,14 @@ import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.logbook.LogbookEventOperation;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.exception.ApplicationServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
+import fr.gouv.vitamui.commons.vitam.client.Tenant;
+import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
+import fr.gouv.vitamui.commons.vitam.ingest.openapiclient.IngestApi;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.io.IOUtils;
 import org.assertj.core.api.Assertions;
@@ -21,10 +25,19 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,18 +61,24 @@ public class LogbookServiceTest {
     private AccessExternalClient accessExternalClient;
 
     @Mock
-    private IngestExternalClient ingestExternalClient;
+    private VitamIngestClientFactory vitamIngestClientFactory;
+
+    @Mock
+    private IngestApi ingestApi;
+
+    @Mock
+    private RestClient.ResponseSpec responseSpec;
 
     @Mock
     private AdminExternalClient adminExternalClient;
 
     @BeforeEach
     public void setup() {
-        logbookService = new LogbookService(accessExternalClient, ingestExternalClient, adminExternalClient);
+        logbookService = new LogbookService(accessExternalClient, vitamIngestClientFactory, adminExternalClient);
     }
 
     @Test
-    void testDownloadManifest_whenIngestOperation() throws VitamClientException {
+    void testDownloadManifest_whenIngestOperation() throws Exception {
         logbookService = spy(logbookService);
         final LogbookOperation operation = new LogbookOperation();
         operation.setEvTypeProc(INGEST);
@@ -69,23 +88,15 @@ public class LogbookServiceTest {
             .when(logbookService)
             .selectOperationbyId(ArgumentMatchers.any(), ArgumentMatchers.any());
 
-        final Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getStatus()).thenReturn(Response.Status.OK.getStatusCode());
-        Mockito.when(mockResponse.getHeaders()).thenReturn(new jakarta.ws.rs.core.MultivaluedHashMap<>());
-        Mockito.when(
-            ingestExternalClient.downloadObjectAsync(
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any()
-            )
-        ).thenReturn(mockResponse);
+        mockVitamDownload(api -> api.downloadManifestWithResponseSpec("vitamId"));
 
-        final Response response = logbookService.downloadManifest("vitamId", new VitamContext(10));
-        VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
+        try (VitamFile file = logbookService.downloadManifest("vitamId", new VitamContext(10))) {
+            assertDownloaded(file, "MANIFESTS_vitamId.xml");
+        }
     }
 
     @Test
-    void testDownloadAtr_whenIngestOperation() throws VitamClientException {
+    void testDownloadAtr_whenIngestOperation() throws Exception {
         logbookService = spy(logbookService);
         final LogbookOperation operation = new LogbookOperation();
         operation.setEvTypeProc(INGEST);
@@ -95,19 +106,11 @@ public class LogbookServiceTest {
             .when(logbookService)
             .selectOperationbyId(ArgumentMatchers.any(), ArgumentMatchers.any());
 
-        final Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getStatus()).thenReturn(Response.Status.OK.getStatusCode());
-        Mockito.when(mockResponse.getHeaders()).thenReturn(new jakarta.ws.rs.core.MultivaluedHashMap<>());
-        Mockito.when(
-            ingestExternalClient.downloadObjectAsync(
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any()
-            )
-        ).thenReturn(mockResponse);
+        mockVitamDownload(api -> api.downloadArchiveTransferReplyWithResponseSpec("vitamId"));
 
-        final Response response = logbookService.downloadAtr("vitamId", new VitamContext(10));
-        VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
+        try (VitamFile file = logbookService.downloadAtr("vitamId", new VitamContext(10))) {
+            assertDownloaded(file, "ARCHIVETRANSFERREPLY_vitamId.xml");
+        }
     }
 
     @Test
@@ -158,30 +161,27 @@ public class LogbookServiceTest {
         operation.setEvTypeProc(DIP_EXPORT);
 
         final Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getStatus()).thenReturn(Response.Status.OK.getStatusCode());
-        Mockito.when(mockResponse.readEntity(ByteArrayInputStream.class)).thenReturn(
+        Mockito.when(mockResponse.readEntity(InputStream.class)).thenReturn(
             new ByteArrayInputStream("test".getBytes(StandardCharsets.UTF_8))
         );
         Mockito.when(accessExternalClient.getDIPById(ArgumentMatchers.any(), ArgumentMatchers.any())).thenReturn(
             mockResponse
         );
 
-        final Response response = logbookService.downloadReport(
-            "aeeaaaaaaggtywctaanl4al3q2moiyyaaaaq",
-            "dip",
-            new VitamContext(10)
-        );
-        VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
-
-        String reportContent = IOUtils.toString(
-            response.readEntity(ByteArrayInputStream.class),
-            StandardCharsets.UTF_8
-        );
-        Assertions.assertThat(reportContent).isEqualTo("test");
+        try (
+            VitamFile file = logbookService.downloadReport(
+                "aeeaaaaaaggtywctaanl4al3q2moiyyaaaaq",
+                "dip",
+                new VitamContext(10)
+            )
+        ) {
+            Assertions.assertThat(IOUtils.toString(file.getContent(), StandardCharsets.UTF_8)).isEqualTo("test");
+        }
+        Mockito.verify(mockResponse).close();
     }
 
     @Test
-    void testDownloadAtr_whenMasterDataOperation() throws VitamClientException {
+    void testDownloadAtr_whenMasterDataOperation() throws Exception {
         logbookService = spy(logbookService);
         final LogbookOperation operation = new LogbookOperation();
         operation.setEvTypeProc(MASTER_DATA);
@@ -191,19 +191,51 @@ public class LogbookServiceTest {
             .when(logbookService)
             .selectOperationbyId(ArgumentMatchers.any(), ArgumentMatchers.any());
 
-        final Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getStatus()).thenReturn(Response.Status.OK.getStatusCode());
-        Mockito.when(mockResponse.getHeaders()).thenReturn(new jakarta.ws.rs.core.MultivaluedHashMap<>());
-        Mockito.when(
-            ingestExternalClient.downloadObjectAsync(
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any(),
-                ArgumentMatchers.any()
-            )
-        ).thenReturn(mockResponse);
+        mockVitamDownload(api -> api.downloadArchiveTransferReplyWithResponseSpec("vitamId"));
 
-        final Response response = logbookService.downloadAtr("vitamId", new VitamContext(10));
-        VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
+        try (VitamFile file = logbookService.downloadAtr("vitamId", new VitamContext(10))) {
+            assertDownloaded(file, "ARCHIVETRANSFERREPLY_vitamId.xml");
+        }
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorWhenTheAtrDoesNotExist() throws VitamClientException {
+        logbookService = spy(logbookService);
+        final LogbookOperation operation = new LogbookOperation();
+        operation.setEvTypeProc(INGEST);
+        Mockito.doReturn(new RequestResponseOK<LogbookOperation>().addResult(operation))
+            .when(logbookService)
+            .selectOperationbyId(ArgumentMatchers.any(), ArgumentMatchers.any());
+        Mockito.when(vitamIngestClientFactory.ingestApi(VitamCallContext.of(new Tenant(10)))).thenReturn(ingestApi);
+        Mockito.when(ingestApi.downloadArchiveTransferReplyWithResponseSpec("vitamId")).thenThrow(
+            HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND,
+                "Not Found",
+                HttpHeaders.EMPTY,
+                "{\"httpCode\":404,\"message\":\"ATR not found\"}".getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8
+            )
+        );
+
+        Assertions.assertThatThrownBy(() -> logbookService.downloadAtr("vitamId", new VitamContext(10)))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("ATR not found");
+    }
+
+    private void mockVitamDownload(final Function<IngestApi, RestClient.ResponseSpec> download) {
+        Mockito.when(vitamIngestClientFactory.ingestApi(VitamCallContext.of(new Tenant(10)))).thenReturn(ingestApi);
+        Mockito.when(download.apply(ingestApi)).thenReturn(responseSpec);
+        Mockito.when(responseSpec.toEntity(InputStream.class)).thenReturn(
+            ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_XML)
+                .body(new ByteArrayInputStream("<xml/>".getBytes(StandardCharsets.UTF_8)))
+        );
+    }
+
+    private static void assertDownloaded(final VitamFile file, final String fileName) throws IOException {
+        Assertions.assertThat(file.getContentType()).isEqualTo(MediaType.APPLICATION_XML_VALUE);
+        Assertions.assertThat(file.getContentDisposition()).isEqualTo("attachment; filename=\"" + fileName + "\"");
+        Assertions.assertThat(IOUtils.toString(file.getContent(), StandardCharsets.UTF_8)).isEqualTo("<xml/>");
     }
 
     @Test
