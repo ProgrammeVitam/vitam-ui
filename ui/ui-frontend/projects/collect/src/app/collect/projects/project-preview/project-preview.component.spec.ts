@@ -35,7 +35,7 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { EMPTY, of } from 'rxjs';
+import { BehaviorSubject, EMPTY, of } from 'rxjs';
 import { ProjectsService } from '../projects.service';
 
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -108,6 +108,7 @@ describe('ProjectPreviewComponent', () => {
   const projectServiceMock = {
     getBaseUrl: () => '/fake-api',
     getProjectById: () => of(project),
+    selectedProjectId$: new BehaviorSubject<string>('previousId'),
     updateProjectDescription: () => of(projectAfterUpdate),
     updateProjectContext: () => of(projectAfterUpdate),
     updateProjectAttachments: () => of(projectAfterUpdate),
@@ -262,5 +263,77 @@ describe('ProjectPreviewComponent', () => {
     component.searchArchiveUnitsByProject();
 
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/feature/collect/tenant/1/units', 'newId']);
+  });
+
+  describe('emitClose', () => {
+    let dialogStub: { open: ReturnType<typeof vi.fn> };
+
+    beforeEach(() => {
+      dialogStub = { open: vi.fn() };
+      (component as unknown as { dialog: unknown }).dialog = dialogStub;
+    });
+
+    it('should close the panel without opening the cancel dialog when the form is unmodified', async () => {
+      const previewCloseSpy = vi.fn();
+      component.previewClose.subscribe(previewCloseSpy);
+
+      await component.emitClose();
+
+      expect(dialogStub.open).not.toHaveBeenCalled();
+      expect(previewCloseSpy).toHaveBeenCalled();
+      expect(projectServiceMock.selectedProjectId$.value).toBeNull();
+    });
+
+    it('should close the panel when discarding the modifications ("Annuler les modifications")', async () => {
+      component.showEdit(component.tabs().at(0));
+      component.form().markAsDirty();
+      dialogStub.open.mockReturnValue({ afterClosed: () => of(false) });
+      const previewCloseSpy = vi.fn();
+      component.previewClose.subscribe(previewCloseSpy);
+
+      await component.emitClose();
+
+      expect(previewCloseSpy).toHaveBeenCalled();
+      expect(projectServiceMock.selectedProjectId$.value).toBeNull();
+    });
+
+    it('should close the panel when saving the modifications succeeds ("Enregistrer")', async () => {
+      component.showEdit(component.tabs().at(0));
+      component.form().markAsDirty();
+      dialogStub.open.mockReturnValue({ afterClosed: () => of(true) });
+      vi.spyOn(component, 'update').mockResolvedValue(true);
+      const previewCloseSpy = vi.fn();
+      component.previewClose.subscribe(previewCloseSpy);
+
+      await component.emitClose();
+
+      expect(previewCloseSpy).toHaveBeenCalled();
+      expect(projectServiceMock.selectedProjectId$.value).toBeNull();
+    });
+
+    it('should keep the panel open when the save confirmation is abandoned ("Enregistrer" then cancelled)', async () => {
+      component.showEdit(component.tabs().at(0));
+      component.form().markAsDirty();
+      dialogStub.open.mockReturnValue({ afterClosed: () => of(true) });
+      vi.spyOn(component, 'update').mockResolvedValue(false);
+      const previewCloseSpy = vi.fn();
+      component.previewClose.subscribe(previewCloseSpy);
+
+      await component.emitClose();
+
+      expect(previewCloseSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep the panel open when going back to the form ("Retour à la saisie")', async () => {
+      component.showEdit(component.tabs().at(0));
+      component.form().markAsDirty();
+      dialogStub.open.mockReturnValue({ afterClosed: () => of(undefined) });
+      const previewCloseSpy = vi.fn();
+      component.previewClose.subscribe(previewCloseSpy);
+
+      await component.emitClose();
+
+      expect(previewCloseSpy).not.toHaveBeenCalled();
+    });
   });
 });

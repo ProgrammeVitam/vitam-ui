@@ -99,6 +99,7 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
 
   readonly projectListComponent = viewChild(ProjectListComponent);
   readonly transactionsToProcessListComponent = viewChild(TransactionsToProcessListComponent);
+  readonly projectPreview = viewChild(ProjectPreviewComponent);
 
   constructor() {
     const projectsService = inject(ProjectsService);
@@ -141,6 +142,10 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
 
   backToNormalLateralPanel() {
     this.isLPExtended = false;
+  }
+
+  onTabChange() {
+    this.projectPreview()?.emitClose();
   }
 
   onSearch(event: string) {

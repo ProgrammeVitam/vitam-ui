@@ -71,6 +71,10 @@ describe('ProjectsComponent', () => {
     search: vi.fn().mockName('ProjectListComponent.search'),
   };
 
+  const projectPreviewStub = {
+    emitClose: vi.fn().mockName('ProjectPreviewComponent.emitClose'),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       schemas: [NO_ERRORS_SCHEMA],
@@ -94,6 +98,7 @@ describe('ProjectsComponent', () => {
     (component as unknown as { projectListComponent: () => unknown }).projectListComponent = () => projectListComponentStub;
     (component as unknown as { transactionsToProcessListComponent: () => unknown }).transactionsToProcessListComponent = () =>
       transactionsToProcessListComponentStub;
+    (component as unknown as { projectPreview: () => unknown }).projectPreview = () => projectPreviewStub;
     // CreateProjectComponent (opened as the dialog's content) pulls in MatDialogModule, which registers its own
     // MatDialog provider in a standalone-component environment injector closer than the TestBed override: assign
     // the stub directly rather than relying on DI to pick it up.
@@ -132,6 +137,20 @@ describe('ProjectsComponent', () => {
       (component as unknown as { transactionsToProcessListComponent: () => unknown }).transactionsToProcessListComponent = () => undefined;
 
       expect(() => component.onSearch('my query')).not.toThrow();
+    });
+  });
+
+  describe('onTabChange', () => {
+    it('should close the project preview', () => {
+      component.onTabChange();
+
+      expect(projectPreviewStub.emitClose).toHaveBeenCalled();
+    });
+
+    it('should not fail when the project preview is not rendered', () => {
+      (component as unknown as { projectPreview: () => unknown }).projectPreview = () => undefined;
+
+      expect(() => component.onTabChange()).not.toThrow();
     });
   });
 
