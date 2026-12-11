@@ -70,13 +70,17 @@ public class VitamAccessConfig extends VitamClientConfig {
     @Bean
     @Profile("!vitam-mock")
     public LogbookService getLogbookService() {
-        return new LogbookService(accessExternalClient(), ingestExternalClient(), adminExternalClient());
+        return new LogbookService(accessExternalClient(), vitamIngestClientFactory(), adminExternalClient());
     }
 
     @Bean
     @Profile("vitam-mock")
     public LogbookService getLogbookServiceClientMock() {
-        return new LogbookService(new AccessExternalClientEmptyMock(), ingestExternalClient(), adminExternalClient());
+        return new LogbookService(
+            new AccessExternalClientEmptyMock(),
+            vitamIngestClientFactory(),
+            adminExternalClient()
+        );
     }
 
     @Bean

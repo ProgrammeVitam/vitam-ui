@@ -55,13 +55,13 @@ import fr.gouv.vitamui.commons.rest.util.RestUtils;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookLifeCycleResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.iam.server.tenant.service.TenantService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.ws.rs.core.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
@@ -247,8 +247,8 @@ public class LogbookController {
         SanityChecker.checkSecureParameter(id);
         LOGGER.debug("Download the manifest for the following Vitam operation : {}", id);
         final VitamContext vitamContext = securityService.buildVitamContext(tenantIdentifier);
-        try (final Response vitamResponse = logbookService.downloadManifest(id, vitamContext)) {
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+        try (final VitamFile vitamFile = logbookService.downloadManifest(id, vitamContext)) {
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 
@@ -265,8 +265,8 @@ public class LogbookController {
         SanityChecker.checkSecureParameter(id);
         LOGGER.debug("Download the ATR file for the following Vitam operation : {}", id);
         final VitamContext vitamContext = securityService.buildVitamContext(tenantIdentifier);
-        try (final Response vitamResponse = logbookService.downloadAtr(id, vitamContext)) {
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+        try (final VitamFile vitamFile = logbookService.downloadAtr(id, vitamContext)) {
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 
@@ -295,10 +295,10 @@ public class LogbookController {
         LOGGER.debug("Download the report file for the Vitam operation : {} with download type : {}", id, downloadType);
         LOGGER.debug("Access Contract {} ", accessContractId);
         final VitamContext vitamContext = securityService.buildVitamContext(tenantId, accessContractId);
-        try (Response vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
+        try (VitamFile vitamFile = logbookService.downloadReport(id, downloadType, vitamContext)) {
             String fileName = getDownloadReportFileName(id, downloadType);
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(fileName));
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 
@@ -414,11 +414,11 @@ public class LogbookController {
         final VitamContext vitamContext = new VitamContext(claims.getTenantId())
             .setAccessContract(claims.getAccessContractId())
             .setApplicationSessionId(claims.getApplicationSessionId());
-        try (Response vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
+        try (VitamFile vitamFile = logbookService.downloadReport(id, downloadType, vitamContext)) {
             String fileName = getDownloadReportFileName(id, downloadType);
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(fileName));
             response.setHeader(RestUtils.REFERRER_POLICY, NO_REFERRER_POLICY_VALUE);
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 
@@ -439,10 +439,10 @@ public class LogbookController {
         final VitamContext vitamContext = new VitamContext(claims.getTenantId()).setApplicationSessionId(
             claims.getApplicationSessionId()
         );
-        try (Response vitamResponse = logbookService.downloadAtr(id, vitamContext)) {
+        try (VitamFile vitamFile = logbookService.downloadAtr(id, vitamContext)) {
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(id + "-atr.xml"));
             response.setHeader(RestUtils.REFERRER_POLICY, NO_REFERRER_POLICY_VALUE);
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 
@@ -466,10 +466,10 @@ public class LogbookController {
         final VitamContext vitamContext = new VitamContext(claims.getTenantId()).setApplicationSessionId(
             claims.getApplicationSessionId()
         );
-        try (Response vitamResponse = logbookService.downloadManifest(id, vitamContext)) {
+        try (VitamFile vitamFile = logbookService.downloadManifest(id, vitamContext)) {
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(id + "-manifest.xml"));
             response.setHeader(RestUtils.REFERRER_POLICY, NO_REFERRER_POLICY_VALUE);
-            VitamRestUtils.writeFileResponse(vitamResponse, response);
+            VitamRestUtils.writeFileResponse(vitamFile, response);
         }
     }
 

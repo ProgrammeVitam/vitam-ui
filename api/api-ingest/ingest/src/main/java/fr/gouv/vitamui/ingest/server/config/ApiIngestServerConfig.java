@@ -30,7 +30,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
 import fr.gouv.vitamui.commons.api.download.SignedDownloadTokenService;
 import fr.gouv.vitamui.commons.rest.RestExceptionHandler;
@@ -45,6 +44,7 @@ import fr.gouv.vitamui.commons.vitam.api.administration.ConfigurationService;
 import fr.gouv.vitamui.commons.vitam.api.config.VitamAccessConfig;
 import fr.gouv.vitamui.commons.vitam.api.config.VitamAdministrationConfig;
 import fr.gouv.vitamui.commons.vitam.api.config.VitamIngestConfig;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
 import fr.gouv.vitamui.iam.openapiclient.CustomersApi;
 import fr.gouv.vitamui.iam.openapiclient.ExternalParametersApi;
 import fr.gouv.vitamui.iam.openapiclient.IamApiClientsFactory;
@@ -149,7 +149,7 @@ public class ApiIngestServerConfig extends AbstractContextConfiguration {
         final SecurityService securityService,
         final LogbookService logbookService,
         final ObjectMapper objectMapper,
-        final IngestExternalClient ingestExternalClient,
+        final VitamIngestClientFactory vitamIngestClientFactory,
         final CustomersApi customersApi,
         final IngestGeneratorODTFile ingestGeneratorODTFile,
         final ExternalParametersService externalParametersService,
@@ -160,7 +160,7 @@ public class ApiIngestServerConfig extends AbstractContextConfiguration {
             securityService,
             logbookService,
             objectMapper,
-            ingestExternalClient,
+            vitamIngestClientFactory,
             customersApi,
             usersApi,
             ingestGeneratorODTFile,

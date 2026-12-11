@@ -52,12 +52,10 @@ import fr.gouv.vitam.common.database.builder.request.single.Select;
 import fr.gouv.vitam.common.exception.AccessUnauthorizedException;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
-import fr.gouv.vitam.common.external.client.IngestCollection;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.logbook.LogbookLifecycle;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitam.common.model.traceability.chainaudit.TraceabilityChainAuditRequest;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.exception.ApplicationServerException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.rest.enums.ContentDispositionType;
@@ -65,7 +63,11 @@ import fr.gouv.vitamui.commons.utils.JsonUtils;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.EvIdAppSessionParser;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
+import fr.gouv.vitamui.commons.vitam.ingest.openapiclient.IngestApi;
 import jakarta.annotation.Nullable;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.collections4.CollectionUtils;
@@ -74,8 +76,11 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 
+import java.io.InputStream;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -98,17 +103,17 @@ public class LogbookService {
     private static final Set<String> INGEST_ALLOWED_TYPES_PROC = Set.of("MASTERDATA", "INGEST", "INGEST_TEST");
     private final AccessExternalClient accessExternalClient;
 
-    private final IngestExternalClient ingestExternalClient;
+    private final VitamIngestClientFactory vitamIngestClientFactory;
 
     private final AdminExternalClient adminExternalClient;
 
     public LogbookService(
         final AccessExternalClient accessExternalClient,
-        final IngestExternalClient ingestExternalClient,
+        final VitamIngestClientFactory vitamIngestClientFactory,
         final AdminExternalClient adminExternalClient
     ) {
         this.accessExternalClient = accessExternalClient;
-        this.ingestExternalClient = ingestExternalClient;
+        this.vitamIngestClientFactory = vitamIngestClientFactory;
         this.adminExternalClient = adminExternalClient;
     }
 
@@ -340,8 +345,8 @@ public class LogbookService {
      * @param vitamContext The Vitam context
      * @return
      */
-    public Response downloadManifest(final String id, final VitamContext vitamContext) {
-        return downloadIngestOperationObject(id, vitamContext, IngestCollection.MANIFESTS);
+    public VitamFile downloadManifest(final String id, final VitamContext vitamContext) {
+        return downloadIngestOperationObject(id, vitamContext, IngestObject.MANIFEST);
     }
 
     /**
@@ -351,14 +356,27 @@ public class LogbookService {
      * @param vitamContext The Vitam context
      * @return
      */
-    public Response downloadAtr(final String id, final VitamContext vitamContext) {
-        return downloadIngestOperationObject(id, vitamContext, IngestCollection.ARCHIVETRANSFERREPLY);
+    public VitamFile downloadAtr(final String id, final VitamContext vitamContext) {
+        return downloadIngestOperationObject(id, vitamContext, IngestObject.ARCHIVE_TRANSFER_REPLY);
     }
 
-    public Response downloadIngestOperationObject(
+    /** Objects of an ingest operation, downloaded with the Vitam ingest external API. */
+    public enum IngestObject {
+        /** File name kept from the Vitam Java client collection names. */
+        MANIFEST("MANIFESTS"),
+        ARCHIVE_TRANSFER_REPLY("ARCHIVETRANSFERREPLY");
+
+        private final String fileNamePrefix;
+
+        IngestObject(final String fileNamePrefix) {
+            this.fileNamePrefix = fileNamePrefix;
+        }
+    }
+
+    public VitamFile downloadIngestOperationObject(
         final String id,
         final VitamContext vitamContext,
-        final IngestCollection collection
+        final IngestObject ingestObject
     ) {
         try {
             // Check operation type
@@ -379,27 +397,32 @@ public class LogbookService {
                 );
             }
 
-            final Response response = ingestExternalClient.downloadObjectAsync(vitamContext, id, collection);
-            VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
+            final IngestApi ingestApi = vitamIngestClientFactory.ingestApi(VitamCallContexts.of(vitamContext));
+            final ResponseEntity<InputStream> response =
+                switch (ingestObject) {
+                    case MANIFEST -> ingestApi.downloadManifestWithResponseSpec(id).toEntity(InputStream.class);
+                    case ARCHIVE_TRANSFER_REPLY -> ingestApi
+                        .downloadArchiveTransferReplyWithResponseSpec(id)
+                        .toEntity(InputStream.class);
+                };
 
             final ContentDisposition.Builder contentDispositionBuilder = ContentDisposition.builder(
                 ContentDispositionType.ATTACHMENT.getValue()
             );
-            contentDispositionBuilder.filename(String.format(collection + "_%s.xml", id));
-            response
-                .getHeaders()
-                .put(HttpHeaders.CONTENT_DISPOSITION, List.of(contentDispositionBuilder.build().toString()));
-
-            return response;
-        } catch (final VitamClientException exception) {
-            LOGGER.error("Download {} id={}", collection, id, exception);
+            contentDispositionBuilder.filename(String.format(ingestObject.fileNamePrefix + "_%s.xml", id));
+            return VitamFile.of(response).withContentDisposition(contentDispositionBuilder.build().toString());
+        } catch (final RestClientResponseException exception) {
+            LOGGER.error("Download {} id={}", ingestObject, id, exception);
+            throw VitamRestUtils.toVitamUIException(exception);
+        } catch (final VitamClientException | ResourceAccessException exception) {
+            LOGGER.error("Download {} id={}", ingestObject, id, exception);
             throw new ApplicationServerException(exception.getMessage(), exception);
         }
     }
 
-    public Response downloadReport(final String id, final String downloadType, final VitamContext vitamContext)
+    public VitamFile downloadReport(final String id, final String downloadType, final VitamContext vitamContext)
         throws VitamClientException {
-        Response response;
+        final Response response;
         switch (downloadType) {
             case TRANSFER_REPORT:
                 response = accessExternalClient.getTransferById(vitamContext, id);
@@ -414,11 +437,10 @@ public class LogbookService {
                 response = adminExternalClient.downloadRulesReport(vitamContext, id);
                 break;
             case OBJECT_REPORT:
-                response = downloadAtr(id, vitamContext);
-                break;
+                return downloadAtr(id, vitamContext);
             default:
                 response = null;
         }
-        return response;
+        return VitamFile.of(response);
     }
 }
