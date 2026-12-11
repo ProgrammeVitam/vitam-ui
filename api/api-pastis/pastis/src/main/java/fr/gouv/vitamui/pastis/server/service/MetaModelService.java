@@ -40,6 +40,7 @@ package fr.gouv.vitamui.pastis.server.service;
 
 import fr.gouv.vitam.common.model.administration.schema.SchemaResponse;
 import fr.gouv.vitam.common.model.administration.schema.SchemaType;
+import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.pastis.common.dto.profiles.ProfileType;
 import fr.gouv.vitamui.pastis.common.dto.profiles.ProfileVersion;
 import fr.gouv.vitamui.pastis.common.dto.seda.SedaNode;
@@ -134,6 +135,11 @@ public class MetaModelService {
                 case ONE_REQUIRED -> "1";
                 case MANY -> "0-N";
                 case MANY_REQUIRED -> "1-N";
+                // The external schema API's Cardinality enum may be extended independently of this module:
+                // fail clearly instead of leaving the build unable to compile against a newer version of it.
+                default -> throw new InternalServerException(
+                    "Unsupported external schema cardinality: " + schemaResponse.getCardinality()
+                );
             }
         );
         result.setType(
@@ -145,6 +151,10 @@ public class MetaModelService {
                 case TEXT -> "string";
                 case DOUBLE -> "decimal";
                 case BOOLEAN -> "boolean";
+                // Same as above for the external schema API's SchemaType enum.
+                default -> throw new InternalServerException(
+                    "Unsupported external schema type: " + schemaResponse.getType()
+                );
             }
         );
         result.setChoice("no"); // Not used
