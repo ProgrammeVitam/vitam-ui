@@ -1,0 +1,2089 @@
+openapi: 3.1.0
+info:
+  contact:
+    email: contact@programmevitam.fr
+    name: Programme Vitam
+  description: |
+    API externe de collecte de Vitam, version 2 : projets de versement, transactions, unités
+    archivistiques et objets collectés, puis génération du SIP et envoi à Vitam.
+
+    ## Authentification
+
+    Chaque requête est authentifiée par le certificat client TLS (authentification mutuelle). Ce
+    certificat est associé à un contexte de sécurité, qui doit être actif ; si le contrôle des
+    permissions est activé sur ce contexte, il doit autoriser le tenant demandé (en-tête X-Tenant-Id).
+    Le profil de sécurité du contexte doit accorder la permission de l'opération, indiquée dans
+    l'extension x-vitam-permission. Selon la configuration de la plateforme, certaines permissions
+    exigent en plus un certificat personnel (en-tête X-Personal-Certificate).
+
+    ## En-têtes communs
+
+    | En-tête | Sens | Description |
+    |---|---|---|
+    | X-Tenant-Id | requête | Tenant (entier), obligatoire. |
+    | X-Application-Id | requête | Facultatif. Identifiant de session de l'application appelante. |
+    | X-Personal-Certificate | requête | Certificat personnel encodé en base64, exigé seulement pour les permissions configurées comme telles. |
+    | X-Request-Id | réponse | Identifiant de la requête. |
+
+    ## Corps des réponses
+
+    Les réponses en succès qui portent des données sont des objets RequestResponseOK : les données
+    sont dans $results. Les erreurs ont en général un corps VitamError JSON ; certaines n'ont pas de
+    corps, comme indiqué dans la description de chaque réponse.
+  license:
+    name: CeCILL-C
+    url: http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.html
+  title: Vitam Collect External API
+  version: 10.1.0-SNAPSHOT
+security:
+- tenant: []
+- personalCertificate: []
+  tenant: []
+paths:
+  /collect-external/v2/object-groups/{objectGroupId}:
+    get:
+      description: Retourne le groupe d'objets collecté désigné par son identifiant.
+      operationId: getObjectGroupById
+      parameters:
+      - description: Identifiant du groupe d'objets
+        in: path
+        name: objectGroupId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Groupe d'objets
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Récupérer un groupe d'objets
+      tags:
+      - Metadata
+      x-vitam-permission: transaction:object:read
+  /collect-external/v2/projects:
+    get:
+      description: Retourne tous les projets de versement du tenant.
+      operationId: getProjects
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKProjectDto"
+          description: Projets du tenant
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Lister les projets de versement
+      tags:
+      - Projects
+      x-vitam-permission: project:read
+    post:
+      description: "Crée un projet de versement. Le projet créé, avec son identifiant\
+        \ (#id), est retourné dans $results."
+      operationId: createProject
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectDto"
+        description: Projet à créer
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKProjectDto"
+          description: Projet créé
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : corps JSON illisible ou non conforme au\
+            \ schéma, ou erreur renvoyée par le service interne de collecte, quelle\
+            \ qu'elle soit (ressource introuvable comprise) (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent (corps VitamError\
+            \ JSON)."
+      summary: Créer un projet de versement
+      tags:
+      - Projects
+      x-codegen-request-body-name: project
+      x-vitam-permission: project:create
+  /collect-external/v2/projects/search:
+    post:
+      description: "Recherche les projets de versement du tenant selon des critères\
+        \ : texte recherché ($query) et services producteurs (originatingAgencies)."
+      operationId: searchProjects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CriteriaProjectDto"
+        description: Critères de recherche
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKProjectDto"
+          description: Projets correspondant aux critères
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : corps JSON illisible ou non conforme au\
+            \ schéma (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent ou critè\
+            res rejetés par le contrôle de sûreté (corps VitamError JSON)."
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur renvoyée par le service interne de collecte, avec son\
+            \ statut (corps VitamError JSON)."
+      summary: Rechercher des projets de versement
+      tags:
+      - Projects
+      x-codegen-request-body-name: criteria
+      x-vitam-permission: project:query:read
+  /collect-external/v2/projects/{projectId}:
+    delete:
+      description: Supprime le projet de versement désigné par son identifiant.
+      operationId: deleteProjectById
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Projet supprimé (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Projet introuvable, ou autre erreur renvoyée par le service\
+            \ interne de collecte, quelle qu'elle soit (ressource introuvable comprise)\
+            \ (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Supprimer un projet de versement
+      tags:
+      - Projects
+      x-vitam-permission: project:id:delete
+    get:
+      description: Retourne le projet de versement désigné par son identifiant.
+      operationId: getProjectById
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKProjectDto"
+          description: Projet
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Projet introuvable, ou autre erreur renvoyée par le service\
+            \ interne de collecte, quelle qu'elle soit (ressource introuvable comprise)\
+            \ (corps VitamError JSON, message « Unable to find project Id or invalid\
+            \ status »)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Récupérer un projet de versement
+      tags:
+      - Projects
+      x-vitam-permission: project:id:read
+    put:
+      description: "Remplace le projet de versement désigné par projectId. L'identifiant\
+        \ du chemin fait foi : l'identifiant (#id) du corps est facultatif, mais s'il\
+        \ est renseigné il doit être identique (400 sinon). Le projet mis à jour est\
+        \ retourné dans $results."
+      operationId: updateProject
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectDto"
+        description: Projet mis à jour
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKProjectDto"
+          description: Projet mis à jour
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : identifiant du corps différent de celui\
+            \ du chemin, corps JSON illisible ou non conforme au schéma, projet introuvable\
+            \ ou autre erreur renvoyée par le service interne de collecte, quelle\
+            \ qu'elle soit (ressource introuvable comprise) (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent (corps VitamError\
+            \ JSON)."
+      summary: Mettre à jour un projet de versement
+      tags:
+      - Projects
+      x-codegen-request-body-name: project
+      x-vitam-permission: project:update
+  /collect-external/v2/projects/{projectId}/archive:
+    post:
+      description: "Fonctionnalité en version bêta. Verse une archive ZIP arborescente\
+        \ dans un projet de versement automatique, sans transaction préalable : une\
+        \ transaction est créée pour l'archive, les répertoires et fichiers deviennent\
+        \ des unités archivistiques et des objets. L'identifiant de la transaction\
+        \ créée est retourné dans $results."
+      operationId: uploadArchiveToProject
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      - description: "Jeu de caractères des noms de fichiers de l'archive ZIP (ex.\
+          \ UTF-8, CP437). Facultatif ; un jeu de caractères non supporté par le serveur\
+          \ est refusé (400)."
+        in: header
+        name: X-Encoding
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+        description: Archive ZIP arborescente
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKString"
+          description: Archive versée ; identifiant de la transaction créée
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : identifiant de projet ou en-tête X-Encoding\
+            \ rejeté par le contrôle de sûreté (sans corps) ; jeu de caractères non\
+            \ supporté, archive refusée par le service interne de collecte (corps\
+            \ VitamError JSON, avec le détail des erreurs dans errorsDetails le cas\
+            \ échéant)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Projet introuvable (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "507":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Espace de stockage de travail de la collecte saturé : versement\
+            \ refusé (corps VitamError JSON)."
+      summary: Verser une archive ZIP dans un projet (bêta)
+      tags:
+      - Projects
+      x-codegen-request-body-name: archive
+      x-vitam-permission: project:id:zip:create
+  /collect-external/v2/projects/{projectId}/transactions:
+    get:
+      description: Retourne les transactions du projet de versement désigné par son
+        identifiant.
+      operationId: getProjectTransactions
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKTransactionDto"
+          description: Transactions du projet
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Lister les transactions d'un projet
+      tags:
+      - Projects
+      x-vitam-permission: project:id:transactions
+    post:
+      description: "Crée une transaction dans le projet de versement désigné par son\
+        \ identifiant. La transaction créée, avec son identifiant (#id), est retourné\
+        e dans $results."
+      operationId: createTransaction
+      parameters:
+      - description: Identifiant du projet de versement
+        in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionDto"
+        description: Transaction à créer
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKTransactionDto"
+          description: Transaction créée
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : corps JSON illisible ou non conforme au\
+            \ schéma, projet introuvable ou autre erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent (corps VitamError\
+            \ JSON)."
+      summary: Créer une transaction
+      tags:
+      - Projects
+      x-codegen-request-body-name: transaction
+      x-vitam-permission: transaction:create
+  /collect-external/v2/transactions/search:
+    post:
+      description: "Recherche, dans tous les projets du tenant, les transactions correspondant\
+        \ aux critères (texte recherché, statuts, services producteurs), avec pagination\
+        \ (offset, limit) et tri (orderBy, orderDirection). $hits.total donne le nombre\
+        \ total de transactions correspondantes."
+      operationId: searchTransactions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CriteriaTransactionDto"
+        description: Critères de recherche
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKTransactionDto"
+          description: Transactions correspondant aux critères
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : critères absents, corps JSON illisible ou\
+            \ non conforme au schéma, ou critères rejetés par le contrôle de sûreté\
+            \ (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur renvoyée par le service interne de collecte, avec son\
+            \ statut (corps VitamError JSON)."
+      summary: Rechercher des transactions
+      tags:
+      - Transactions
+      x-codegen-request-body-name: criteria
+      x-vitam-permission: transaction:query:read
+  /collect-external/v2/transactions/{transactionId}:
+    delete:
+      description: "Supprime la transaction désignée par son identifiant, avec son\
+        \ contenu."
+      operationId: deleteTransactionById
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Transaction supprimée (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Supprimer une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:id:delete
+    get:
+      description: Retourne la transaction désignée par son identifiant.
+      operationId: getTransactionById
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKTransactionDto"
+          description: Transaction
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Transaction introuvable (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Récupérer une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:id:read
+    put:
+      description: "Remplace la transaction désignée par transactionId. L'identifiant\
+        \ du chemin fait foi : l'identifiant (#id) du corps est facultatif, mais s'il\
+        \ est renseigné il doit être identique (400 sinon). La transaction mise à\
+        \ jour est retournée dans $results."
+      operationId: updateTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionDto"
+        description: Transaction mise à jour
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKTransactionDto"
+          description: Transaction mise à jour
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : identifiant du corps différent de celui\
+            \ du chemin, corps JSON illisible ou non conforme au schéma, ou erreur\
+            \ renvoyée par le service interne de collecte, quelle qu'elle soit (ressource\
+            \ introuvable comprise) (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent (corps VitamError\
+            \ JSON)."
+      summary: Mettre à jour une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: transaction
+      x-vitam-permission: transaction:update
+  /collect-external/v2/transactions/{transactionId}/abort:
+    post:
+      description: "Abandonne la transaction (statut OPEN, READY, VALIDATED, ACK_KO\
+        \ ou KO) : elle passe au statut ABORTED."
+      operationId: abortTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Transaction abandonnée (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Abandonner une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:abort
+  /collect-external/v2/transactions/{transactionId}/archive:
+    post:
+      description: "Verse une archive ZIP arborescente dans la transaction : les ré\
+        pertoires et fichiers deviennent des unités archivistiques et des objets."
+      operationId: uploadArchiveToTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      - description: "Jeu de caractères des noms de fichiers de l'archive ZIP (ex.\
+          \ UTF-8, CP437). Facultatif ; un jeu de caractères non supporté par le serveur\
+          \ est refusé (400)."
+        in: header
+        name: X-Encoding
+        schema:
+          type: string
+      - description: "Identifiant (GUID) d'une unité archivistique de rattachement\
+          \ des unités racines versées, à la place des rattachements définis par le\
+          \ projet. Facultatif."
+        in: header
+        name: X-Attachement-Id
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/zip:
+            schema:
+              type: string
+              format: binary
+        description: Archive ZIP arborescente
+        required: true
+      responses:
+        "200":
+          description: Archive versée (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : jeu de caractères non supporté, ou archive\
+            \ refusée par le service interne de collecte (corps VitamError JSON, avec\
+            \ le détail des erreurs dans errorsDetails le cas échéant)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "507":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Espace de stockage de travail de la collecte saturé : versement\
+            \ refusé (corps VitamError JSON)."
+      summary: Verser une archive ZIP dans une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: archive
+      x-vitam-permission: transaction:zip:create
+  /collect-external/v2/transactions/{transactionId}/close:
+    post:
+      description: "Ferme la transaction ouverte : elle passe au statut READY, puis\
+        \ sa validation et la génération de son SIP se poursuivent de manière asynchrone\
+        \ (statut VALIDATED en cas de succès)."
+      operationId: closeTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      - description: "Mode de validation : VALIDATE (validation standard), VALIDATE_IGNORE\
+          \ (fermeture même si des lots sont en échec), VALIDATE_FORCE (non implé\
+          menté). Par défaut : VALIDATE."
+        in: header
+        name: X-Validation-Mode
+        schema:
+          type: string
+          default: VALIDATE
+          enum:
+          - VALIDATE
+          - VALIDATE_IGNORE
+          - VALIDATE_FORCE
+      responses:
+        "200":
+          description: Transaction fermée (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : valeur de X-Validation-Mode inconnue, ou\
+            \ erreur renvoyée par le service interne de collecte, quelle qu'elle soit\
+            \ (ressource introuvable comprise) (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Fermer une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:close
+  /collect-external/v2/transactions/{transactionId}/deletions:
+    post:
+      description: Lance le workflow de suppression des unités archivistiques d'une
+        transaction ouverte sélectionnées par une requête DSL de traitement de masse
+        (dslRequest).
+      operationId: deleteUnits
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeletionRequestBody"
+        description: "Demande de suppression : requête DSL de sélection des unité\
+          s (dslRequest)"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Workflow de suppression lancé
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL absente ou non conforme, transaction\
+            \ non ouverte ou autre erreur renvoyée par le service interne de collecte,\
+            \ quelle qu'elle soit (ressource introuvable comprise) (corps VitamError\
+            \ JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Supprimer des unités archivistiques d'une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: deletionRequest
+      x-vitam-permission: transaction:deletion:action
+  /collect-external/v2/transactions/{transactionId}/reclassifications:
+    post:
+      description: "Lance le workflow de reclassement (modification des rattachements)\
+        \ d'unités archivistiques d'une transaction ouverte, décrit par une requê\
+        te DSL de reclassement."
+      operationId: reclassifyUnits
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Requête DSL Vitam de reclassement.
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Workflow de reclassement lancé
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL non conforme au schéma de l'opé\
+            ration (corps VitamError JSON), ou erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent ou requê\
+            te DSL illisible (corps VitamError JSON)."
+      summary: Reclasser des unités archivistiques d'une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: query
+      x-vitam-permission: transaction:reclassification
+  /collect-external/v2/transactions/{transactionId}/reopen:
+    post:
+      description: "Rouvre la transaction (statut READY, VALIDATED, ACK_KO ou KO)\
+        \ pour la modifier de nouveau : elle repasse au statut OPEN."
+      operationId: reopenTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Transaction rouverte (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Rouvrir une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:reopen
+  /collect-external/v2/transactions/{transactionId}/send:
+    post:
+      description: "Attend la génération du SIP de la transaction fermée, puis l'envoie\
+        \ à Vitam pour entrée (workflow DEFAULT_WORKFLOW). La transaction passe au\
+        \ statut SENDING, puis SENT ; l'identifiant de l'opération d'entrée est enregistré\
+        \ dans la transaction (VitamOperationId)."
+      operationId: sendTransaction
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: SIP envoyé à Vitam (sans corps)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée par le service interne de collecte, ou identifiant\
+            \ rejeté par le contrôle de sûreté (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Transaction introuvable (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris échec de l'envoi du SIP à Vitam\
+            \ (corps VitamError JSON)."
+      summary: Envoyer une transaction à Vitam
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:send
+  /collect-external/v2/transactions/{transactionId}/sip:
+    get:
+      description: Retourne en flux le SIP (archive ZIP) généré pour la transaction.
+      operationId: downloadSip
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: SIP de la transaction
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée par le service interne de collecte, ou identifiant\
+            \ rejeté par le contrôle de sûreté (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Transaction ou SIP introuvable (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Télécharger le SIP d'une transaction
+      tags:
+      - Transactions
+      x-vitam-permission: transaction:sip:read
+    put:
+      description: "Verse un SIP (archive ZIP ou TAR) dans la transaction : ses unité\
+        s archivistiques et ses objets sont ajoutés à la transaction. L'identifiant\
+        \ de la requête de versement est retourné dans $results (requestId)."
+      operationId: uploadSip
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      - description: "Identifiant (GUID) d'une unité archivistique de rattachement\
+          \ des unités racines versées, à la place des rattachements définis par le\
+          \ projet. Facultatif."
+        in: header
+        name: X-Attachement-Id
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+        description: "SIP : archive ZIP ou TAR"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKUploadSipResult"
+          description: SIP versé dans la transaction
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : X-Attachement-Id n'est pas un GUID, ou SIP\
+            \ refusé par le service interne de collecte (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Transaction introuvable (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "507":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Espace de stockage de travail de la collecte saturé : versement\
+            \ refusé (corps VitamError JSON)."
+      summary: Verser un SIP dans une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: sip
+      x-vitam-permission: transaction:sip:upload
+  /collect-external/v2/transactions/{transactionId}/units:
+    post:
+      description: Crée une unité archivistique (document JSON) dans la transaction.
+        L'unité créée est retournée dans $results.
+      operationId: createUnit
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Unité archivistique (document JSON)
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unité archivistique créée
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : corps JSON illisible ou non conforme au\
+            \ schéma, ou erreur renvoyée par le service interne de collecte, quelle\
+            \ qu'elle soit (ressource introuvable comprise) (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Créer une unité archivistique
+      tags:
+      - Transactions
+      x-codegen-request-body-name: unit
+      x-vitam-permission: transaction:unit:create
+  /collect-external/v2/transactions/{transactionId}/units/bulk-updates:
+    post:
+      description: "Applique un lot de requêtes DSL de mise à jour unitaire aux unité\
+        s archivistiques de la transaction. Le traitement est synchrone et peut durer\
+        \ : la réponse 202 est envoyée à la fin du traitement, avec le résultat de\
+        \ chaque requête dans $results (statut, unité mise à jour, détail de l'erreur)."
+      operationId: bulkUpdateUnits
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Lot de requêtes DSL Vitam de mise à jour unitaire (BULK_UPDATE).
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKBulkAtomicUpdateResult"
+          description: Lot traité ; résultat de chaque requête
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL non conforme au schéma de l'opé\
+            ration (corps VitamError JSON), ou lot refusé par le service interne de\
+            \ collecte (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent ou requê\
+            te DSL illisible (corps VitamError JSON)."
+      summary: Mettre à jour des unités archivistiques par lot de requêtes
+      tags:
+      - Transactions
+      x-codegen-request-body-name: queries
+      x-vitam-permission: transaction:id:units:bulk:update
+  /collect-external/v2/transactions/{transactionId}/units/metadata/csv:
+    post:
+      description: Met à jour les unités archivistiques de la transaction à partir
+        d'un fichier CSV de métadonnées. Les unités archivistiques désignées par le
+        fichier sont mises à jour avec ses métadonnées ; le traitement est synchrone.
+      operationId: updateUnitsWithCsvMetadata
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          text/csv:
+            schema:
+              type: string
+              format: binary
+        description: Fichier CSV de métadonnées
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unités archivistiques mises à jour
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Fichier refusé par le service interne de collecte, ou identifiant\
+            \ de transaction rejeté par le contrôle de sûreté (corps VitamError JSON,\
+            \ avec le détail des erreurs dans errorsDetails le cas échéant)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour les unités archivistiques par fichier CSV
+      tags:
+      - Transactions
+      x-codegen-request-body-name: metadata
+      x-vitam-permission: transaction:id:units:metadata:csv:update
+  /collect-external/v2/transactions/{transactionId}/units/metadata/jsonl:
+    post:
+      description: Met à jour les unités archivistiques de la transaction à partir
+        d'un fichier JSON-Lines de métadonnées (un document JSON par ligne). Les unités
+        archivistiques désignées par le fichier sont mises à jour avec ses métadonnées
+        ; le traitement est synchrone.
+      operationId: updateUnitsWithJsonlMetadata
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+        description: Fichier JSON-Lines de métadonnées
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unités archivistiques mises à jour
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Fichier refusé par le service interne de collecte, ou identifiant\
+            \ de transaction rejeté par le contrôle de sûreté (corps VitamError JSON,\
+            \ avec le détail des erreurs dans errorsDetails le cas échéant)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour les unités archivistiques par fichier JSON-Lines
+      tags:
+      - Transactions
+      x-codegen-request-body-name: metadata
+      x-vitam-permission: transaction:id:units:metadata:jsonl:update
+  /collect-external/v2/transactions/{transactionId}/units/search:
+    post:
+      description: Recherche les unités archivistiques d'une transaction avec une
+        requête DSL de sélection multiple.
+      operationId: searchUnits
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unités archivistiques correspondant à la requête
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL non conforme au schéma de l'opé\
+            ration (corps VitamError JSON), ou erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+            text/html:
+              schema:
+                type: string
+          description: "Accès refusé (voir la réponse Unauthorized commune : tenant\
+            \ non déclaré, corps HTML ; contrôle de sécurité en échec, corps VitamError\
+            \ JSON), ou usage de $track_total_hits non autorisé par la configuration\
+            \ de la plateforme (corps VitamError JSON)."
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent ou requê\
+            te DSL illisible (corps VitamError JSON)."
+      summary: Rechercher les unités archivistiques d'une transaction
+      tags:
+      - Transactions
+      x-codegen-request-body-name: query
+      x-vitam-permission: transaction:unit:read
+  /collect-external/v2/transactions/{transactionId}/units/with-inherited-rules/search:
+    post:
+      description: Recherche les unités archivistiques d'une transaction avec une
+        requête DSL de sélection multiple ; chaque unité est retournée avec ses règles
+        de gestion héritées.
+      operationId: searchUnitsWithInheritedRules
+      parameters:
+      - description: Identifiant de la transaction
+        in: path
+        name: transactionId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unités archivistiques avec leurs règles héritées
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL non conforme au schéma de l'opé\
+            ration (corps VitamError JSON), ou erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (sans\
+            \ corps dans ce dernier cas)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris corps de requête absent ou requê\
+            te DSL illisible (corps VitamError JSON)."
+      summary: Rechercher les unités archivistiques avec leurs règles héritées
+      tags:
+      - Transactions
+      x-codegen-request-body-name: query
+      x-vitam-permission: transaction:unitsWithInheritedRules:read
+  /collect-external/v2/units/{unitId}:
+    get:
+      description: Retourne l'unité archivistique collectée désignée par son identifiant.
+      operationId: getUnitById
+      parameters:
+      - description: Identifiant de l'unité archivistique
+        in: path
+        name: unitId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unité archivistique
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : erreur renvoyée par le service interne de\
+            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Récupérer une unité archivistique
+      tags:
+      - Metadata
+      x-vitam-permission: transaction:unit:id:read
+  /collect-external/v2/units/{unitId}/object-group/{usage}/{version}:
+    put:
+      description: "Crée ou met à jour, dans le groupe d'objets de l'unité archivistique\
+        \ (créé au besoin), l'objet de l'usage et de la version donnés, décrit par\
+        \ ses métadonnées (sans le binaire, versé ensuite). L'objet enregistré est\
+        \ retourné dans $results."
+      operationId: upsertObject
+      parameters:
+      - description: Identifiant de l'unité archivistique
+        in: path
+        name: unitId
+        required: true
+        schema:
+          type: string
+      - description: "Usage de l'objet dans le groupe d'objets (BinaryMaster, Dissemination,\
+          \ Thumbnail, TextContent, PhysicalMaster)"
+        in: path
+        name: usage
+        required: true
+        schema:
+          type: string
+      - description: "Version de l'objet dans l'usage (entier ; valeur non entière\
+          \ : 404)"
+        in: path
+        name: version
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ObjectDto"
+        description: Métadonnées de l'objet
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKObjectDto"
+          description: Objet enregistré
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : corps JSON illisible ou non conforme au\
+            \ schéma (corps VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Version non entière (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) et\
+            \ corps de requête absent (corps VitamError JSON)."
+      summary: Créer ou mettre à jour un objet d'une unité archivistique
+      tags:
+      - Metadata
+      x-codegen-request-body-name: object
+      x-vitam-permission: transaction:object:upsert
+  /collect-external/v2/units/{unitId}/object-group/{usage}/{version}/binary:
+    get:
+      description: Retourne en flux le binaire de l'objet de l'usage et de la version
+        donnés de l'unité archivistique.
+      operationId: downloadBinary
+      parameters:
+      - description: Identifiant de l'unité archivistique
+        in: path
+        name: unitId
+        required: true
+        schema:
+          type: string
+      - description: "Usage de l'objet dans le groupe d'objets (BinaryMaster, Dissemination,\
+          \ Thumbnail, TextContent, PhysicalMaster)"
+        in: path
+        name: usage
+        required: true
+        schema:
+          type: string
+      - description: "Version de l'objet dans l'usage (entier ; valeur non entière\
+          \ : 404)"
+        in: path
+        name: version
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Binaire de l'objet
+        "400":
+          description: "Objet ou binaire introuvable, ou autre erreur renvoyée par\
+            \ le service interne de collecte, quelle qu'elle soit (ressource introuvable\
+            \ comprise) (sans corps)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Version non entière (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+      summary: Télécharger le binaire d'un objet
+      tags:
+      - Metadata
+      x-vitam-permission: transaction:binary:read
+    put:
+      description: Crée ou remplace le binaire de l'objet de l'usage et de la version
+        donnés de l'unité archivistique. L'objet doit avoir été déclaré au préalable
+        (upsertObject) et la transaction de l'unité doit être ouverte.
+      operationId: uploadBinary
+      parameters:
+      - description: Identifiant de l'unité archivistique
+        in: path
+        name: unitId
+        required: true
+        schema:
+          type: string
+      - description: "Usage de l'objet dans le groupe d'objets (BinaryMaster, Dissemination,\
+          \ Thumbnail, TextContent, PhysicalMaster)"
+        in: path
+        name: usage
+        required: true
+        schema:
+          type: string
+      - description: "Version de l'objet dans l'usage (entier ; valeur non entière\
+          \ : 404)"
+        in: path
+        name: version
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+        description: Binaire de l'objet
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Binaire versé. Le corps est un objet VitamError sans erreur\
+            \ (httpCode 200, code vide), comme en version 1."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Version non entière (corps VitamError JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris erreur renvoyée par le service interne\
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) et\
+            \ corps de requête absent (corps VitamError JSON)."
+      summary: Verser le binaire d'un objet
+      tags:
+      - Metadata
+      x-codegen-request-body-name: binary
+      x-vitam-permission: transaction:binary:upsert
+components:
+  responses:
+    InternalServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+      description: Erreur interne (corps VitamError JSON).
+    PreconditionFailed:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Requête refusée par un contrôle de sûreté : en-tête X-Tenant-Id absent ou non numérique (corps
+        HTML), en-têtes ou corps JSON rejetés par le contrôle de sûreté (corps VitamError JSON, ou
+        sans corps), identifiant du chemin ou corps rejeté par le contrôle de sûreté de l'opération
+        (sans corps).
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Accès refusé. Tenant non déclaré sur la plateforme (corps HTML), ou contrôle de sécurité en
+        échec (corps VitamError JSON) : certificat inconnu ou révoqué, contexte inconnu ou inactif,
+        tenant non autorisé par le contexte, permission absente du profil de sécurité, certificat
+        personnel absent ou refusé.
+  schemas:
+    BatchDto:
+      type: object
+      properties:
+        BatchId:
+          type: string
+        BatchStatus:
+          type: string
+          enum:
+          - PURGED
+          - KO
+        evTypeProc:
+          type: string
+    BulkAtomicUpdateResult:
+      type: object
+      properties:
+        errorDetails:
+          type: string
+        status:
+          type: string
+          enum:
+          - OK
+          - KO
+        updatedUnitId:
+          type: string
+    CriteriaProjectDto:
+      type: object
+      properties:
+        $query:
+          type: string
+        originatingAgencies:
+          type: array
+          items:
+            type: string
+    CriteriaTransactionDto:
+      type: object
+      properties:
+        $query:
+          type: string
+        limit:
+          type: integer
+          format: int32
+        offset:
+          type: integer
+          format: int32
+        orderBy:
+          type: string
+        orderDirection:
+          type: string
+        originatingAgencies:
+          type: array
+          items:
+            type: string
+        statuses:
+          type: array
+          items:
+            type: string
+    DatabaseCursor:
+      type: object
+      properties:
+        limit:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        scrollId:
+          type: string
+        size:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+    DeletionRequestBody:
+      type: object
+      properties:
+        dslRequest:
+          $ref: "#/components/schemas/JsonNode"
+    FacetBucket:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        value:
+          type: string
+    FacetResult:
+      type: object
+      properties:
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetBucket"
+        name:
+          type: string
+        singleValueFacet:
+          $ref: "#/components/schemas/SingleValueFacet"
+    FileInfoDto:
+      type: object
+      properties:
+        Filename:
+          type: string
+        LastModified:
+          type: string
+    JsonNode: {}
+    MetadataUnitUp:
+      type: object
+      properties:
+        MetadataKey:
+          type: string
+        MetadataValue:
+          type: string
+        UnitUp:
+          type: string
+    ObjectDto:
+      type: object
+      properties:
+        FileInfo:
+          $ref: "#/components/schemas/FileInfoDto"
+        _id:
+          type: string
+    ProjectDto:
+      type: object
+      properties:
+        '#id':
+          type: string
+        '#tenant':
+          type: integer
+          format: int32
+        AcquisitionInformation:
+          type: string
+        ArchivalAgencyIdentifier:
+          type: string
+        ArchivalAgreement:
+          type: string
+        ArchiveProfile:
+          type: string
+        ArchivingSystemId:
+          type: string
+        ArchivingSystemTenant:
+          type: integer
+          format: int32
+        AutomaticIngest:
+          type: boolean
+        Comment:
+          type: string
+        ConnectedToArchivingSystem:
+          type: boolean
+        CreationDate:
+          type: string
+        Description:
+          type: string
+        LastUpdate:
+          type: string
+        LegalStatus:
+          type: string
+        MessageIdentifier:
+          type: string
+        Name:
+          type: string
+        OriginatingAgencyIdentifier:
+          type: string
+        Status:
+          type: string
+        SubmissionAgencyIdentifier:
+          type: string
+        TransferringAgencyIdentifier:
+          type: string
+        TransformationRules:
+          type: string
+        UnitUp:
+          type: string
+        UnitUps:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetadataUnitUp"
+      required:
+      - ArchivalAgencyIdentifier
+      - ArchivalAgreement
+      - MessageIdentifier
+      - Name
+      - OriginatingAgencyIdentifier
+      - TransferringAgencyIdentifier
+    RequestResponseOKBulkAtomicUpdateResult:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkAtomicUpdateResult"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKJsonNode:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items: {}
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKObjectDto:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ObjectDto"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKProjectDto:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectDto"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKString:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            type: string
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKTransactionDto:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionDto"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKUploadSipResult:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadSipResult"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    SingleValueFacet:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+    TransactionDto:
+      type: object
+      properties:
+        '#id':
+          type: string
+        '#tenant':
+          type: integer
+          format: int32
+        AcquisitionInformation:
+          type: string
+        ArchivalAgencyIdentifier:
+          type: string
+        ArchivalAgreement:
+          type: string
+        ArchiveProfile:
+          type: string
+        AutomaticIngest:
+          type: boolean
+        Batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchDto"
+        Comment:
+          type: string
+        CreationDate:
+          type: string
+        LastUpdate:
+          type: string
+        LegalStatus:
+          type: string
+        MessageIdentifier:
+          type: string
+        Name:
+          type: string
+        OriginatingAgencyIdentifier:
+          type: string
+        ProjectId:
+          type: string
+        Status:
+          type: string
+        SubmissionAgencyIdentifier:
+          type: string
+        TransferringAgencyIdentifier:
+          type: string
+        VitamOperationId:
+          type: string
+      required:
+      - ArchivalAgencyIdentifier
+      - ArchivalAgreement
+      - MessageIdentifier
+      - Name
+      - OriginatingAgencyIdentifier
+      - TransferringAgencyIdentifier
+    UploadSipResult:
+      type: object
+      properties:
+        requestId:
+          type: string
+    VitamError:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorObject"
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+    VitamErrorDetails:
+      type: object
+      properties:
+        args:
+          type: object
+          additionalProperties:
+            type: string
+        key:
+          type: string
+    VitamErrorObject:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+  securitySchemes:
+    personalCertificate:
+      description: |
+        Certificat personnel encodé en base64. Exigé uniquement si la configuration de sécurité de la
+        plateforme le requiert pour la permission de l'opération ; ignoré sinon.
+      in: header
+      name: X-Personal-Certificate
+      type: apiKey
+    tenant:
+      description: |
+        Tenant (entier). Absent ou non numérique : 412. Tenant non déclaré sur la plateforme ou non
+        autorisé par le contexte de sécurité : 401.
+      in: header
+      name: X-Tenant-Id
+      type: apiKey
