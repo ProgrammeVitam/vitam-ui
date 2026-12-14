@@ -27,14 +27,12 @@
 
 package fr.gouv.vitamui.collect.server.service;
 
-import fr.gouv.vitam.collect.common.dto.BulkAtomicUpdateResult;
-import fr.gouv.vitam.collect.external.client.CollectExternalClient;
+import com.fasterxml.jackson.databind.JsonNode;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.request.multiple.UpdateMultiQuery;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
-import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
-import fr.gouv.vitam.common.model.RequestResponseOK;
+import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitamui.collect.common.dto.UpdateArchiveUnitDto;
 import fr.gouv.vitamui.collect.common.dto.converter.UpdateArchiveUnitDtoToUpdateMultiQueryConverter;
 import fr.gouv.vitamui.collect.common.exception.ArchiveUnitUpdateException;
@@ -45,6 +43,8 @@ import fr.gouv.vitamui.commons.api.dtos.BulkCommandDto;
 import fr.gouv.vitamui.commons.api.dtos.JsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.MultiJsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.OperationIdDto;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
+import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,7 +61,7 @@ import static fr.gouv.vitamui.commons.api.CommonConstants.X_REQUEST_ID_HEADER;
 public class ArchiveUnitServiceImpl implements ArchiveUnitService {
 
     private static final Logger log = LoggerFactory.getLogger(ArchiveUnitServiceImpl.class);
-    private final CollectExternalClient collectExternalClient;
+    private final CollectService collectService;
     private final UpdateArchiveUnitDtoToUpdateMultiQueryConverter updateArchiveUnitDtoToUpdateMultiQueryConverter;
     private final ExternalParametersService externalParametersService;
     private final JsonPatchDtoToUpdateMultiQueryConverter jsonPatchDtoToUpdateMultiQueryConverter;
@@ -111,7 +111,7 @@ public class ArchiveUnitServiceImpl implements ArchiveUnitService {
         final VitamContext context = externalParametersService.buildVitamContextFromExternalParam();
         final BulkCommandDto bulkCommandDto = updateMultiQueriesToBulkCommandDto.convert(updateMultiQueries);
         try {
-            final RequestResponseOK<BulkAtomicUpdateResult> response = collectExternalClient.bulkAtomicUpdateUnits(
+            final RequestResponse<JsonNode> response = collectService.bulkUpdateUnits(
                 context,
                 transactionId,
                 JsonHandler.toJsonNode(bulkCommandDto)
@@ -119,7 +119,7 @@ public class ArchiveUnitServiceImpl implements ArchiveUnitService {
             final OperationIdDto operationIdDto = new OperationIdDto(response.getHeaderString(X_REQUEST_ID_HEADER));
             log.info("Operation started: {}", operationIdDto);
             return operationIdDto;
-        } catch (VitamClientException | InvalidParseOperationException e) {
+        } catch (VitamUIException | InvalidParseOperationException e) {
             log.error("Failed to update archive units for transaction: {}", transactionId, e);
             throw new ArchiveUnitUpdateException("Failed to update archive units", e);
         }

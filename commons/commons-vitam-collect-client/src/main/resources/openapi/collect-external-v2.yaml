@@ -90,13 +90,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VitamError"
-          description: "Requête refusée : erreur renvoyée par le service interne de\
-            \ collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
-            \ VitamError JSON)."
+          description: Requête refusée par le service interne de collecte (corps VitamError
+            JSON).
         "401":
           $ref: "#/components/responses/Unauthorized"
         "412":
           $ref: "#/components/responses/PreconditionFailed"
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Autre erreur renvoyée par le service interne de collecte,\
+            \ avec son statut, par exemple 500 (corps VitamError JSON)."
       summary: Lister les projets de versement
       tags:
       - Projects
@@ -211,13 +217,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VitamError"
-          description: "Projet introuvable, ou autre erreur renvoyée par le service\
-            \ interne de collecte, quelle qu'elle soit (ressource introuvable comprise)\
-            \ (corps VitamError JSON)."
+          description: Requête refusée par le service interne de collecte (corps VitamError
+            JSON).
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Projet introuvable (corps VitamError JSON).
         "412":
           $ref: "#/components/responses/PreconditionFailed"
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Autre erreur renvoyée par le service interne de collecte,\
+            \ avec son statut, par exemple 500 (corps VitamError JSON)."
       summary: Supprimer un projet de versement
       tags:
       - Projects
@@ -244,14 +262,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VitamError"
-          description: "Projet introuvable, ou autre erreur renvoyée par le service\
-            \ interne de collecte, quelle qu'elle soit (ressource introuvable comprise)\
-            \ (corps VitamError JSON, message « Unable to find project Id or invalid\
-            \ status »)."
+          description: Requête refusée par le service interne de collecte (corps VitamError
+            JSON).
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Projet introuvable (corps VitamError JSON).
         "412":
           $ref: "#/components/responses/PreconditionFailed"
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Autre erreur renvoyée par le service interne de collecte,\
+            \ avec son statut, par exemple 500 (corps VitamError JSON)."
       summary: Récupérer un projet de versement
       tags:
       - Projects
@@ -1340,8 +1369,8 @@ paths:
                 $ref: "#/components/schemas/VitamError"
           description: "Requête refusée : requête DSL non conforme au schéma de l'opé\
             ration (corps VitamError JSON), ou erreur renvoyée par le service interne\
-            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (sans\
-            \ corps dans ce dernier cas)."
+            \ de collecte, quelle qu'elle soit (ressource introuvable comprise) (corps\
+            \ VitamError JSON)."
         "401":
           $ref: "#/components/responses/Unauthorized"
         "412":
@@ -1501,9 +1530,13 @@ paths:
                 format: binary
           description: Binaire de l'objet
         "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
           description: "Objet ou binaire introuvable, ou autre erreur renvoyée par\
             \ le service interne de collecte, quelle qu'elle soit (ressource introuvable\
-            \ comprise) (sans corps)."
+            \ comprise) (corps VitamError JSON)."
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1671,6 +1704,8 @@ components:
           type: array
           items:
             type: string
+        purged:
+          type: boolean
         statuses:
           type: array
           items:
@@ -1999,6 +2034,8 @@ components:
           type: string
         ProjectId:
           type: string
+        Purged:
+          type: boolean
         Status:
           type: string
         SubmissionAgencyIdentifier:

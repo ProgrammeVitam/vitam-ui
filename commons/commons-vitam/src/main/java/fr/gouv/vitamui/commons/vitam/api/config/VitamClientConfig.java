@@ -32,12 +32,12 @@ import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClientFactory;
 import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2Factory;
-import fr.gouv.vitam.collect.external.client.CollectExternalClient;
-import fr.gouv.vitam.collect.external.client.CollectExternalClientFactory;
 import fr.gouv.vitam.common.client.VitamClientFactoryInterface.VitamClientType;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClientFactory;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.vitam.client.VitamClientConfiguration;
+import fr.gouv.vitamui.commons.vitam.collect.client.VitamCollectClientFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 
@@ -85,11 +85,9 @@ public abstract class VitamClientConfig {
 
     @Bean
     @Profile("!test")
-    public CollectExternalClient collectExternalClient() {
-        final CollectExternalClientFactory factory = CollectExternalClientFactory.getInstance();
-        if (VitamClientType.MOCK.equals(factory.getVitamClientType())) {
-            throw new InternalServerException("Failed to load Vitam configuration: Vitam client is in MOCK mode");
-        }
-        return factory.getClient();
+    public VitamCollectClientFactory vitamCollectClientFactory() {
+        return new VitamCollectClientFactory(
+            VitamClientConfiguration.load(VitamClientConfiguration.find(VitamCollectClientFactory.CONFIGURATION_FILE))
+        );
     }
 }

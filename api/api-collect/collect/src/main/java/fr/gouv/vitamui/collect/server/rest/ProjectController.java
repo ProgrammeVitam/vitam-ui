@@ -27,9 +27,7 @@
 package fr.gouv.vitamui.collect.server.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.collect.common.dto.UploadSipResult;
 import fr.gouv.vitam.common.exception.VitamClientException;
-import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitamui.collect.common.dto.CollectProjectAttachmentsDto;
 import fr.gouv.vitamui.collect.common.dto.CollectProjectConfigurationDto;
 import fr.gouv.vitamui.collect.common.dto.CollectProjectContextDto;
@@ -47,6 +45,7 @@ import fr.gouv.vitamui.commons.api.domain.DirectionDto;
 import fr.gouv.vitamui.commons.api.domain.PaginatedValuesDto;
 import fr.gouv.vitamui.commons.api.domain.ServicesData;
 import fr.gouv.vitamui.commons.api.exception.PreconditionFailedException;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.UploadSipResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -225,11 +224,12 @@ public class ProjectController {
             attachmentId,
             externalParametersService.buildVitamContextFromExternalParam()
         );
-        if (!requestResponse.isOk()) {
-            throw new VitamClientException("Error occurs when uploading SIP to: " + transactionId);
-        }
-        var response = (UploadSipResult) ((RequestResponseOK<?>) requestResponse).getFirstResult();
-        return response.requestId();
+        return requestResponse
+            .get$Results()
+            .stream()
+            .findFirst()
+            .map(UploadSipResult::getRequestId)
+            .orElseThrow(() -> new VitamClientException("Error occurs when uploading SIP to: " + transactionId));
     }
 
     @Secured(ServicesData.ROLE_UPDATE_PROJECTS_DESCRIPTION)
@@ -312,8 +312,7 @@ public class ProjectController {
 
     @Secured(ServicesData.ROLE_DELETE_PROJECTS)
     @DeleteMapping(PATH_ID)
-    public void deleteProjectById(final @PathVariable("id") String id)
-        throws PreconditionFailedException, VitamClientException {
+    public void deleteProjectById(final @PathVariable("id") String id) throws PreconditionFailedException {
         ParameterChecker.checkParameter(MANDATORY_IDENTIFIER, id);
         SanityChecker.checkSecureParameter(id);
         LOGGER.debug("The project id {} ", id);

@@ -51,6 +51,11 @@
             <groupId>fr.gouv.vitamui.commons</groupId>
             <artifactId>commons-vitam-client</artifactId>
         </dependency>
+        <!-- VITAM Collect API: client generated from the Vitam OpenAPI specification -->
+        <dependency>
+            <groupId>fr.gouv.vitamui.commons</groupId>
+            <artifactId>commons-vitam-collect-client</artifactId>
+        </dependency>
 
         <!-- VITAM Access API -->
         <dependency>
@@ -66,16 +71,6 @@
         <dependency>
             <groupId>fr.gouv.vitam</groupId>
             <artifactId>access-external-client</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>com.fasterxml.jackson.core</groupId>
-                    <artifactId>jackson-annotations</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>fr.gouv.vitam</groupId>
-            <artifactId>collect-external-client</artifactId>
             <exclusions>
                 <exclusion>
                     <groupId>com.fasterxml.jackson.core</groupId>

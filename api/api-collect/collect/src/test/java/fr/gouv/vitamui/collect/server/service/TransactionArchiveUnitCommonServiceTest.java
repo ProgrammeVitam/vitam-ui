@@ -47,6 +47,7 @@ import fr.gouv.vitamui.commons.api.dtos.CriteriaValue;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaDto;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaEltDto;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaSort;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.api.utils.ArchiveSearchConsts;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.RuleCommonService;
@@ -257,13 +258,13 @@ class TransactionArchiveUnitCommonServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenFindArchiveUnitById() throws VitamClientException {
+    void shouldThrowExceptionWhenFindArchiveUnitById() {
         // GIVEN
         String unitId = "id";
-        when(collectService.findUnitById(unitId, vitamContext)).thenThrow(new VitamClientException("FAKE EXCEPTION!"));
+        when(collectService.findUnitById(unitId, vitamContext)).thenThrow(new NotFoundException("FAKE EXCEPTION!"));
         // THEN
         assertThrows(
-            VitamClientException.class,
+            NotFoundException.class,
             () -> transactionArchiveUnitService.findArchiveUnitById(unitId, vitamContext)
         );
     }

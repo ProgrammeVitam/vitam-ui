@@ -34,9 +34,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.gouv.vitam.collect.common.dto.CriteriaProjectDto;
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.error.VitamError;
 import fr.gouv.vitam.common.error.VitamErrorDetails;
@@ -52,9 +49,14 @@ import fr.gouv.vitamui.collect.common.dto.CollectTransactionDto;
 import fr.gouv.vitamui.collect.server.service.converters.ProjectConverter;
 import fr.gouv.vitamui.collect.server.service.converters.TransactionConverter;
 import fr.gouv.vitamui.commons.api.domain.PaginatedValuesDto;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.beanutils.BeanUtils;
 import org.junit.jupiter.api.Test;
@@ -79,7 +81,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -128,7 +133,7 @@ class ProjectServiceTest {
         assertEquals(projectDto.getLegalStatus(), resultedProject.getLegalStatus());
         assertEquals(projectDto.getAcquisitionInformation(), resultedProject.getAcquisitionInformation());
         assertEquals(projectDto.getUnitUp(), resultedProject.getUnitUp());
-        assertEquals(projectDto.getTenant(), resultedProject.getTenant());
+        assertEquals(projectDto.getHashTenant(), resultedProject.getTenant());
         assertEquals(projectDto.getAutomaticIngest(), resultedProject.getAutomaticIngest());
         // TODO : This is a bug in BackEnd : should get the correct status OPEN and not a random one sended in request!
         //        assertEquals("OPEN", resultedProject.getStatus());
@@ -168,7 +173,13 @@ class ProjectServiceTest {
             Response.ok(objectMapper.writeValueAsString(responseFromVitam)).build()
         );
 
-        Mockito.when(collectService.initTransaction(vitamContext, transactionDto, PROJECT_ID)).thenReturn(mockResponse);
+        Mockito.when(
+            collectService.initTransaction(
+                eq(vitamContext),
+                transactionWithId(transactionDto.getHashId()),
+                eq(PROJECT_ID)
+            )
+        ).thenReturn(mockResponse);
 
         // WHEN
         CollectTransactionDto resultedTransaction = projectService.createTransactionForProject(
@@ -199,7 +210,13 @@ class ProjectServiceTest {
         RequestResponse<JsonNode> mockResponse = RequestResponse.parseFromResponse(
             Response.ok(objectMapper.writeValueAsString(responseFromVitam)).build()
         );
-        Mockito.when(collectService.initTransaction(vitamContext, transactionDto, PROJECT_ID)).thenReturn(mockResponse);
+        Mockito.when(
+            collectService.initTransaction(
+                eq(vitamContext),
+                transactionWithId(transactionDto.getHashId()),
+                eq(PROJECT_ID)
+            )
+        ).thenReturn(mockResponse);
 
         // WHEN
         assertThrows(
@@ -358,18 +375,16 @@ class ProjectServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenStreamUpload() throws VitamClientException, JsonProcessingException {
+    void shouldReturnTheErrorsDetailsWhenTheZipIsRefused() throws JsonProcessingException {
         // GIVEN
-        VitamClientException exception = new VitamClientException("error message");
         List<VitamErrorDetails> errorDetailsList = List.of(new VitamErrorDetails("ERROR_KEY", null));
-        exception.setVitamError(
-            new VitamError<>("BAD_REQUEST")
+        Mockito.when(collectService.uploadProjectZip(any(), any(), any(), any())).thenReturn(
+            new VitamError<JsonNode>("BAD_REQUEST")
                 .setHttpCode(400)
                 .setContext("Collect")
                 .setMessage("error message")
                 .setErrorsDetails(errorDetailsList)
         );
-        Mockito.when(collectService.uploadProjectZip(any(), any(), any(), any())).thenThrow(exception);
         InputStream csvFileInputStream =
             ProjectService.class.getClassLoader()
                 .getResourceAsStream("data/updateCollectArchiveUnits/collect_metadata.csv");
@@ -401,13 +416,13 @@ class ProjectServiceTest {
     }
 
     @Test
-    void shouldThrowInsufficientStorageExceptionWhenStreamUploadZipQuotaExceeded() throws VitamClientException {
+    void shouldThrowInsufficientStorageExceptionWhenStreamUploadZipQuotaExceeded() {
         // GIVEN
         final String quotaMessage =
             "The storage quota allocated to your tenant has been reached. Please contact the administrator.";
-        VitamClientException exception = new VitamClientException(quotaMessage);
-        exception.setVitamError(new VitamError<>("INSUFFICIENT_STORAGE").setHttpCode(507).setMessage(quotaMessage));
-        Mockito.when(collectService.uploadProjectZip(any(), any(), any(), any())).thenThrow(exception);
+        Mockito.when(collectService.uploadProjectZip(any(), any(), any(), any())).thenThrow(
+            new InsufficientStorageException(quotaMessage)
+        );
         InputStream csvFileInputStream =
             ProjectService.class.getClassLoader()
                 .getResourceAsStream("data/updateCollectArchiveUnits/collect_metadata.csv");
@@ -428,13 +443,13 @@ class ProjectServiceTest {
     }
 
     @Test
-    void shouldThrowInsufficientStorageExceptionWhenStreamUploadSipQuotaExceeded() throws VitamClientException {
+    void shouldThrowInsufficientStorageExceptionWhenStreamUploadSipQuotaExceeded() {
         // GIVEN
         final String quotaMessage =
             "The storage quota allocated to your tenant has been reached. Please contact the administrator.";
-        VitamClientException exception = new VitamClientException(quotaMessage);
-        exception.setVitamError(new VitamError<>("INSUFFICIENT_STORAGE").setHttpCode(507).setMessage(quotaMessage));
-        Mockito.when(collectService.uploadSipToTransaction(any(), any(), any(), any())).thenThrow(exception);
+        Mockito.when(collectService.uploadSipToTransaction(any(), any(), any(), any())).thenThrow(
+            new InsufficientStorageException(quotaMessage)
+        );
         InputStream csvFileInputStream =
             ProjectService.class.getClassLoader()
                 .getResourceAsStream("data/updateCollectArchiveUnits/collect_metadata.csv");
@@ -445,6 +460,21 @@ class ProjectServiceTest {
             () -> projectService.streamingUploadSip(csvFileInputStream, "FAKE_TRANSACTION_ID", null, vitamContext)
         );
         assertEquals(quotaMessage, thrown.getMessage());
+    }
+
+    @Test
+    void shouldThrowBadRequestExceptionWhenTheSipUploadFails() {
+        // GIVEN
+        final NotFoundException vitamError = new NotFoundException("Vitam not found error: transaction not found");
+        Mockito.when(collectService.uploadSipToTransaction(any(), any(), any(), any())).thenThrow(vitamError);
+        InputStream sip = new java.io.ByteArrayInputStream(new byte[0]);
+
+        // THEN
+        BadRequestException thrown = assertThrows(
+            BadRequestException.class,
+            () -> projectService.streamingUploadSip(sip, "FAKE_TRANSACTION_ID", null, vitamContext)
+        );
+        assertEquals(vitamError, thrown.getCause());
     }
 
     @Test
@@ -462,7 +492,9 @@ class ProjectServiceTest {
         );
 
         Mockito.when(collectService.getProjectById(vitamContext, PROJECT_ID)).thenReturn(mockResponse);
-        Mockito.when(collectService.updateProject(vitamContext, projectDto)).thenReturn(mockResponse);
+        Mockito.when(collectService.updateProject(eq(vitamContext), projectWithId(projectDto.getHashId()))).thenReturn(
+            mockResponse
+        );
 
         // WHEN
         final CollectProjectDto vitamuiCollectProjectDto = ProjectConverter.toVitamuiCollectProjectDto(projectDto);
@@ -500,7 +532,9 @@ class ProjectServiceTest {
         );
 
         Mockito.when(collectService.getProjectById(vitamContext, PROJECT_ID)).thenReturn(mockResponse);
-        Mockito.when(collectService.updateProject(vitamContext, projectDto)).thenReturn(mockResponse);
+        Mockito.when(collectService.updateProject(eq(vitamContext), projectWithId(projectDto.getHashId()))).thenReturn(
+            mockResponse
+        );
 
         final CollectProjectDto vitamuiCollectProjectDto = ProjectConverter.toVitamuiCollectProjectDto(projectDto);
         final CollectProjectDescriptionDto projectDescriptionDto = new CollectProjectDescriptionDto();
@@ -560,27 +594,21 @@ class ProjectServiceTest {
     }
 
     @Test
-    void shouldDeleteProjectWithSuccess() throws VitamClientException, JsonProcessingException {
-        // GIVEN
-        RequestResponseOK<ProjectDto> responseFromVitam = new RequestResponseOK<>();
-        responseFromVitam.setHttpCode(200);
-        responseFromVitam.setHits(1, 1, 1, 1);
-        RequestResponse<JsonNode> mockResponse = RequestResponse.parseFromResponse(
-            Response.ok(objectMapper.writeValueAsString(responseFromVitam)).build()
-        );
-        Mockito.when(collectService.deleteProjectById(vitamContext, PROJECT_ID)).thenReturn(mockResponse);
+    void shouldDeleteProjectWithSuccess() {
+        // WHEN
+        assertDoesNotThrow(() -> projectService.deleteProjectById(PROJECT_ID, vitamContext));
 
         // THEN
-        assertDoesNotThrow(() -> projectService.deleteProjectById(PROJECT_ID, vitamContext));
+        verify(collectService).deleteProjectById(vitamContext, PROJECT_ID);
     }
 
     @Test
-    void shouldThrowExceptionWhenDeleteProject() throws VitamClientException, JsonProcessingException {
+    void shouldThrowExceptionWhenDeleteProject() {
         // GIVEN
-        Mockito.when(collectService.deleteProjectById(vitamContext, PROJECT_ID)).thenThrow(VitamClientException.class);
+        doThrow(NotFoundException.class).when(collectService).deleteProjectById(vitamContext, PROJECT_ID);
 
         // THEN
-        assertThrows(VitamClientException.class, () -> projectService.deleteProjectById(PROJECT_ID, vitamContext));
+        assertThrows(NotFoundException.class, () -> projectService.deleteProjectById(PROJECT_ID, vitamContext));
     }
 
     @Test
@@ -679,13 +707,21 @@ class ProjectServiceTest {
         projectService = new ProjectService(collectService, objectMapper, externalParametersService);
 
         Mockito.when(collectService.getLastTransactionForProjectId(vitamContext, PROJECT_ID)).thenThrow(
-            VitamClientException.class
+            NotFoundException.class
         );
 
         // THEN
         assertThrows(
-            VitamClientException.class,
+            NotFoundException.class,
             () -> projectService.getLastTransactionForProjectId(PROJECT_ID, vitamContext)
         );
+    }
+
+    private static ProjectDto projectWithId(String id) {
+        return argThat(projectDto -> projectDto != null && id.equals(projectDto.getHashId()));
+    }
+
+    private static TransactionDto transactionWithId(String id) {
+        return argThat(transactionDto -> transactionDto != null && id.equals(transactionDto.getHashId()));
     }
 }

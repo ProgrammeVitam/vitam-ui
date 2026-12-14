@@ -30,31 +30,55 @@
 package fr.gouv.vitamui.commons.vitam.api.collect;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.collect.common.dto.CriteriaProjectDto;
-import fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto;
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.dto.UploadSipResult;
-import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
-import fr.gouv.vitam.collect.external.client.CollectExternalClient;
-import fr.gouv.vitam.collect.external.exception.CollectExternalClientException;
-import fr.gouv.vitam.common.CharsetUtils;
+import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.client.VitamContext;
-import fr.gouv.vitam.common.exception.VitamClientException;
+import fr.gouv.vitam.common.error.VitamError;
+import fr.gouv.vitam.common.exception.InvalidParseOperationException;
+import fr.gouv.vitam.common.json.JsonHandler;
 import fr.gouv.vitam.common.model.RequestResponse;
-import fr.gouv.vitam.common.model.elimination.DeletionRequestBody;
+import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitamui.commons.api.dsl.VitamQueryHelper;
-import fr.gouv.vitamui.commons.api.exception.BadRequestException;
+import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
+import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.api.exception.UnexpectedSettingsException;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.api.utils.NonSortableFields;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import jakarta.ws.rs.core.Response;
-import org.apache.hc.core5.http.HttpStatus;
+import fr.gouv.vitamui.commons.vitam.collect.client.VitamCollectClientFactory;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.MetadataApi;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.ProjectsApi;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.TransactionsApi;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaTransactionDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.DeletionRequestBody;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.RequestResponseOKUploadSipResult;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient.ResponseSpec;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.function.Supplier;
 
+/**
+ * Calls to the Vitam collect external API, with the client generated from its OpenAPI specification.
+ * <p>
+ * The responses that carry data are returned as {@link RequestResponse} of {@link JsonNode}, built from the JSON body
+ * returned by Vitam. A Vitam error is thrown as the {@link VitamUIException} of its HTTP status (see
+ * {@link VitamRestUtils#toVitamUIException(RestClientResponseException)}), e.g. a
+ * {@link fr.gouv.vitamui.commons.api.exception.NotFoundException} for a 404, and an
+ * {@link InsufficientStorageException} when the collect working storage is full (507). Files are sent and returned
+ * as streams, never loaded in memory.
+ */
 public class CollectService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CollectService.class);
@@ -62,40 +86,38 @@ public class CollectService {
     public static final String TRANSACTION_ID = "transactionId : {}";
     public static final String PROJECT_ID = "projectId : {}";
 
-    private final CollectExternalClient collectExternalClient;
+    /** Encoding of the file names of the ZIP archives uploaded to a transaction. */
+    private static final String ZIP_FILE_NAMES_ENCODING = StandardCharsets.UTF_8.name();
 
-    public CollectService(final CollectExternalClient collectExternalClient) {
-        this.collectExternalClient = collectExternalClient;
+    private static final String ERRORS_DETAILS = "errorsDetails";
+
+    private final VitamCollectClientFactory collectClientFactory;
+
+    public CollectService(final VitamCollectClientFactory collectClientFactory) {
+        this.collectClientFactory = collectClientFactory;
     }
 
     /**
-     * Search units by projectId.
+     * Search the units of a transaction, after removing the sorts that Vitam cannot apply.
      *
-     * @param transactionId
-     * @param searchQuery
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
+     * @throws UnexpectedSettingsException if the query tracks the total hits while the Vitam platform forbids it
      */
     public RequestResponse<JsonNode> searchUnitsByTransactionId(
         final String transactionId,
         JsonNode searchQuery,
         final VitamContext vitamContext
-    ) throws VitamClientException {
+    ) {
         LOGGER.debug(TRANSACTION_ID, transactionId);
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, searchQuery);
         try {
-            RequestResponse<JsonNode> result = collectExternalClient.getUnitsByTransaction(
-                vitamContext,
-                transactionId,
-                searchQuery
+            return toRequestResponse(
+                transactionsApi(vitamContext).searchUnitsWithResponseSpec(transactionId, searchQuery)
             );
-            VitamRestUtils.checkResponse(result);
-            return result;
-        } catch (CollectExternalClientException e) {
-            if (VitamRestUtils.hasDescriptionContainingTotalTrackHitsError(e.getMessage())) {
+        } catch (final RestClientResponseException e) {
+            if (VitamRestUtils.hasDescriptionContainingTotalTrackHitsError(e.getResponseBodyAsString())) {
                 throw new UnexpectedSettingsException("Vitam forbidden settings error: \"");
-            } else throw new BadRequestException("Vitam Bad request error: " + e.getMessage());
+            }
+            throw toVitamUIException(e);
         }
     }
 
@@ -103,385 +125,341 @@ public class CollectService {
         final String transactionId,
         JsonNode searchQuery,
         final VitamContext vitamContext
-    ) throws VitamClientException {
-        LOGGER.debug(PROJECT_ID, transactionId);
-        final RequestResponse<JsonNode> result = collectExternalClient.getUnitsByTransaction(
-            vitamContext,
-            transactionId,
-            searchQuery
+    ) {
+        LOGGER.debug(TRANSACTION_ID, transactionId);
+        return call(
+            () ->
+                toRequestResponse(transactionsApi(vitamContext).searchUnitsWithResponseSpec(transactionId, searchQuery))
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
-    /**
-     * initialize new project.
-     *
-     * @param projectDto
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
-     */
-    public RequestResponse<JsonNode> initProject(final VitamContext vitamContext, final ProjectDto projectDto)
-        throws VitamClientException {
-        LOGGER.debug(PROJECT_ID, projectDto.getId());
-        final RequestResponse<JsonNode> result = collectExternalClient.initProject(vitamContext, projectDto);
-        VitamRestUtils.checkResponse(result);
-        return result;
+    public RequestResponse<JsonNode> initProject(final VitamContext vitamContext, final ProjectDto projectDto) {
+        LOGGER.debug(PROJECT_ID, projectDto.getHashId());
+        return call(() -> toRequestResponse(projectsApi(vitamContext).createProjectWithResponseSpec(projectDto)));
     }
 
-    /**
-     * initialize new transaction.
-     *
-     * @param vitamContext
-     * @param transactionDto
-     * @param projectId
-     * @return
-     * @throws VitamClientException
-     */
     public RequestResponse<JsonNode> initTransaction(
         final VitamContext vitamContext,
         final TransactionDto transactionDto,
         String projectId
-    ) throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, transactionDto.getId());
-        final RequestResponse<JsonNode> result = collectExternalClient.initTransaction(
-            vitamContext,
-            transactionDto,
-            projectId
+    ) {
+        LOGGER.debug(TRANSACTION_ID, transactionDto.getHashId());
+        return call(
+            () ->
+                toRequestResponse(
+                    projectsApi(vitamContext).createTransactionWithResponseSpec(projectId, transactionDto)
+                )
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
-    /**
-     * update existing Project.
-     *
-     * @param projectDto
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
-     */
-    public RequestResponse<JsonNode> updateProject(final VitamContext vitamContext, final ProjectDto projectDto)
-        throws VitamClientException {
-        LOGGER.debug(PROJECT_ID, projectDto.getId());
-        final RequestResponse<JsonNode> result = collectExternalClient.updateProject(vitamContext, projectDto);
-        VitamRestUtils.checkResponse(result);
-        return result;
+    /** Replaces the project designated by its identifier ({@code #id}). */
+    public RequestResponse<JsonNode> updateProject(final VitamContext vitamContext, final ProjectDto projectDto) {
+        LOGGER.debug(PROJECT_ID, projectDto.getHashId());
+        return call(
+            () ->
+                toRequestResponse(
+                    projectsApi(vitamContext).updateProjectWithResponseSpec(projectDto.getHashId(), projectDto)
+                )
+        );
     }
 
-    /**
-     * update existing Transaction.
-     *
-     * @param vitamContext
-     * @param transactionDto
-     * @return
-     * @throws VitamClientException
-     */
+    /** Replaces the transaction designated by its identifier ({@code #id}). */
     public RequestResponse<JsonNode> updateTransaction(
         final VitamContext vitamContext,
         final TransactionDto transactionDto
-    ) throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, transactionDto.getId());
-        final RequestResponse<JsonNode> result = collectExternalClient.updateTransaction(vitamContext, transactionDto);
-        VitamRestUtils.checkResponse(result);
-        return result;
-    }
-
-    /**
-     * get all created projects from Vitam
-     *
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
-     */
-    public RequestResponse<JsonNode> getProjects(final VitamContext vitamContext) throws VitamClientException {
-        final RequestResponse<JsonNode> result = collectExternalClient.getProjects(vitamContext);
-        VitamRestUtils.checkResponse(result);
-        return result;
-    }
-
-    /**
-     * get all created transactions from Vitam
-     *
-     * @param vitamContext
-     * @param projectId
-     * @return
-     * @throws VitamClientException
-     */
-    public RequestResponse<JsonNode> getTransactionsByProject(final String projectId, final VitamContext vitamContext)
-        throws VitamClientException {
-        final RequestResponse<JsonNode> result = collectExternalClient.getTransactionByProjectId(
-            vitamContext,
-            projectId
+    ) {
+        LOGGER.debug(TRANSACTION_ID, transactionDto.getHashId());
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).updateTransactionWithResponseSpec(
+                        transactionDto.getHashId(),
+                        transactionDto
+                    )
+                )
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
-    /**
-     * get all created projects from Vitam
-     *
-     * @param vitamContext
-     * @param criteriaProjectDto
-     * @return
-     * @throws VitamClientException
-     */
+    public RequestResponse<JsonNode> getProjects(final VitamContext vitamContext) {
+        return call(() -> toRequestResponse(projectsApi(vitamContext).getProjectsWithResponseSpec()));
+    }
+
+    public RequestResponse<JsonNode> getTransactionsByProject(final String projectId, final VitamContext vitamContext) {
+        LOGGER.debug(PROJECT_ID, projectId);
+        return call(
+            () -> toRequestResponse(projectsApi(vitamContext).getProjectTransactionsWithResponseSpec(projectId))
+        );
+    }
+
     public RequestResponse<JsonNode> searchProject(
         final VitamContext vitamContext,
         CriteriaProjectDto criteriaProjectDto
-    ) throws VitamClientException {
-        final RequestResponse<JsonNode> result = collectExternalClient.searchProject(vitamContext, criteriaProjectDto);
-        VitamRestUtils.checkResponse(result);
-        return result;
+    ) {
+        return call(
+            () -> toRequestResponse(projectsApi(vitamContext).searchProjectsWithResponseSpec(criteriaProjectDto))
+        );
     }
 
     /**
      * Search transactions, for every project of the tenant, according to criteria
-     *
-     * @param vitamContext
-     * @param criteriaTransactionDto
-     * @return
-     * @throws VitamClientException
      */
     public RequestResponse<JsonNode> searchTransactions(
         final VitamContext vitamContext,
         CriteriaTransactionDto criteriaTransactionDto
-    ) throws VitamClientException {
-        final RequestResponse<JsonNode> result = collectExternalClient.searchTransactions(
-            vitamContext,
-            criteriaTransactionDto
+    ) {
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).searchTransactionsWithResponseSpec(criteriaTransactionDto)
+                )
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
     /**
-     * Upload the project zip file
+     * Upload, as a stream, a ZIP archive to a transaction.
      *
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
+     * @return a response with the http code 200 when the archive is uploaded; when Vitam refuses the archive with the
+     * details of its errors, the {@link VitamError} returned by Vitam, with these details, to be shown to the user
      */
     public RequestResponse<JsonNode> uploadProjectZip(
         final VitamContext vitamContext,
         final String transactionId,
         final String attachmentId,
         final InputStream inputStream
-    ) throws VitamClientException {
+    ) {
         LOGGER.debug("upload zip by transaction id : {}", transactionId);
-        final RequestResponse<JsonNode> result = collectExternalClient.uploadZipToTransaction(
-            vitamContext,
-            transactionId,
-            inputStream,
-            CharsetUtils.UTF_8,
-            attachmentId
-        );
-        VitamRestUtils.checkResponse(result);
-        return result;
+        try {
+            transactionsApi(vitamContext).uploadArchiveToTransaction(
+                transactionId,
+                new InputStreamResource(inputStream),
+                ZIP_FILE_NAMES_ENCODING,
+                attachmentId
+            );
+            return new RequestResponseOK<JsonNode>().setHttpCode(HttpStatus.OK.value());
+        } catch (final RestClientResponseException e) {
+            if (e.getStatusCode().value() == HttpStatus.BAD_REQUEST.value()) {
+                final VitamError<JsonNode> refusal = toVitamErrorWithDetails(e.getResponseBodyAsString());
+                if (refusal != null) {
+                    return refusal;
+                }
+            }
+            throw toVitamUIException(e);
+        } catch (final RestClientException e) {
+            throw toInternalServerException(e);
+        }
     }
 
     /**
-     * Upload an SIP to Collect transaction
+     * Upload, as a stream, a SIP to a transaction.
      *
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
+     * @return the response of Vitam, with the identifier of the upload request
      */
-    public RequestResponse<UploadSipResult> uploadSipToTransaction(
+    public RequestResponseOKUploadSipResult uploadSipToTransaction(
         final VitamContext vitamContext,
         final String transactionId,
         final String attachmentId,
         final InputStream inputStream
-    ) throws VitamClientException {
+    ) {
         LOGGER.debug("upload SIP by transaction id : {}", transactionId);
-        final RequestResponse result = collectExternalClient.uploadSipToTransaction(
-            vitamContext,
-            transactionId,
-            inputStream,
-            attachmentId
+        return call(
+            () ->
+                transactionsApi(vitamContext).uploadSip(
+                    transactionId,
+                    new InputStreamResource(inputStream),
+                    attachmentId
+                )
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
-    public RequestResponse<JsonNode> getProjectById(final VitamContext vitamContext, final String projectId)
-        throws VitamClientException {
+    public RequestResponse<JsonNode> getProjectById(final VitamContext vitamContext, final String projectId) {
         LOGGER.debug("get project by id : {}", projectId);
-        final RequestResponse<JsonNode> result = collectExternalClient.getProjectById(vitamContext, projectId);
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return call(() -> toRequestResponse(projectsApi(vitamContext).getProjectByIdWithResponseSpec(projectId)));
     }
 
     public RequestResponse<JsonNode> getLastTransactionForProjectId(
         final VitamContext vitamContext,
         final String projectId
-    ) throws VitamClientException {
+    ) {
         LOGGER.debug("get last transaction by project id : {}", projectId);
-        final RequestResponse<JsonNode> result = collectExternalClient.getTransactionByProjectId(
-            vitamContext,
-            projectId
+        return call(
+            () -> toRequestResponse(projectsApi(vitamContext).getProjectTransactionsWithResponseSpec(projectId))
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
     /**
-     * Get object by id the project zip file
+     * Get an object group by its id
      *
      * @param vitamContext security context
-     * @param objectId object id
+     * @param objectId object group id
      * @return RequestResponse<JsonNode>
-     * @throws VitamClientException thrown exception
      */
-    public RequestResponse<JsonNode> getObjectById(final VitamContext vitamContext, final String objectId)
-        throws VitamClientException {
+    public RequestResponse<JsonNode> getObjectById(final VitamContext vitamContext, final String objectId) {
         LOGGER.debug("objectId : {}", objectId);
-        final RequestResponse<JsonNode> result = collectExternalClient.getObjectById(vitamContext, objectId);
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return call(() -> toRequestResponse(metadataApi(vitamContext).getObjectGroupByIdWithResponseSpec(objectId)));
     }
 
     /**
-     * Download object by unitId/usage/version
+     * Download, as a stream, the binary of the object of a unit, by usage and version
      *
      * @param unitId unit id
      * @param usage usage
      * @param version version
      * @param vitamContext security context
-     * @return Response
-     * @throws VitamClientException Thrown exception
+     * @return the binary of the object, streamed from Vitam: to close once read
      */
-    public Response getObjectStreamByUnitId(
+    public VitamFile getObjectStreamByUnitId(
         final String unitId,
         final String usage,
         final int version,
         final VitamContext vitamContext
-    ) throws VitamClientException {
-        final Response response = collectExternalClient.getObjectStreamByUnitId(vitamContext, unitId, usage, version);
-        VitamRestUtils.checkResponse(response);
-        return response;
-    }
-
-    public RequestResponse<JsonNode> deleteProjectById(final VitamContext vitamContext, final String projectId)
-        throws VitamClientException {
-        LOGGER.debug(PROJECT_ID, projectId);
-        final RequestResponse<JsonNode> result = collectExternalClient.deleteProjectById(vitamContext, projectId);
-        VitamRestUtils.checkResponse(result);
-        return result;
-    }
-
-    public RequestResponse validateTransaction(
-        final VitamContext vitamContext,
-        final String idTransaction,
-        final TransactionValidationMode validationMode
-    ) throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, idTransaction);
-        final RequestResponse response = collectExternalClient.closeTransaction(
-            vitamContext,
-            idTransaction,
-            validationMode
+    ) {
+        return call(
+            () ->
+                VitamFile.of(
+                    metadataApi(vitamContext)
+                        .downloadBinaryWithResponseSpec(unitId, usage, version)
+                        .toEntity(InputStream.class)
+                )
         );
-        VitamRestUtils.checkResponse(response);
-        return response;
     }
 
-    public RequestResponse sendTransaction(final VitamContext vitamContext, final String idTransaction)
-        throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, idTransaction);
-        final RequestResponse response = collectExternalClient.ingest(vitamContext, idTransaction);
-        VitamRestUtils.checkResponse(response);
-        return response;
-    }
-
-    public RequestResponse reopenTransaction(final VitamContext vitamContext, final String idTransaction)
-        throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, idTransaction);
-        final RequestResponse response = collectExternalClient.reopenTransaction(vitamContext, idTransaction);
-        VitamRestUtils.checkResponse(response);
-        return response;
-    }
-
-    public RequestResponse abortTransaction(final VitamContext vitamContext, final String idTransaction)
-        throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, idTransaction);
-        final RequestResponse response = collectExternalClient.abortTransaction(vitamContext, idTransaction);
-        VitamRestUtils.checkResponse(response);
-        return response;
-    }
-
-    public RequestResponse<JsonNode> getTransactionById(VitamContext vitamContext, String transactionId)
-        throws VitamClientException {
-        LOGGER.debug(TRANSACTION_ID, transactionId);
-        final RequestResponse<JsonNode> result = collectExternalClient.getTransactionById(vitamContext, transactionId);
-        VitamRestUtils.checkResponse(result);
-        return result;
-    }
-
-    public RequestResponse<JsonNode> findUnitById(String unitId, VitamContext vitamContext)
-        throws VitamClientException {
-        LOGGER.debug("Unit ID : {}", unitId);
-        RequestResponse<JsonNode> result = collectExternalClient.getUnitById(vitamContext, unitId);
-        VitamRestUtils.checkResponse(result);
-        return result;
+    public void deleteProjectById(final VitamContext vitamContext, final String projectId) {
+        LOGGER.debug(PROJECT_ID, projectId);
+        run(() -> projectsApi(vitamContext).deleteProjectById(projectId));
     }
 
     /**
-     * Start update collect units with a csv File.
+     * Close a transaction: Vitam then validates it and generates its SIP.
      *
+     * @param validationMode validation mode; {@code null} for the default mode of Vitam (VALIDATE)
+     */
+    public void validateTransaction(
+        final VitamContext vitamContext,
+        final String idTransaction,
+        final TransactionValidationMode validationMode
+    ) {
+        LOGGER.debug(TRANSACTION_ID, idTransaction);
+        run(
+            () ->
+                transactionsApi(vitamContext).closeTransaction(
+                    idTransaction,
+                    validationMode == null ? null : validationMode.name()
+                )
+        );
+    }
+
+    public void sendTransaction(final VitamContext vitamContext, final String idTransaction) {
+        LOGGER.debug(TRANSACTION_ID, idTransaction);
+        run(() -> transactionsApi(vitamContext).sendTransaction(idTransaction));
+    }
+
+    public void reopenTransaction(final VitamContext vitamContext, final String idTransaction) {
+        LOGGER.debug(TRANSACTION_ID, idTransaction);
+        run(() -> transactionsApi(vitamContext).reopenTransaction(idTransaction));
+    }
+
+    public void abortTransaction(final VitamContext vitamContext, final String idTransaction) {
+        LOGGER.debug(TRANSACTION_ID, idTransaction);
+        run(() -> transactionsApi(vitamContext).abortTransaction(idTransaction));
+    }
+
+    public RequestResponse<JsonNode> getTransactionById(VitamContext vitamContext, String transactionId) {
+        LOGGER.debug(TRANSACTION_ID, transactionId);
+        return call(
+            () -> toRequestResponse(transactionsApi(vitamContext).getTransactionByIdWithResponseSpec(transactionId))
+        );
+    }
+
+    public RequestResponse<JsonNode> findUnitById(String unitId, VitamContext vitamContext) {
+        LOGGER.debug("Unit ID : {}", unitId);
+        return call(() -> toRequestResponse(metadataApi(vitamContext).getUnitByIdWithResponseSpec(unitId)));
+    }
+
+    /**
+     * Update the units of a transaction with a CSV file, sent as a stream.
+     *
+     * @param vitamContext The vitam context
      * @param transactionId The transaction identifier
      * @param csvFile The csv File to update units
-     * @param vitamContext The vitam context
      * @return RequestResponse<JsonNode>
-     * @throws VitamClientException Thrown exception
      */
-
     public RequestResponse<JsonNode> updateCollectArchiveUnitsWithCsv(
         VitamContext vitamContext,
         String transactionId,
         InputStream csvFile
-    ) throws VitamClientException {
+    ) {
         LOGGER.debug(TRANSACTION_ID, transactionId);
-        return collectExternalClient.updateUnitsWithCsvMetadata(vitamContext, transactionId, csvFile);
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).updateUnitsWithCsvMetadataWithResponseSpec(
+                        transactionId,
+                        new InputStreamResource(csvFile)
+                    )
+                )
+        );
+    }
+
+    /**
+     * Apply a batch of update queries to the units of a transaction.
+     *
+     * @return the response of Vitam, with the identifier of the operation in its {@code X-Request-Id} header
+     */
+    public RequestResponse<JsonNode> bulkUpdateUnits(
+        final VitamContext vitamContext,
+        final String transactionId,
+        final JsonNode updateQueries
+    ) {
+        LOGGER.debug(TRANSACTION_ID, transactionId);
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).bulkUpdateUnitsWithResponseSpec(transactionId, updateQueries)
+                )
+        );
     }
 
     public JsonNode selectUnitWithInheritedRules(
         final JsonNode dslQuery,
         String transactionId,
         final VitamContext vitamContext
-    ) throws VitamClientException {
+    ) {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        RequestResponse<JsonNode> response = collectExternalClient.selectUnitsWithInheritedRules(
-            vitamContext,
-            transactionId,
-            dslQuery
+        return call(
+            () ->
+                transactionsApi(vitamContext)
+                    .searchUnitsWithInheritedRulesWithResponseSpec(transactionId, dslQuery)
+                    .body(JsonNode.class)
         );
-        return response.toJsonNode();
     }
 
     /**
-     * Download SIP transaction as a zip file
+     * Download the SIP of a transaction (ZIP file)
      *
      * @param vitamContext security context
      * @param transactionId transaction id
-     * @return Response containing the zip file
-     * @throws VitamClientException Thrown exception
+     * @return the SIP, streamed from Vitam: to close once read
      */
-    public Response downloadSipTransaction(final VitamContext vitamContext, final String transactionId)
-        throws VitamClientException {
+    public VitamFile downloadSipTransaction(final VitamContext vitamContext, final String transactionId) {
         LOGGER.debug(TRANSACTION_ID, transactionId);
-        return collectExternalClient.downloadSIP(vitamContext, transactionId);
+        return call(
+            () ->
+                VitamFile.of(
+                    transactionsApi(vitamContext).downloadSipWithResponseSpec(transactionId).toEntity(InputStream.class)
+                )
+        );
     }
 
     public RequestResponse<JsonNode> startDeletionAction(
         VitamContext vitamContext,
         String transactionId,
         DeletionRequestBody deletionRequestBody
-    ) throws VitamClientException {
-        return collectExternalClient.performDeletionActionOnTransaction(
-            vitamContext,
-            transactionId,
-            deletionRequestBody
+    ) {
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).deleteUnitsWithResponseSpec(transactionId, deletionRequestBody)
+                )
         );
     }
 
@@ -489,13 +467,88 @@ public class CollectService {
         final VitamContext vitamContext,
         final String transactionId,
         final JsonNode dslQuery
-    ) throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = collectExternalClient.performReclassificationOnTransaction(
-            vitamContext,
-            transactionId,
-            dslQuery
+    ) {
+        return call(
+            () ->
+                toRequestResponse(
+                    transactionsApi(vitamContext).reclassifyUnitsWithResponseSpec(transactionId, dslQuery)
+                )
         );
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+    }
+
+    private ProjectsApi projectsApi(final VitamContext vitamContext) {
+        return collectClientFactory.projectsApi(VitamCallContexts.of(vitamContext));
+    }
+
+    private TransactionsApi transactionsApi(final VitamContext vitamContext) {
+        return collectClientFactory.transactionsApi(VitamCallContexts.of(vitamContext));
+    }
+
+    private MetadataApi metadataApi(final VitamContext vitamContext) {
+        return collectClientFactory.metadataApi(VitamCallContexts.of(vitamContext));
+    }
+
+    /** The JSON body returned by Vitam, with the http code and the request id of the response. */
+    private static RequestResponse<JsonNode> toRequestResponse(final ResponseSpec responseSpec) {
+        final ResponseEntity<JsonNode> response = responseSpec.toEntity(JsonNode.class);
+        final RequestResponseOK<JsonNode> requestResponse;
+        try {
+            requestResponse = response.getBody() == null
+                ? new RequestResponseOK<>()
+                : RequestResponseOK.getFromJsonNode(response.getBody());
+        } catch (final InvalidParseOperationException e) {
+            throw new InternalServerException("Unable to parse the response of Vitam collect", e);
+        }
+        requestResponse.setHttpCode(response.getStatusCode().value());
+        final String requestId = response.getHeaders().getFirst(GlobalDataRest.X_REQUEST_ID);
+        if (requestId != null) {
+            requestResponse.addHeader(GlobalDataRest.X_REQUEST_ID, requestId);
+        }
+        return requestResponse;
+    }
+
+    /** The error returned by Vitam, if it holds the details of the errors (e.g. of the files of an archive). */
+    private static VitamError<JsonNode> toVitamErrorWithDetails(final String body) {
+        try {
+            final JsonNode error = JsonHandler.getFromString(body);
+            final JsonNode errorsDetails = error.get(ERRORS_DETAILS);
+            if (errorsDetails == null || !errorsDetails.isArray() || errorsDetails.isEmpty()) {
+                return null;
+            }
+            return VitamError.getFromJsonNode(error);
+        } catch (final InvalidParseOperationException e) {
+            LOGGER.debug("Vitam collect error is not a VitamError", e);
+            return null;
+        }
+    }
+
+    private static <T> T call(final Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (final RestClientResponseException e) {
+            throw toVitamUIException(e);
+        } catch (final RestClientException e) {
+            throw toInternalServerException(e);
+        }
+    }
+
+    private static void run(final Runnable call) {
+        call(() -> {
+            call.run();
+            return null;
+        });
+    }
+
+    private static VitamUIException toVitamUIException(final RestClientResponseException exception) {
+        final VitamUIException vitamUIException = VitamRestUtils.toVitamUIException(exception);
+        if (exception.getStatusCode().value() == HttpStatus.INSUFFICIENT_STORAGE.value()) {
+            return new InsufficientStorageException(vitamUIException.getMessage(), exception);
+        }
+        return vitamUIException;
+    }
+
+    private static InternalServerException toInternalServerException(final RestClientException exception) {
+        LOGGER.error("Vitam collect call failed", exception);
+        return new InternalServerException("Vitam collect call failed: " + exception.getMessage(), exception);
     }
 }
