@@ -46,6 +46,12 @@
             <artifactId>commons-rest</artifactId>
         </dependency>
 
+        <!-- Context, configuration and HTTP client of the clients generated from the Vitam OpenAPI specifications -->
+        <dependency>
+            <groupId>fr.gouv.vitamui.commons</groupId>
+            <artifactId>commons-vitam-client</artifactId>
+        </dependency>
+
         <!-- VITAM Access API -->
         <dependency>
             <groupId>fr.gouv.vitam</groupId>

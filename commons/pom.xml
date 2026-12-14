@@ -18,6 +18,7 @@
 		<module>commons-rest</module>
 		<module>commons-utils</module>
     	<module>commons-test</module>
+		<module>commons-vitam-client</module>
 		<module>commons-vitam</module>
     	<module>commons-logbook</module>
   </modules>

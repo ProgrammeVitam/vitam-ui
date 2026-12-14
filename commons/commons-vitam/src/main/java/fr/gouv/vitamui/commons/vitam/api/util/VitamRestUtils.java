@@ -62,6 +62,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.util.Assert;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -80,6 +81,51 @@ public class VitamRestUtils {
 
     private VitamRestUtils() {
         //  nothing
+    }
+
+    /**
+     * Write the http response with the given file streamed from Vitam: its content, Content-Type and
+     * Content-Disposition (unless already set).
+     */
+    public static void writeFileResponse(final VitamFile vitamFile, final HttpServletResponse response)
+        throws IOException {
+        if (vitamFile == null || vitamFile.getContent() == null) {
+            throw new UnexpectedDataException("An error occured while retrieving the output stream from Vitam. ");
+        }
+        if (vitamFile.getContentType() != null) {
+            response.setContentType(vitamFile.getContentType());
+        }
+        if (vitamFile.getContentDisposition() != null && !response.containsHeader(HttpHeaders.CONTENT_DISPOSITION)) {
+            response.setHeader(HttpHeaders.CONTENT_DISPOSITION, vitamFile.getContentDisposition());
+        }
+        try {
+            vitamFile.getContent().transferTo(response.getOutputStream());
+        } catch (final IOException exception) {
+            throw new InternalServerException(
+                "An error occured while copying Vitam input stream to the output stream : " + exception.getMessage(),
+                exception
+            );
+        }
+    }
+
+    /**
+     * Converts the error returned by a client generated from a Vitam OpenAPI specification, as
+     * {@link #checkResponse(Response, Integer...)} does for the Vitam Java clients.
+     */
+    public static VitamUIException toVitamUIException(final RestClientResponseException exception) {
+        final int responseStatus = exception.getStatusCode().value();
+        final String body = exception.getResponseBodyAsString();
+        LOGGER.error("Vitam error: status: {}, response body:\n{}", responseStatus, body);
+        String vitamMessage = "";
+        if (StringUtils.isNotBlank(body)) {
+            try {
+                final JsonNode message = mapper.readTree(body).get("message");
+                vitamMessage = message == null ? "" : message.asText();
+            } catch (final IOException e) {
+                LOGGER.debug("Vitam response is not in a valid json format");
+            }
+        }
+        return getException(responseStatus, "status: %d, message: %s".formatted(responseStatus, vitamMessage), null);
     }
 
     /**
