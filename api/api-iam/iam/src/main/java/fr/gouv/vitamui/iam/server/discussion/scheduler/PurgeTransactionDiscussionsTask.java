@@ -37,18 +37,17 @@
 package fr.gouv.vitamui.iam.server.discussion.scheduler;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.enums.TransactionStatus;
-import fr.gouv.vitam.collect.external.exception.CollectExternalClientNotFoundException;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
-import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.RequestResponseOK;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.mongo.IdDocument;
 import fr.gouv.vitamui.commons.utils.VitamUIUtils;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import fr.gouv.vitamui.iam.server.discussion.dao.DiscussionReadRepository;
 import fr.gouv.vitamui.iam.server.discussion.dao.DiscussionRepository;
 import fr.gouv.vitamui.iam.server.discussion.domain.Discussion;
@@ -70,9 +69,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Getter
 @Setter
@@ -87,6 +86,11 @@ public class PurgeTransactionDiscussionsTask {
     private String cronExpression;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PurgeTransactionDiscussionsTask.class);
+
+    /**
+     * Statuses of the Vitam collect transactions which can no longer change, so their discussions are useless.
+     */
+    private static final Set<String> CLOSED_TRANSACTION_STATUSES = Set.of("ACK_WARNING", "ACK_OK", "ABORTED");
 
     public PurgeTransactionDiscussionsTask(
         final DiscussionRepository discussionRepository,
@@ -162,14 +166,9 @@ public class PurgeTransactionDiscussionsTask {
                     TransactionDto.class
                 );
 
-                final boolean discussionsShouldBeDeleted = Stream.of(
-                    TransactionStatus.ACK_WARNING,
-                    TransactionStatus.ACK_OK,
-                    TransactionStatus.ABORTED
-                )
-                    .map(Enum::name)
-                    .toList()
-                    .contains(transactionDto.getStatus());
+                final boolean discussionsShouldBeDeleted = CLOSED_TRANSACTION_STATUSES.contains(
+                    transactionDto.getStatus()
+                );
 
                 LOGGER.debug("Transaction {} is in status {}", transactionId, transactionDto.getStatus());
 
@@ -182,14 +181,14 @@ public class PurgeTransactionDiscussionsTask {
                     );
                     discussionRepository.deleteAll(discussions);
                 }
-            } catch (CollectExternalClientNotFoundException e) {
+            } catch (NotFoundException e) {
                 LOGGER.debug(
                     "Transaction {} does not exist. Deleting {} discussions related to that transaction",
                     transactionId,
                     discussions.size()
                 );
                 discussionRepository.deleteAll(discussions);
-            } catch (VitamClientException | InvalidParseOperationException e) {
+            } catch (VitamUIException | InvalidParseOperationException e) {
                 LOGGER.error("Couldn't retrieve transaction with id {} on tenant {}", transactionId, tenant, e);
             }
         });

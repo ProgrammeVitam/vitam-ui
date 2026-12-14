@@ -1,7 +1,9 @@
 package fr.gouv.vitamui.collect.server.service.converters;
 
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
+import fr.gouv.vitamui.collect.common.dto.CollectBatchDto;
 import fr.gouv.vitamui.collect.common.dto.CollectTransactionDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.BatchDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +18,7 @@ public class TransactionConverterTest {
         TransactionDto transactionDto = buildTransactionDto();
         CollectTransactionDto collectTransactionDto = TransactionConverter.toVitamUiDto(transactionDto);
         assertNotNull(collectTransactionDto);
-        assertEquals(transactionDto.getId(), collectTransactionDto.getId());
+        assertEquals(transactionDto.getHashId(), collectTransactionDto.getId());
         assertEquals(transactionDto.getStatus(), collectTransactionDto.getStatus());
         assertEquals(transactionDto.getName(), collectTransactionDto.getName());
         assertEquals(transactionDto.getProjectId(), collectTransactionDto.getProjectId());
@@ -27,7 +29,7 @@ public class TransactionConverterTest {
         CollectTransactionDto collectTransactionDto = buildCollectTransactionDto();
         TransactionDto transactionDto = TransactionConverter.toVitamDto(collectTransactionDto);
         assertNotNull(transactionDto);
-        assertEquals(collectTransactionDto.getId(), transactionDto.getId());
+        assertEquals(collectTransactionDto.getId(), transactionDto.getHashId());
         assertEquals(collectTransactionDto.getStatus(), transactionDto.getStatus());
         assertEquals(collectTransactionDto.getName(), transactionDto.getName());
     }
@@ -41,8 +43,26 @@ public class TransactionConverterTest {
 
         assertNotNull(collectTransactionDtos);
         assertEquals(collectTransactionDtos.size(), 2);
-        assertEquals(collectTransactionDtos.get(0).getId(), transactionDto1.getId());
+        assertEquals(collectTransactionDtos.get(0).getId(), transactionDto1.getHashId());
         assertEquals(collectTransactionDtos.get(0).getStatus(), transactionDto1.getStatus());
+    }
+
+    @Test
+    void shouldConvertTheBatchesWithTheirStatus() {
+        TransactionDto transactionDto = buildTransactionDto();
+        transactionDto.setBatches(
+            List.of(
+                new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.PURGED).evTypeProc("INGEST"),
+                new BatchDto().batchId("batch2")
+            )
+        );
+
+        CollectTransactionDto collectTransactionDto = TransactionConverter.toVitamUiDto(transactionDto);
+
+        assertEquals(
+            List.of(new CollectBatchDto("batch1", "PURGED", "INGEST"), new CollectBatchDto("batch2", null, null)),
+            collectTransactionDto.getBatches()
+        );
     }
 
     private TransactionDto buildTransactionDto() {
@@ -50,8 +70,8 @@ public class TransactionConverterTest {
         transactionDto.setArchivalAgencyIdentifier("archivalAgency");
         transactionDto.setArchivalAgreement("archivalAgreement");
         transactionDto.setComment("comment");
-        transactionDto.setArchivalProfile("archivalProfile");
-        transactionDto.setId("aeeaaaaaagh23tjvabz5gal6qlt6iaaaaaaq");
+        transactionDto.setArchiveProfile("archivalProfile");
+        transactionDto.setHashId("aeeaaaaaagh23tjvabz5gal6qlt6iaaaaaaq");
         transactionDto.setMessageIdentifier("messageIdentifier");
         transactionDto.setOriginatingAgencyIdentifier("originatingAgencyIdentifier");
         transactionDto.setSubmissionAgencyIdentifier("submissionIdentifier");

@@ -33,13 +33,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.common.client.VitamContext;
-import fr.gouv.vitam.common.error.VitamError;
-import fr.gouv.vitam.common.error.VitamErrorDetails;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.RequestResponseOK;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,12 +46,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 
 import java.io.InputStream;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -66,7 +64,7 @@ class UpdateArchiveUnitsMetadataServiceTest {
     private CollectService collectService;
 
     @Test
-    void updateCollectArchiveUnits_should_pass_when_Vitam_Return_Ok()
+    void shouldReturnTheResponseOfVitamWhenTheCsvIsApplied()
         throws VitamClientException, InvalidParseOperationException, JsonProcessingException {
         // Given
         VitamContext vitamContext = new VitamContext(1);
@@ -110,49 +108,23 @@ class UpdateArchiveUnitsMetadataServiceTest {
     }
 
     @Test
-    void updateCollectArchiveUnits_should_not_pass_when_Vitam_throw_exception()
-        throws VitamClientException, JsonProcessingException, InvalidParseOperationException {
+    void shouldThrowBadRequestExceptionWhenVitamRefusesTheCsv() {
         // Given
         VitamContext vitamContext = new VitamContext(1);
-        VitamClientException exception = new VitamClientException("error message");
-        List<VitamErrorDetails> errorDetailsList = List.of(new VitamErrorDetails("ERROR_KEY", null));
-        exception.setVitamError(
-            new VitamError<>("BAD_REQUEST")
-                .setHttpCode(HttpStatus.BAD_REQUEST.value())
-                .setContext("Collect")
-                .setMessage("error message")
-                .setErrorsDetails(errorDetailsList)
-        );
-        String resultDto =
-            """
-                  {
-                  "httpCode" : 400,
-                  "code" : "BAD_REQUEST",
-                  "context" : "Collect",
-                  "message" : "error message",
-                  "errorsDetails" : [{
-                    "key" : "ERROR_KEY"
-                  }]
-                }
-            """;
-        RequestResponse<JsonNode> expectedResponse = VitamError.getFromJsonNode(new ObjectMapper().readTree(resultDto));
         final String transactionId = "transactionId";
         InputStream csvFileInputStream =
             UpdateArchiveUnitsMetadataServiceTest.class.getClassLoader()
                 .getResourceAsStream("data/updateCollectArchiveUnits/wrong_collect_metadata.csv");
+        final BadRequestException vitamError = new BadRequestException("Vitam bad request error: error message");
 
         //When
         Mockito.when(
             collectService.updateCollectArchiveUnitsWithCsv(eq(vitamContext), eq(transactionId), any())
-        ).thenReturn(expectedResponse);
-
-        RequestResponse<JsonNode> response = transactionService.updateArchiveUnitsFromCsvFile(
-            csvFileInputStream,
-            transactionId,
-            vitamContext
-        );
+        ).thenThrow(vitamError);
 
         //Then
-        assertThat(response).isEqualTo(expectedResponse);
+        assertThatThrownBy(
+            () -> transactionService.updateArchiveUnitsFromCsvFile(csvFileInputStream, transactionId, vitamContext)
+        ).isSameAs(vitamError);
     }
 }

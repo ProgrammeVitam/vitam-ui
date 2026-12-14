@@ -38,6 +38,6 @@ public class VitamCollectConfig extends VitamClientConfig {
 
     @Bean
     public CollectService getCollectService() {
-        return new CollectService(collectExternalClient());
+        return new CollectService(vitamCollectClientFactory());
     }
 }

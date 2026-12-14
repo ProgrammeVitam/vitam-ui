@@ -33,11 +33,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.collect.common.dto.CriteriaProjectDto;
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.dto.UploadSipResult;
-import fr.gouv.vitam.collect.external.exception.CollectExternalClientInvalidRequestException;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
@@ -60,13 +55,16 @@ import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.api.exception.InvalidFormatException;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
-import jakarta.ws.rs.core.Response;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.RequestResponseOKUploadSipResult;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.beanutils.BeanUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
@@ -116,7 +114,7 @@ public class ProjectService {
                     ProjectDto.class
                 )
             );
-        } catch (CollectExternalClientInvalidRequestException e) {
+        } catch (BadRequestException e) {
             LOGGER.debug(UNABLE_TO_CREATE_PROJECT, e);
             throw new InvalidFormatException(e.getMessage(), e);
         } catch (VitamClientException e) {
@@ -193,7 +191,7 @@ public class ProjectService {
                     criteria.get(),
                     new TypeReference<>() {}
                 );
-                criteriaProjectDto.setQuery(vitamCriteria.get("query"));
+                criteriaProjectDto.set$Query(vitamCriteria.get("query"));
             }
 
             final RequestResponse<JsonNode> requestResponse = collectService.searchProject(
@@ -236,27 +234,11 @@ public class ProjectService {
     ) {
         LOGGER.debug("TransactionId: {}", transactionId);
         LOGGER.debug("OriginalFileName: {}", originalFileName);
-        try {
-            return collectService.uploadProjectZip(vitamContext, transactionId, attachmentId, inputStream).toJsonNode();
-        } catch (VitamClientException e) {
-            LOGGER.debug(UNABLE_TO_UPLOAD_PROJECT_ZIP_FILE, e);
-            if (
-                e.getVitamError() != null &&
-                e.getVitamError().getHttpCode() == HttpStatus.BAD_REQUEST.value() &&
-                !e.getVitamError().getErrorsDetails().isEmpty()
-            ) {
-                return e.getVitamError().toJsonNode();
-            } else if (
-                e.getVitamError() != null && e.getVitamError().getHttpCode() == HttpStatus.INSUFFICIENT_STORAGE.value()
-            ) {
-                throw new InsufficientStorageException(e.getMessage(), e);
-            } else {
-                throw new InternalServerException(e.getMessage(), e);
-            }
-        }
+        // An archive refused by Vitam with the details of its errors is returned, as a VitamError, to be shown
+        return collectService.uploadProjectZip(vitamContext, transactionId, attachmentId, inputStream).toJsonNode();
     }
 
-    public RequestResponse<UploadSipResult> streamingUploadSip(
+    public RequestResponseOKUploadSipResult streamingUploadSip(
         InputStream inputStream,
         String transactionId,
         String attachmentId,
@@ -265,13 +247,10 @@ public class ProjectService {
         LOGGER.debug("TransactionId: {}", transactionId);
         try {
             return collectService.uploadSipToTransaction(vitamContext, transactionId, attachmentId, inputStream);
-        } catch (VitamClientException e) {
+        } catch (InsufficientStorageException e) {
+            throw e;
+        } catch (VitamUIException e) {
             LOGGER.debug(UNABLE_TO_UPLOAD_SIP_TO_TRANSACTION, e);
-            if (
-                e.getVitamError() != null && e.getVitamError().getHttpCode() == HttpStatus.INSUFFICIENT_STORAGE.value()
-            ) {
-                throw new InsufficientStorageException(e.getMessage(), e);
-            }
             throw new BadRequestException(UNABLE_TO_UPLOAD_SIP_TO_TRANSACTION, e);
         }
     }
@@ -384,15 +363,8 @@ public class ProjectService {
         }
     }
 
-    public void deleteProjectById(String id, VitamContext vitamContext) throws VitamClientException {
-        try {
-            RequestResponse<JsonNode> requestResponse = collectService.deleteProjectById(vitamContext, id);
-            if (requestResponse.getStatus() != Response.Status.OK.getStatusCode()) {
-                throw new VitamClientException("Error occurs when deleteing project!");
-            }
-        } catch (VitamClientException e) {
-            throw new VitamClientException("Unable to delete project : ", e);
-        }
+    public void deleteProjectById(String id, VitamContext vitamContext) {
+        collectService.deleteProjectById(vitamContext, id);
     }
 
     public PaginatedValuesDto<CollectTransactionDto> getTransactionsByProjectPaginated(

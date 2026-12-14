@@ -27,10 +27,10 @@
 
 package fr.gouv.vitamui.collect.server.service.converters;
 
-import fr.gouv.vitam.collect.common.dto.MetadataUnitUp;
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
 import fr.gouv.vitamui.collect.common.dto.CollectMetadataUnitUpDto;
 import fr.gouv.vitamui.collect.common.dto.CollectProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.MetadataUnitUp;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;
@@ -47,12 +47,12 @@ public class ProjectConverter {
 
     public static CollectProjectDto toVitamuiCollectProjectDto(ProjectDto projectDto) {
         return CollectProjectDto.builder()
-            .tenant(Optional.of(projectDto.getTenant()).orElseThrow())
+            .tenant(Optional.of(projectDto.getHashTenant()).orElseThrow())
             .archivalAgencyIdentifier(projectDto.getArchivalAgencyIdentifier())
             .archivalAgreement(projectDto.getArchivalAgreement())
-            .archiveProfile(projectDto.getArchivalProfile())
+            .archiveProfile(projectDto.getArchiveProfile())
             .comment(projectDto.getComment())
-            .id(projectDto.getId())
+            .id(projectDto.getHashId())
             .messageIdentifier(projectDto.getMessageIdentifier())
             .unitUp(projectDto.getUnitUp())
             .unitUps(toVitamuiCollectMetadataUnitUpDtos(projectDto.getUnitUps()))
@@ -99,8 +99,8 @@ public class ProjectConverter {
         externalDto.setArchivalAgencyIdentifier(collectProjectDto.getArchivalAgencyIdentifier());
         externalDto.setArchivalAgreement(collectProjectDto.getArchivalAgreement());
         externalDto.setComment(collectProjectDto.getComment());
-        externalDto.setArchivalProfile(collectProjectDto.getArchiveProfile());
-        externalDto.setId(collectProjectDto.getId());
+        externalDto.setArchiveProfile(collectProjectDto.getArchiveProfile());
+        externalDto.setHashId(collectProjectDto.getId());
         externalDto.setMessageIdentifier(collectProjectDto.getMessageIdentifier());
         externalDto.setOriginatingAgencyIdentifier(collectProjectDto.getOriginatingAgencyIdentifier());
         externalDto.setSubmissionAgencyIdentifier(collectProjectDto.getSubmissionAgencyIdentifier());

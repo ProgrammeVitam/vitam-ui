@@ -27,9 +27,11 @@
 
 package fr.gouv.vitamui.collect.server.service.converters;
 
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
+import fr.gouv.vitamui.collect.common.dto.CollectBatchDto;
 import fr.gouv.vitamui.collect.common.dto.CollectTransactionDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.BatchDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import lombok.experimental.UtilityClass;
 
 import java.util.List;
@@ -47,8 +49,8 @@ public class TransactionConverter {
         collectTransactionDto.setArchivalAgencyIdentifier(transactionDto.getArchivalAgencyIdentifier());
         collectTransactionDto.setArchivalAgreement(transactionDto.getArchivalAgreement());
         collectTransactionDto.setComment(transactionDto.getComment());
-        collectTransactionDto.setArchiveProfile(transactionDto.getArchivalProfile());
-        collectTransactionDto.setId(transactionDto.getId());
+        collectTransactionDto.setArchiveProfile(transactionDto.getArchiveProfile());
+        collectTransactionDto.setId(transactionDto.getHashId());
         collectTransactionDto.setStatus(transactionDto.getStatus());
         collectTransactionDto.setMessageIdentifier(transactionDto.getMessageIdentifier());
         collectTransactionDto.setOriginatingAgencyIdentifier(transactionDto.getOriginatingAgencyIdentifier());
@@ -61,8 +63,25 @@ public class TransactionConverter {
         collectTransactionDto.setProjectId(transactionDto.getProjectId());
         collectTransactionDto.setName(transactionDto.getName());
         collectTransactionDto.setAutomaticIngest(transactionDto.getAutomaticIngest());
-        collectTransactionDto.setBatches(transactionDto.getBatches());
+        collectTransactionDto.setBatches(toVitamUiBatchDtos(transactionDto.getBatches()));
         return collectTransactionDto;
+    }
+
+    private static List<CollectBatchDto> toVitamUiBatchDtos(List<BatchDto> batchDtos) {
+        if (batchDtos == null) {
+            return null;
+        }
+        return batchDtos
+            .stream()
+            .map(
+                batchDto ->
+                    new CollectBatchDto(
+                        batchDto.getBatchId(),
+                        batchDto.getBatchStatus() == null ? null : batchDto.getBatchStatus().getValue(),
+                        batchDto.getEvTypeProc()
+                    )
+            )
+            .collect(Collectors.toList());
     }
 
     public static TransactionDto toVitamDto(CollectTransactionDto collectTransactionDto) {
@@ -70,8 +89,8 @@ public class TransactionConverter {
         externalDto.setArchivalAgencyIdentifier(collectTransactionDto.getArchivalAgencyIdentifier());
         externalDto.setArchivalAgreement(collectTransactionDto.getArchivalAgreement());
         externalDto.setComment(collectTransactionDto.getComment());
-        externalDto.setArchivalProfile(collectTransactionDto.getArchiveProfile());
-        externalDto.setId(collectTransactionDto.getId());
+        externalDto.setArchiveProfile(collectTransactionDto.getArchiveProfile());
+        externalDto.setHashId(collectTransactionDto.getId());
         externalDto.setMessageIdentifier(collectTransactionDto.getMessageIdentifier());
         externalDto.setOriginatingAgencyIdentifier(collectTransactionDto.getOriginatingAgencyIdentifier());
         externalDto.setSubmissionAgencyIdentifier(collectTransactionDto.getSubmissionAgencyIdentifier());
@@ -89,7 +108,7 @@ public class TransactionConverter {
         transactionDto.setArchivalAgencyIdentifier(projectDto.getArchivalAgencyIdentifier());
         transactionDto.setArchivalAgreement(projectDto.getArchivalAgreement());
         transactionDto.setComment(projectDto.getComment());
-        transactionDto.setArchivalProfile(projectDto.getArchivalProfile());
+        transactionDto.setArchiveProfile(projectDto.getArchiveProfile());
         // Note (US #16976): messageIdentifierRule (SERIAL_NUMBER vs IDENTICAL) is applied by Vitam when the
         // transaction is created, not in this converter.
         transactionDto.setMessageIdentifier(projectDto.getMessageIdentifier());

@@ -32,10 +32,6 @@ package fr.gouv.vitamui.collect.server.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.collect.common.dto.BatchDto;
-import fr.gouv.vitam.collect.common.dto.BatchStatusDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.error.VitamError;
 import fr.gouv.vitam.common.error.VitamErrorDetails;
@@ -55,8 +51,14 @@ import fr.gouv.vitamui.commons.api.domain.DirectionDto;
 import fr.gouv.vitamui.commons.api.domain.PaginatedValuesDto;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.vitam.api.administration.VitamOperationCommonService;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
+import fr.gouv.vitamui.commons.vitam.api.collect.TransactionValidationMode;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.BatchDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaTransactionDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import jakarta.ws.rs.core.Response;
 import org.json.JSONException;
 import org.junit.jupiter.api.Test;
@@ -73,6 +75,7 @@ import uk.co.jemos.podam.api.PodamFactory;
 import uk.co.jemos.podam.api.PodamFactoryImpl;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
@@ -83,6 +86,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -108,91 +114,83 @@ class TransactionServiceTest {
     public final String TRANSACTION_ID = "TRANSACTION_ID_FOR_LIFE";
 
     @Test
-    void shouldValidateTransactionWithSuccess() throws VitamClientException {
-        // GIVEN
-        when(
-            collectService.validateTransaction(vitamContext, TRANSACTION_ID, TransactionValidationMode.VALIDATE)
-        ).thenReturn(new RequestResponseOK().setHttpCode(200));
-        // THEN
+    void shouldValidateTransactionWithSuccess() {
+        // WHEN
         assertDoesNotThrow(
             () ->
                 transactionService.validateTransaction(TRANSACTION_ID, vitamContext, TransactionValidationMode.VALIDATE)
         );
+        // THEN
+        verify(collectService).validateTransaction(vitamContext, TRANSACTION_ID, TransactionValidationMode.VALIDATE);
     }
 
     @Test
-    void shouldThrowExceptionWhenValidateTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenValidateTransaction() {
         // GIVEN
-        when(
-            collectService.validateTransaction(vitamContext, TRANSACTION_ID, TransactionValidationMode.VALIDATE)
-        ).thenThrow(VitamClientException.class);
+        doThrow(InternalServerException.class)
+            .when(collectService)
+            .validateTransaction(vitamContext, TRANSACTION_ID, TransactionValidationMode.VALIDATE);
         // THEN
         assertThrows(
-            VitamClientException.class,
+            InternalServerException.class,
             () ->
                 transactionService.validateTransaction(TRANSACTION_ID, vitamContext, TransactionValidationMode.VALIDATE)
         );
     }
 
     @Test
-    void shouldSendTransactionWithSuccess() throws VitamClientException {
-        // GIVEN
-        when(collectService.sendTransaction(vitamContext, TRANSACTION_ID)).thenReturn(
-            new RequestResponseOK().setHttpCode(200)
-        );
-        // THEN
+    void shouldSendTransactionWithSuccess() {
+        // WHEN
         assertDoesNotThrow(() -> transactionService.sendTransaction(TRANSACTION_ID, vitamContext));
+        // THEN
+        verify(collectService).sendTransaction(vitamContext, TRANSACTION_ID);
     }
 
     @Test
-    void shouldThrowExceptionWhenSendTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenSendTransaction() {
         // GIVEN
-        when(collectService.sendTransaction(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        doThrow(InternalServerException.class).when(collectService).sendTransaction(vitamContext, TRANSACTION_ID);
         // THEN
         assertThrows(
-            VitamClientException.class,
+            InternalServerException.class,
             () -> transactionService.sendTransaction(TRANSACTION_ID, vitamContext)
         );
     }
 
     @Test
-    void shouldAbortTransactionWithSuccess() throws VitamClientException {
-        // GIVEN
-        when(collectService.abortTransaction(vitamContext, TRANSACTION_ID)).thenReturn(
-            new RequestResponseOK().setHttpCode(200)
-        );
-        // THEN
+    void shouldAbortTransactionWithSuccess() {
+        // WHEN
         assertDoesNotThrow(() -> transactionService.abortTransaction(TRANSACTION_ID, vitamContext));
+        // THEN
+        verify(collectService).abortTransaction(vitamContext, TRANSACTION_ID);
     }
 
     @Test
-    void shouldThrowExceptionWhenAbortTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenAbortTransaction() {
         // GIVEN
-        when(collectService.abortTransaction(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        doThrow(InternalServerException.class).when(collectService).abortTransaction(vitamContext, TRANSACTION_ID);
         // THEN
         assertThrows(
-            VitamClientException.class,
+            InternalServerException.class,
             () -> transactionService.abortTransaction(TRANSACTION_ID, vitamContext)
         );
     }
 
     @Test
-    void shouldReopenTransactionWithSuccess() throws VitamClientException {
-        // GIVEN
-        when(collectService.reopenTransaction(vitamContext, TRANSACTION_ID)).thenReturn(
-            new RequestResponseOK().setHttpCode(200)
-        );
-        // THEN
+    void shouldReopenTransactionWithSuccess() {
+        // WHEN
         assertDoesNotThrow(() -> transactionService.reopenTransaction(TRANSACTION_ID, vitamContext));
+        // THEN
+        verify(collectService).reopenTransaction(vitamContext, TRANSACTION_ID);
     }
 
     @Test
-    void shouldThrowExceptionWhenReopenTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenReopenTransaction() {
         // GIVEN
-        when(collectService.reopenTransaction(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        doThrow(InternalServerException.class).when(collectService).reopenTransaction(vitamContext, TRANSACTION_ID);
         // THEN
         assertThrows(
-            VitamClientException.class,
+            InternalServerException.class,
             () -> transactionService.reopenTransaction(TRANSACTION_ID, vitamContext)
         );
     }
@@ -214,7 +212,7 @@ class TransactionServiceTest {
         CollectTransactionDto resultedTransaction = transactionService.getTransactionById(TRANSACTION_ID, vitamContext);
         // THEN
         assertNotNull(resultedTransaction);
-        assertEquals(transactionDto.getId(), resultedTransaction.getId());
+        assertEquals(transactionDto.getHashId(), resultedTransaction.getId());
         assertEquals(transactionDto.getAcquisitionInformation(), resultedTransaction.getAcquisitionInformation());
         assertEquals(transactionDto.getArchivalAgreement(), resultedTransaction.getArchivalAgreement());
         assertEquals(transactionDto.getLegalStatus(), resultedTransaction.getLegalStatus());
@@ -223,12 +221,12 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenGetTransactionById() throws VitamClientException {
+    void shouldThrowNotFoundExceptionWhenGetTransactionByIdOfAnUnknownTransaction() {
         // GIVEN
-        when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenThrow(NotFoundException.class);
         // THEN
         assertThrows(
-            VitamClientException.class,
+            NotFoundException.class,
             () -> transactionService.getTransactionById(TRANSACTION_ID, vitamContext)
         );
     }
@@ -245,7 +243,12 @@ class TransactionServiceTest {
             Response.ok(objectMapper.writeValueAsString(fakeResponse)).build()
         );
 
-        when(collectService.updateTransaction(vitamContext, transactionDto)).thenReturn(mockResponse);
+        when(
+            collectService.updateTransaction(
+                eq(vitamContext),
+                argThat(dto -> dto != null && transactionDto.getHashId().equals(dto.getHashId()))
+            )
+        ).thenReturn(mockResponse);
         // WHEN
         CollectTransactionDto resultedTransaction = transactionService.updateTransaction(
             TransactionConverter.toVitamUiDto(transactionDto),
@@ -253,7 +256,7 @@ class TransactionServiceTest {
         );
         // THEN
         assertNotNull(resultedTransaction);
-        assertEquals(transactionDto.getId(), resultedTransaction.getId());
+        assertEquals(transactionDto.getHashId(), resultedTransaction.getId());
         assertEquals(transactionDto.getAcquisitionInformation(), resultedTransaction.getAcquisitionInformation());
         assertEquals(transactionDto.getArchivalAgreement(), resultedTransaction.getArchivalAgreement());
         assertEquals(transactionDto.getLegalStatus(), resultedTransaction.getLegalStatus());
@@ -261,13 +264,14 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenUpdateTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenUpdateTransaction() {
         // GIVEN
-        when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
+        when(collectService.updateTransaction(any(), any())).thenThrow(new InternalServerException("Vitam error"));
         // THEN
         assertThrows(
-            VitamClientException.class,
-            () -> transactionService.getTransactionById(TRANSACTION_ID, vitamContext)
+            InternalServerException.class,
+            () -> transactionService.updateTransaction(TransactionConverter.toVitamUiDto(transactionDto), vitamContext)
         );
     }
 
@@ -337,11 +341,11 @@ class TransactionServiceTest {
 
     @Test
     void shouldDownloadSipTransactionWithSuccess()
-        throws VitamClientException, InvalidParseOperationException, JsonProcessingException {
+        throws VitamClientException, InvalidParseOperationException, IOException {
         // GIVEN
-        Response mockResponse = Response.ok().build();
+        VitamFile sip = VitamFile.of(ResponseEntity.ok(new ByteArrayInputStream("sip".getBytes())));
         TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
-        transactionDto.setId(TRANSACTION_ID);
+        transactionDto.setHashId(TRANSACTION_ID);
         transactionDto.setName("TestTransaction");
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<>();
         fakeResponse.setHttpCode(200);
@@ -350,25 +354,29 @@ class TransactionServiceTest {
             Response.ok(objectMapper.writeValueAsString(fakeResponse)).build()
         );
 
-        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenReturn(mockResponse);
+        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenReturn(sip);
         when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenReturn(mockTransactionResponse);
 
         // WHEN
-        Mono<ResponseEntity<Resource>> result = transactionService.downloadSipTransaction(TRANSACTION_ID, vitamContext);
+        ResponseEntity<Resource> result = transactionService
+            .downloadSipTransaction(TRANSACTION_ID, vitamContext)
+            .block();
 
         // THEN
         assertNotNull(result);
-        // Since we can't easily test the Mono without blocking, we'll just verify it's not null
-        // In a real test environment, we would use StepVerifier or block() to verify the content
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+        assertEquals("attachment; filename=TestTransaction.zip", result.getHeaders().getFirst("Content-Disposition"));
+        // The SIP is streamed from Vitam, not loaded in memory
+        assertEquals(sip.getContent(), result.getBody().getInputStream());
     }
 
     @Test
     void shouldReturnResponseWhenDownloadSipTransaction()
         throws VitamClientException, InvalidParseOperationException, JsonProcessingException {
         // GIVEN
-        Response mockResponse = Response.status(Response.Status.ACCEPTED).build();
+        VitamFile sip = VitamFile.of(ResponseEntity.ok(new ByteArrayInputStream(new byte[0])));
         TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
-        transactionDto.setId(TRANSACTION_ID);
+        transactionDto.setHashId(TRANSACTION_ID);
         transactionDto.setName("TestTransaction");
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<>();
         fakeResponse.setHttpCode(200);
@@ -377,7 +385,7 @@ class TransactionServiceTest {
             Response.ok(objectMapper.writeValueAsString(fakeResponse)).build()
         );
 
-        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenReturn(mockResponse);
+        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenReturn(sip);
         when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenReturn(mockTransactionResponse);
 
         // WHEN
@@ -390,16 +398,24 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenDownloadSipTransaction() throws VitamClientException {
+    void shouldThrowExceptionWhenDownloadSipTransaction()
+        throws InvalidParseOperationException, JsonProcessingException, VitamClientException {
         // GIVEN
-        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenThrow(VitamClientException.class);
+        TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
+        RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<>();
+        fakeResponse.setHttpCode(200);
+        fakeResponse.addResult(JsonHandler.toJsonNode(transactionDto));
+        when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenReturn(
+            RequestResponse.parseFromResponse(Response.ok(objectMapper.writeValueAsString(fakeResponse)).build())
+        );
+        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenThrow(NotFoundException.class);
 
         // THEN
         assertThrows(
-            VitamClientException.class,
+            NotFoundException.class,
             () -> transactionService.downloadSipTransaction(TRANSACTION_ID, vitamContext)
         );
-        // The test still works because the exception is thrown before the Mono is created
+        // The exception is thrown before the Mono is created
     }
 
     @Test
@@ -487,38 +503,38 @@ class TransactionServiceTest {
         TransactionDto fullyPurgedAckOk = buildTransactionDto(
             "FULLY_PURGED_ACK_OK",
             "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.PURGED).evTypeProc("proc1"))
         );
         TransactionDto notPurgedAckOk = buildTransactionDto(
             "NOT_PURGED_ACK_OK",
             "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.KO).evTypeProc("proc1"))
         );
         TransactionDto ackOkWithoutBatches = buildTransactionDto("ACK_OK_WITHOUT_BATCHES", "ACK_OK", null);
         TransactionDto fullyPurgedAckWarning = buildTransactionDto(
             "FULLY_PURGED_ACK_WARNING",
             "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.PURGED).evTypeProc("proc1"))
         );
         TransactionDto notPurgedAckWarning = buildTransactionDto(
             "NOT_PURGED_ACK_WARNING",
             "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.KO).evTypeProc("proc1"))
         );
         TransactionDto fullyPurgedAborted = buildTransactionDto(
             "FULLY_PURGED_ABORTED",
             "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.PURGED).evTypeProc("proc1"))
         );
         TransactionDto notPurgedAborted = buildTransactionDto(
             "NOT_PURGED_ABORTED",
             "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.KO).evTypeProc("proc1"))
         );
         TransactionDto openWithPurgedBatch = buildTransactionDto(
             "OPEN_WITH_PURGED_BATCH",
             "OPEN",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
+            List.of(new BatchDto().batchId("batch1").batchStatus(BatchDto.BatchStatusEnum.PURGED).evTypeProc("proc1"))
         );
 
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
@@ -620,11 +636,10 @@ class TransactionServiceTest {
         );
 
         // THEN
-        ArgumentCaptor<fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto> criteriaCaptor =
-            ArgumentCaptor.forClass(fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto.class);
+        ArgumentCaptor<CriteriaTransactionDto> criteriaCaptor = ArgumentCaptor.forClass(CriteriaTransactionDto.class);
         verify(collectService).searchTransactions(any(), criteriaCaptor.capture());
-        fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto capturedCriteria = criteriaCaptor.getValue();
-        assertEquals("my query", capturedCriteria.getQuery());
+        CriteriaTransactionDto capturedCriteria = criteriaCaptor.getValue();
+        assertEquals("my query", capturedCriteria.get$Query());
         assertEquals(List.of("OPEN"), capturedCriteria.getStatuses());
         assertEquals("MessageIdentifier", capturedCriteria.getOrderBy());
         assertEquals(DirectionDto.ASC.getValue(), capturedCriteria.getOrderDirection());
@@ -732,7 +747,7 @@ class TransactionServiceTest {
     }
 
     private static TransactionDto buildTransactionDto(String id, String status, List<BatchDto> batches) {
-        TransactionDto transactionDto = new TransactionDto(id);
+        TransactionDto transactionDto = new TransactionDto().hashId(id);
         transactionDto.setStatus(status);
         transactionDto.setBatches(batches);
         return transactionDto;

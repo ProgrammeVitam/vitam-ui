@@ -28,10 +28,10 @@
 
 package fr.gouv.vitamui.collect.server.service.converters;
 
-import fr.gouv.vitam.collect.common.dto.MetadataUnitUp;
-import fr.gouv.vitam.collect.common.dto.ProjectDto;
 import fr.gouv.vitamui.collect.common.dto.CollectMetadataUnitUpDto;
 import fr.gouv.vitamui.collect.common.dto.CollectProjectDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.MetadataUnitUp;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,12 +82,12 @@ class ProjectConverterTest {
 
     private static ProjectDto newProjectDto() {
         ProjectDto externalDto = new ProjectDto();
-        externalDto.setId("ID");
-        externalDto.setTenant(1);
+        externalDto.setHashId("ID");
+        externalDto.setHashTenant(1);
         externalDto.setArchivalAgencyIdentifier("archivalAgencyIdentifier");
         externalDto.setArchivalAgreement("archivalAgreement");
         externalDto.setComment("comment");
-        externalDto.setArchivalProfile("archiveProfile_archivalProfile");
+        externalDto.setArchiveProfile("archiveProfile_archivalProfile");
         externalDto.setMessageIdentifier("messageIdentifier");
         externalDto.setOriginatingAgencyIdentifier("originatingAgencyIdentifier");
         externalDto.setSubmissionAgencyIdentifier("submissionAgencyIdentifier");
@@ -141,6 +141,7 @@ class ProjectConverterTest {
 
     @Test
     void toVitamProjectDto() {
-        Assertions.assertEquals(projectDto, ProjectConverter.toVitamProjectDto(collectProjectDto));
+        // The tenant is not sent: Vitam takes it from the X-Tenant-Id header
+        Assertions.assertEquals(projectDto.hashTenant(null), ProjectConverter.toVitamProjectDto(collectProjectDto));
     }
 }

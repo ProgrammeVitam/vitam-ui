@@ -35,11 +35,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.gouv.vitam.collect.common.dto.BatchDto;
-import fr.gouv.vitam.collect.common.dto.BatchStatusDto;
-import fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
@@ -51,6 +46,7 @@ import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.StatusCode;
 import fr.gouv.vitam.common.model.administration.AccessContractModel;
 import fr.gouv.vitamui.archives.search.common.dto.ReclassificationCriteriaDto;
+import fr.gouv.vitamui.collect.common.dto.CollectBatchDto;
 import fr.gouv.vitamui.collect.common.dto.CollectOperationStatusDto;
 import fr.gouv.vitamui.collect.common.dto.CollectTransactionDto;
 import fr.gouv.vitamui.collect.server.service.converters.TransactionConverter;
@@ -60,7 +56,10 @@ import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.vitam.api.administration.VitamOperationCommonService;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
-import jakarta.ws.rs.core.Response;
+import fr.gouv.vitamui.commons.vitam.api.collect.TransactionValidationMode;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaTransactionDto;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -147,52 +146,20 @@ public class TransactionService {
         String idTransaction,
         VitamContext vitamContext,
         TransactionValidationMode validationMode
-    ) throws VitamClientException {
-        try {
-            RequestResponse requestResponse = collectService.validateTransaction(
-                vitamContext,
-                idTransaction,
-                validationMode
-            );
-            if (requestResponse.getStatus() != Response.Status.OK.getStatusCode()) {
-                throw new VitamClientException("Error occurs when validating transaction!");
-            }
-        } catch (VitamClientException e) {
-            throw new VitamClientException("Unable to validate transaction : ", e);
-        }
+    ) {
+        collectService.validateTransaction(vitamContext, idTransaction, validationMode);
     }
 
-    public void sendTransaction(String idTransaction, VitamContext vitamContext) throws VitamClientException {
-        try {
-            RequestResponse requestResponse = collectService.sendTransaction(vitamContext, idTransaction);
-            if (requestResponse.getStatus() != Response.Status.OK.getStatusCode()) {
-                throw new VitamClientException("Error occurs when sending transaction!");
-            }
-        } catch (VitamClientException e) {
-            throw new VitamClientException("Unable to send transaction : ", e);
-        }
+    public void sendTransaction(String idTransaction, VitamContext vitamContext) {
+        collectService.sendTransaction(vitamContext, idTransaction);
     }
 
-    public void abortTransaction(String idTransaction, VitamContext vitamContext) throws VitamClientException {
-        try {
-            RequestResponse requestResponse = collectService.abortTransaction(vitamContext, idTransaction);
-            if (requestResponse.getStatus() != Response.Status.OK.getStatusCode()) {
-                throw new VitamClientException("Error occurs when aborting transaction!");
-            }
-        } catch (VitamClientException e) {
-            throw new VitamClientException("Unable to abort transaction : ", e);
-        }
+    public void abortTransaction(String idTransaction, VitamContext vitamContext) {
+        collectService.abortTransaction(vitamContext, idTransaction);
     }
 
-    public void reopenTransaction(String idTransaction, VitamContext vitamContext) throws VitamClientException {
-        try {
-            RequestResponse requestResponse = collectService.reopenTransaction(vitamContext, idTransaction);
-            if (requestResponse.getStatus() != Response.Status.OK.getStatusCode()) {
-                throw new VitamClientException("Error occurs when reopening transaction!");
-            }
-        } catch (VitamClientException e) {
-            throw new VitamClientException("Unable to reopen transaction : ", e);
-        }
+    public void reopenTransaction(String idTransaction, VitamContext vitamContext) {
+        collectService.reopenTransaction(vitamContext, idTransaction);
     }
 
     public CollectTransactionDto getTransactionById(String transactionId, VitamContext vitamContext)
@@ -259,7 +226,7 @@ public class TransactionService {
                     criteria.get(),
                     new TypeReference<>() {}
                 );
-                criteriaTransactionDto.setQuery((String) vitamCriteria.get("query"));
+                criteriaTransactionDto.set$Query((String) vitamCriteria.get("query"));
                 Optional.ofNullable(vitamCriteria.get("statuses"))
                     .map(statuses -> mapper.convertValue(statuses, new TypeReference<List<String>>() {}))
                     .ifPresent(criteriaTransactionDto::setStatuses);
@@ -328,12 +295,12 @@ public class TransactionService {
      * the transactions to process (see CA01).
      */
     private static boolean isTerminatedAndPurged(CollectTransactionDto dto) {
-        List<BatchDto> batches = dto.getBatches();
+        List<CollectBatchDto> batches = dto.getBatches();
         return (
             TERMINATED_STATUSES_HIDDEN_ONCE_PURGED.contains(dto.getStatus()) &&
             batches != null &&
             !batches.isEmpty() &&
-            batches.stream().allMatch(batch -> BatchStatusDto.PURGED.equals(batch.getBatchStatus()))
+            batches.stream().allMatch(batch -> CollectBatchDto.PURGED.equals(batch.getBatchStatus()))
         );
     }
 
@@ -434,34 +401,33 @@ public class TransactionService {
         throws VitamClientException {
         try {
             LOGGER.debug("Download SIP transaction with id: {}", transactionId);
-            Response response = collectService.downloadSipTransaction(vitamContext, transactionId);
-
-            // Get transaction details to use for filename
+            // Get transaction details to use for filename, before opening the SIP stream
             CollectTransactionDto transaction = getTransactionById(transactionId, vitamContext);
-            String fileName = "transaction_" + transactionId;
+            String fileName;
             if (transaction != null && transaction.getName() != null && !transaction.getName().isEmpty()) {
                 fileName = transaction.getName() + ".zip";
             } else {
                 fileName = "transaction_" + transactionId + ".zip";
             }
 
-            return convertResponseToMono(response, fileName);
+            VitamFile sip = collectService.downloadSipTransaction(vitamContext, transactionId);
+            return convertResponseToMono(sip, fileName);
         } catch (VitamClientException e) {
             throw new VitamClientException("Unable to download SIP transaction: ", e);
         }
     }
 
     /**
-     * Converts a JAX-RS Response to a Mono<ResponseEntity<Resource>>
+     * Converts the SIP streamed from Vitam to a Mono<ResponseEntity<Resource>>
      *
-     * @param jaxRsResponse The JAX-RS Response
+     * @param sip The SIP streamed from Vitam, closed once written in the response
      * @param fileName The filename to use in the Content-Disposition header
      * @return A Mono<ResponseEntity<Resource>> containing the response
      */
-    private Mono<ResponseEntity<Resource>> convertResponseToMono(Response jaxRsResponse, String fileName) {
+    private Mono<ResponseEntity<Resource>> convertResponseToMono(VitamFile sip, String fileName) {
         return Mono.fromCallable(() -> {
-            // Wrap it in an InputStreamResource
-            Resource resource = new InputStreamResource(jaxRsResponse.readEntity(InputStream.class));
+            // Wrap it in an InputStreamResource: its stream is closed once written in the response
+            Resource resource = new InputStreamResource(sip.getContent());
 
             // Create HTTP headers for downloading
             HttpHeaders headers = new HttpHeaders();

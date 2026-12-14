@@ -26,7 +26,6 @@
  */
 package fr.gouv.vitamui.collect.common.dto;
 
-import fr.gouv.vitam.collect.common.dto.BatchDto;
 import fr.gouv.vitamui.commons.api.domain.IdDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -62,5 +61,5 @@ public class CollectTransactionDto extends IdDto {
     private String status;
     private String projectId;
     private Boolean automaticIngest;
-    private List<BatchDto> batches;
+    private List<CollectBatchDto> batches;
 }

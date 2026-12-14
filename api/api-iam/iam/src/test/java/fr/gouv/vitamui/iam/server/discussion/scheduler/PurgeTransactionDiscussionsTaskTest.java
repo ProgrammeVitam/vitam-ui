@@ -1,18 +1,16 @@
 package fr.gouv.vitamui.iam.server.discussion.scheduler;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.collect.common.dto.TransactionDto;
-import fr.gouv.vitam.collect.common.enums.TransactionStatus;
-import fr.gouv.vitam.collect.external.exception.CollectExternalClientInvalidRequestException;
-import fr.gouv.vitam.collect.external.exception.CollectExternalClientNotFoundException;
 import fr.gouv.vitam.common.client.VitamContext;
-import fr.gouv.vitam.common.error.VitamError;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
-import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.RequestResponseOK;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
+import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
+import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.TransactionDto;
 import fr.gouv.vitamui.iam.server.discussion.dao.DiscussionReadRepository;
 import fr.gouv.vitamui.iam.server.discussion.dao.DiscussionRepository;
 import fr.gouv.vitamui.iam.server.discussion.domain.Discussion;
@@ -101,7 +99,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenReturn(
-            transactionResponse(TransactionStatus.ACK_OK.name())
+            transactionResponse("ACK_OK")
         );
 
         task.run();
@@ -115,7 +113,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenReturn(
-            transactionResponse(TransactionStatus.ACK_WARNING.name())
+            transactionResponse("ACK_WARNING")
         );
 
         task.run();
@@ -129,7 +127,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenReturn(
-            transactionResponse(TransactionStatus.ABORTED.name())
+            transactionResponse("ABORTED")
         );
 
         task.run();
@@ -143,7 +141,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenReturn(
-            transactionResponse(TransactionStatus.OPEN.name())
+            transactionResponse("OPEN")
         );
 
         task.run();
@@ -156,7 +154,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenReturn(
-            transactionResponse(TransactionStatus.SENDING.name())
+            transactionResponse("SENDING")
         );
 
         task.run();
@@ -169,7 +167,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenThrow(
-            new CollectExternalClientNotFoundException("No such transaction")
+            new NotFoundException("Vitam not found error: No such transaction")
         );
 
         task.run();
@@ -183,10 +181,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenThrow(
-            new CollectExternalClientInvalidRequestException(
-                "bad request",
-                new VitamError<>("0").setHttpCode(400).setMessage("Some unrelated error")
-            )
+            new BadRequestException("Vitam bad request error: Some unrelated error")
         );
 
         task.run();
@@ -199,7 +194,7 @@ class PurgeTransactionDiscussionsTaskTest {
         final Discussion discussion = transactionDiscussion(TRANSACTION_ID);
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), anyString())).thenThrow(
-            new VitamClientException("connection error")
+            new InternalServerException("Vitam collect call failed: connection error")
         );
 
         task.run();
@@ -220,7 +215,7 @@ class PurgeTransactionDiscussionsTaskTest {
         );
         when(discussionRepository.findByEntitiesEntityType(EntityType.TRANSACTION)).thenReturn(Stream.of(discussion));
         when(collectService.getTransactionById(any(VitamContext.class), eq(TRANSACTION_ID))).thenReturn(
-            transactionResponse(TransactionStatus.ACK_OK.name())
+            transactionResponse("ACK_OK")
         );
 
         task.run();
@@ -243,9 +238,9 @@ class PurgeTransactionDiscussionsTaskTest {
             final String transactionId = invocation.getArgument(1);
             final String status =
                 switch (transactionId) {
-                    case TRANSACTION_ID -> TransactionStatus.ACK_OK.name();
-                    case OTHER_TRANSACTION_ID -> TransactionStatus.ABORTED.name();
-                    default -> TransactionStatus.OPEN.name();
+                    case TRANSACTION_ID -> "ACK_OK";
+                    case OTHER_TRANSACTION_ID -> "ABORTED";
+                    default -> "OPEN";
                 };
             return transactionResponse(status);
         });
@@ -307,7 +302,7 @@ class PurgeTransactionDiscussionsTaskTest {
 
     private RequestResponse<JsonNode> transactionResponse(final String status) throws InvalidParseOperationException {
         final TransactionDto transactionDto = new TransactionDto();
-        transactionDto.setId(TRANSACTION_ID);
+        transactionDto.setHashId(TRANSACTION_ID);
         transactionDto.setStatus(status);
         final RequestResponseOK<JsonNode> response = new RequestResponseOK<>();
         response.setHttpCode(200);

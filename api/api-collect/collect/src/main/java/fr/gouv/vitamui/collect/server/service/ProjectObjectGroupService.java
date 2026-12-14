@@ -39,8 +39,8 @@ import fr.gouv.vitamui.commons.vitam.api.dto.QualifiersDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.ResultsDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.VersionsDto;
 import fr.gouv.vitamui.commons.vitam.api.model.ObjectQualifierType;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import jakarta.validation.constraints.NotNull;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -52,8 +52,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
-
-import java.io.InputStream;
 
 import static fr.gouv.vitamui.commons.rest.util.RestUtils.CONTENT_DISPOSITION;
 import static java.util.Comparator.comparing;
@@ -123,8 +121,9 @@ public class ProjectObjectGroupService {
         final Integer finalVersion = version;
         final String finalFileName = fileName;
         return Mono.<Resource>fromCallable(() -> {
-            Response response = collectService.getObjectStreamByUnitId(id, finalUsage, finalVersion, vitamContext);
-            return new InputStreamResource((InputStream) response.getEntity());
+            // The binary is streamed from Vitam: the stream is closed once written in the response
+            VitamFile binary = collectService.getObjectStreamByUnitId(id, finalUsage, finalVersion, vitamContext);
+            return new InputStreamResource(binary.getContent());
         })
             .subscribeOn(Schedulers.boundedElastic())
             .flatMap(
