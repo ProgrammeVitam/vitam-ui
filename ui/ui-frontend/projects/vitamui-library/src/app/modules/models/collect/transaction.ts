@@ -55,4 +55,5 @@ export interface Transaction extends Id {
   lastUpdate?: Date;
   automaticIngest?: boolean;
   batches?: Batch[];
+  purged?: boolean;
 }
