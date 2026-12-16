@@ -55,7 +55,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { EditorListInputComponent } from './components/editor-list-input.component';
 import { EditorListTextareaComponent } from './components/editor-list-textarea.component';
 import { EditorListSelectComponent } from './components/editor-list-select.component';
-import { HintComponent } from '../components/hint/hint.component';
 import { EditorInputComponent } from './components/editor-input.component';
 import { EditorTextareaComponent } from './components/editor-textarea.component';
 import { EditorSelectComponent } from './components/editor-select.component';
@@ -99,7 +98,6 @@ import { TranslatePipe } from '@ngx-translate/core';
     EditorListTextareaComponent,
     AppendStarPipe,
     EditorListSelectComponent,
-    HintComponent,
     EditorInputComponent,
     EditorTextareaComponent,
     EditorSelectComponent,

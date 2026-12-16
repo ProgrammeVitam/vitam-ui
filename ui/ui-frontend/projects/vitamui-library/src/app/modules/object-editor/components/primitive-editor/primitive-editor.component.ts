@@ -45,7 +45,7 @@ import { EditorInputComponent } from '../editor-input.component';
 import { EditorTextareaComponent } from '../editor-textarea.component';
 import { EditorSelectComponent } from '../editor-select.component';
 import { DatepickerComponent } from '../../../components/datepicker/datepicker.component';
-import { HintComponent } from '../../../components/hint/hint.component';
+import { InformationBlocComponent } from '../../../components/information-bloc/information-bloc.component';
 import { EmptyPipe } from '../../../pipes/empty.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -60,7 +60,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     DatepickerComponent,
     FormsModule,
     ReactiveFormsModule,
-    HintComponent,
+    InformationBlocComponent,
     EmptyPipe,
     TranslatePipe,
   ],
