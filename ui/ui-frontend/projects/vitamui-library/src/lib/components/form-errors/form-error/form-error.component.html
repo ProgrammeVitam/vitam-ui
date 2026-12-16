@@ -1,4 +1,3 @@
-<div class="mt-1 hgap-1 align-items-start">
-  <i class="vitamui-icon vitamui-icon-anomalie danger"></i>
-  <mat-error class="text caption danger" [innerHTML]="getErrorMessageKey(errorKey()) | translate: translateParams()"></mat-error>
-</div>
+<vitamui-information-bloc class="mt-1" color="danger" icon="anomalie" decoration="small">
+  <mat-error [innerHTML]="getErrorMessageKey(errorKey()) | translate: translateParams()"></mat-error>
+</vitamui-information-bloc>
