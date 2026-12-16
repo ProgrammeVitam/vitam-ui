@@ -52,7 +52,10 @@ import fr.gouv.vitamui.commons.api.domain.GroupDto;
 import fr.gouv.vitamui.commons.api.domain.ProfileDto;
 import fr.gouv.vitamui.commons.api.domain.Role;
 import fr.gouv.vitamui.commons.api.domain.ServicesData;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.ForbiddenException;
+import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.security.client.dto.AuthUserDto;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AccessContractCommonService;
@@ -73,9 +76,15 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -233,6 +242,80 @@ class IngestServiceTest {
             isNull(),
             isNull()
         );
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorOfARefusedUpload() {
+        givenAnIngestApiFailingWith(
+            HttpClientErrorException.create(
+                HttpStatus.BAD_REQUEST,
+                "Bad Request",
+                HttpHeaders.EMPTY,
+                "{\"httpCode\":400,\"message\":\"Invalid SIP\"}".getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8
+            )
+        );
+
+        final BadRequestException exception = Assertions.assertThrows(BadRequestException.class, this::upload);
+
+        Assertions.assertTrue(exception.getMessage().contains("Invalid SIP"), exception.getMessage());
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorOfAnUnavailableIngestService() {
+        givenAnIngestApiFailingWith(
+            HttpServerErrorException.create(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service Unavailable",
+                HttpHeaders.EMPTY,
+                "{\"httpCode\":503,\"message\":\"Ingest external unavailable\"}".getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8
+            )
+        );
+
+        final InternalServerException exception = Assertions.assertThrows(InternalServerException.class, this::upload);
+
+        Assertions.assertTrue(exception.getMessage().contains("Ingest external unavailable"), exception.getMessage());
+    }
+
+    @Test
+    void shouldReportAnUploadToAVitamThatCannotBeReached() {
+        givenAnIngestApiFailingWith(new ResourceAccessException("Connection refused"));
+
+        final InternalServerException exception = Assertions.assertThrows(InternalServerException.class, this::upload);
+
+        Assertions.assertEquals("Error sending upload to vitam", exception.getMessage());
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorOfTheAtrOfAnUnknownOperation() {
+        when(vitamIngestClientFactory.ingestApi(any())).thenReturn(ingestApi);
+        when(ingestApi.downloadArchiveTransferReply("unknown")).thenThrow(
+            HttpClientErrorException.create(
+                HttpStatus.NOT_FOUND,
+                "Not Found",
+                HttpHeaders.EMPTY,
+                "{\"httpCode\":404,\"message\":\"Ingest external not found\"}".getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8
+            )
+        );
+
+        Assertions.assertThrows(
+            NotFoundException.class,
+            () -> ingestService.getAtrAsString(new VitamContext(1), "unknown")
+        );
+    }
+
+    private void givenAnIngestApiFailingWith(final RuntimeException exception) {
+        authenticateWith(ServicesData.ROLE_CREATE_INGEST);
+        when(securityService.getTenantIdentifier()).thenReturn(1);
+        when(securityService.getApplicationId()).thenReturn("MyApplicationId");
+        when(vitamIngestClientFactory.ingestApi(any())).thenReturn(ingestApi);
+        when(ingestApi.uploadSipWithHttpInfo(any(), any(), any(), any(), any())).thenThrow(exception);
+    }
+
+    private ResponseEntity<Void> upload() {
+        return ingestService.streamingUpload(InputStream.nullInputStream(), "DEFAULT_WORKFLOW", "RESUME");
     }
 
     private void authenticateWith(final String... roles) {
