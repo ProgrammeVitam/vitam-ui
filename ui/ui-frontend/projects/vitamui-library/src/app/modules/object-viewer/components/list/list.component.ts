@@ -34,7 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, inject, OnChanges, SimpleChanges, input } from '@angular/core';
+import { Component, forwardRef, inject, OnChanges, SimpleChanges, input } from '@angular/core';
 import type { DisplayObject } from '../../models/display-object.model';
 import { FavoriteEntryService } from '../../services/favorite-entry.service';
 import { TypeService } from '../../services/type.service';
@@ -48,7 +48,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'vitamui-common-list',
   templateUrl: './list.component.html',
   styleUrls: ['./list.component.scss'],
-  imports: [GroupComponent, PrimitiveComponent, DataComponent, TranslatePipe],
+  imports: [forwardRef(() => GroupComponent), PrimitiveComponent, DataComponent, TranslatePipe],
 })
 export class ListComponent implements OnChanges {
   private readonly typeService = inject(TypeService);
