@@ -99,8 +99,8 @@ vitamui:
   ui_identity_admin:
     clientId: identityadmin
     name: Identity Admin Access Management Application
-    base_url: "https://dev.vitamui.com/identity"
-    serviceId: "^https://dev\\\\.vitamui\\\\.com/identity/.*|https://localhost/identity/.*"
+    base_url: "https://dev.vitamui.com/identity-admin"
+    serviceId: "^https://dev\\\\.vitamui\\\\.com/identity-admin/.*|https://localhost/identity-admin/.*"
   ui_portal:
     clientId: portal
     name: Portal Application
