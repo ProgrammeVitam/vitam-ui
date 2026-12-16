@@ -64,6 +64,7 @@ import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import fr.gouv.vitamui.commons.vitam.client.ApplicationSessionId;
 import fr.gouv.vitamui.commons.vitam.client.Tenant;
 import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
@@ -83,6 +84,7 @@ import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.w3c.dom.Document;
 
 import java.io.ByteArrayOutputStream;
@@ -250,6 +252,9 @@ public class IngestService {
                 .replaceAll(ILLEGAL_CHARACTERS, "");
             LOGGER.info("Manifest EvIdAppSession : {} ", vitamContext.getApplicationSessionId());
             return manifest;
+        } catch (RestClientResponseException e) {
+            LOGGER.error("Unable to find the Manifest {}", e.getMessage());
+            throw VitamRestUtils.toVitamUIException(e);
         } catch (RestClientException e) {
             LOGGER.error("Unable to find the Manifest {}", e.getMessage());
             throw new InternalServerException("Unable to find the Manifest", e);
@@ -264,6 +269,9 @@ public class IngestService {
             final String atr = ingestGeneratorODTFile.resourceAsString(resource).replaceAll(ILLEGAL_CHARACTERS, "");
             LOGGER.info("ATR EvIdAppSession : {} ", vitamContext.getApplicationSessionId());
             return atr;
+        } catch (RestClientResponseException e) {
+            LOGGER.error("Unable to find ATR {}", e.getMessage());
+            throw VitamRestUtils.toVitamUIException(e);
         } catch (RestClientException e) {
             LOGGER.error("Unable to find ATR {}", e.getMessage());
             throw new InternalServerException("Unable to find ATR", e);
@@ -380,7 +388,10 @@ public class IngestService {
             LOGGER.debug("Ingest passed successfully : " + ingestResponse + " with operationId = " + operationId);
 
             return ResponseEntity.ok().header(CommonConstants.X_OPERATION_ID_HEADER, operationId).build();
-        } catch (Exception e) {
+        } catch (RestClientResponseException e) {
+            LOGGER.debug("Error sending upload to vitam ", e);
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (RestClientException e) {
             LOGGER.debug("Error sending upload to vitam ", e);
             throw new InternalServerException("Error sending upload to vitam", e);
         }
