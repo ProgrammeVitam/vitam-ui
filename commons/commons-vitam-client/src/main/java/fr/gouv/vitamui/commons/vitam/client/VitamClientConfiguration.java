@@ -44,6 +44,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -73,7 +74,7 @@ public record VitamClientConfiguration(
 
     /**
      * Finds a Vitam client configuration file as the Vitam Java clients do: in the {@value #CONFIG_FOLDER_PROPERTY}
-     * folder, else in the classpath.
+     * folder, else in the classpath, as a file (not in a jar).
      */
     public static Path find(final String fileName) {
         final String configFolder = System.getProperty(CONFIG_FOLDER_PROPERTY);
@@ -88,8 +89,11 @@ public record VitamClientConfiguration(
         }
         try {
             return Path.of(resource.toURI());
-        } catch (URISyntaxException | IllegalArgumentException e) {
-            throw new IllegalStateException("Unable to read the Vitam client configuration " + resource, e);
+        } catch (URISyntaxException | IllegalArgumentException | FileSystemNotFoundException e) {
+            throw new IllegalStateException(
+                "The Vitam client configuration " + resource + " must be a file, in " + CONFIG_FOLDER_PROPERTY,
+                e
+            );
         }
     }
 
