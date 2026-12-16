@@ -42,6 +42,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+import org.apache.hc.client5.http.ssl.HostnameVerificationPolicy;
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
 import org.apache.hc.core5.ssl.SSLContextBuilder;
 import org.apache.hc.core5.util.Timeout;
@@ -118,11 +119,16 @@ public class VitamHttpClient implements AutoCloseable {
                         .build()
                 );
         if (configuration.secure()) {
+            final SSLContext sslContext = buildSslContext(configuration.sslConfiguration());
             connectionManager.setTlsSocketStrategy(
-                new DefaultClientTlsStrategy(
-                    buildSslContext(configuration.sslConfiguration()),
-                    configuration.isHostnameVerificationEnabled() ? null : NoopHostnameVerifier.INSTANCE
-                )
+                configuration.isHostnameVerificationEnabled()
+                    ? new DefaultClientTlsStrategy(sslContext)
+                    // Only the client verifier, else the built-in verification of the JSSE still checks the hostname
+                    : new DefaultClientTlsStrategy(
+                        sslContext,
+                        HostnameVerificationPolicy.CLIENT,
+                        NoopHostnameVerifier.INSTANCE
+                    )
             );
         }
         return HttpClients.custom()
