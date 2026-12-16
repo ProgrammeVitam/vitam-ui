@@ -38,6 +38,7 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
+  forwardRef,
   inject,
   OnChanges,
   OnDestroy,
@@ -76,7 +77,8 @@ import { TranslatePipe } from '@ngx-translate/core';
     VitamuiMenuButtonComponent,
     MatMenuItem,
     NgTemplateOutlet,
-    ListEditorComponent,
+    // The group editor and the list editor import each other: forwardRef breaks the circular dependency
+    forwardRef(() => ListEditorComponent),
     PrimitiveEditorComponent,
     DialogHeaderComponent,
     MatDialogActions,
