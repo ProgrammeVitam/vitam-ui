@@ -125,6 +125,52 @@ class VitamClientConfigurationTest {
     }
 
     @Test
+    void shouldFindTheConfigurationInTheConfigurationFolderFirst(@TempDir final Path folder) throws IOException {
+        final Path file = Files.writeString(folder.resolve("folder-client.conf"), "serverHost: localhost");
+        final String previous = System.getProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY);
+        System.setProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY, folder.toString());
+        try {
+            assertThat(VitamClientConfiguration.find("folder-client.conf")).isEqualTo(file);
+        } finally {
+            restore(previous);
+        }
+    }
+
+    @Test
+    void shouldFindTheConfigurationInTheClasspathWhenNotInTheConfigurationFolder(@TempDir final Path folder)
+        throws IOException {
+        final Path classpath = Files.createDirectory(folder.resolve("classpath"));
+        final Path file = Files.writeString(classpath.resolve("classpath-client.conf"), "serverHost: localhost");
+        final String previous = System.getProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY);
+        System.setProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY, folder.toString());
+        final Thread thread = Thread.currentThread();
+        final ClassLoader previousClassLoader = thread.getContextClassLoader();
+        try (URLClassLoader classLoader = new URLClassLoader(new URL[] { classpath.toUri().toURL() }, null)) {
+            thread.setContextClassLoader(classLoader);
+
+            assertThat(VitamClientConfiguration.find("classpath-client.conf")).isEqualTo(file);
+        } finally {
+            thread.setContextClassLoader(previousClassLoader);
+            restore(previous);
+        }
+    }
+
+    @Test
+    void shouldReportAConfigurationFoundNowhere() {
+        assertThatThrownBy(() -> VitamClientConfiguration.find("missing-client.conf"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("missing-client.conf not found");
+    }
+
+    private static void restore(final String configFolder) {
+        if (configFolder == null) {
+            System.clearProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY);
+        } else {
+            System.setProperty(VitamClientConfiguration.CONFIG_FOLDER_PROPERTY, configFolder);
+        }
+    }
+
+    @Test
     void shouldVerifyTheHostnameByDefault() {
         assertThat(
             new VitamClientConfiguration("localhost", 8443, true, null, null).isHostnameVerificationEnabled()
