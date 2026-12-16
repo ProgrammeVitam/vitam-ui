@@ -42,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -76,6 +77,24 @@ class VitamClientConfigurationTest {
             new VitamClientConfiguration.KeyStoreFile("/vitamui/conf/keystore_ingest.p12", "changeit")
         );
         assertThat(configuration.sslConfiguration().truststore()).hasSize(1);
+    }
+
+    @Test
+    void shouldNeverWriteTheKeystorePasswords() {
+        final VitamClientConfiguration configuration = new VitamClientConfiguration(
+            "localhost",
+            8443,
+            true,
+            new VitamClientConfiguration.SslConfiguration(
+                List.of(new VitamClientConfiguration.KeyStoreFile("/vitamui/conf/keystore.p12", "keystore-secret")),
+                List.of(new VitamClientConfiguration.KeyStoreFile("/vitamui/conf/truststore.jks", "truststore-secret"))
+            ),
+            null
+        );
+
+        assertThat(configuration.toString())
+            .contains("/vitamui/conf/keystore.p12", "/vitamui/conf/truststore.jks")
+            .doesNotContain("keystore-secret", "truststore-secret");
     }
 
     @Test
