@@ -37,6 +37,7 @@
 package fr.gouv.vitamui.commons.vitam.client;
 
 import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
@@ -64,14 +65,26 @@ public class VitamHttpClient implements AutoCloseable {
 
     private static final int DEFAULT_MAX_CONNECTIONS = 200;
     private static final Timeout CONNECT_TIMEOUT = Timeout.ofSeconds(30);
+    /** As the read timeout of the Vitam Java clients: an upload, or Vitam computing a response, can take long. */
+    static final Timeout RESPONSE_TIMEOUT = Timeout.ofHours(24);
+    /** As the Vitam Java clients: maximum wait for a free connection of the pool. */
+    static final Timeout CONNECTION_REQUEST_TIMEOUT = Timeout.ofSeconds(60);
 
     private final String baseUrl;
     private final CloseableHttpClient httpClient;
     private final ClientHttpRequestFactory requestFactory;
 
     public VitamHttpClient(final VitamClientConfiguration configuration) {
+        this(configuration, RESPONSE_TIMEOUT, CONNECTION_REQUEST_TIMEOUT);
+    }
+
+    VitamHttpClient(
+        final VitamClientConfiguration configuration,
+        final Timeout responseTimeout,
+        final Timeout connectionRequestTimeout
+    ) {
         this.baseUrl = configuration.baseUrl();
-        this.httpClient = buildHttpClient(configuration);
+        this.httpClient = buildHttpClient(configuration, responseTimeout, connectionRequestTimeout);
         this.requestFactory = new HttpComponentsClientHttpRequestFactory(httpClient);
     }
 
@@ -89,13 +102,21 @@ public class VitamHttpClient implements AutoCloseable {
         httpClient.close();
     }
 
-    private static CloseableHttpClient buildHttpClient(final VitamClientConfiguration configuration) {
+    private static CloseableHttpClient buildHttpClient(
+        final VitamClientConfiguration configuration,
+        final Timeout responseTimeout,
+        final Timeout connectionRequestTimeout
+    ) {
         final PoolingHttpClientConnectionManagerBuilder connectionManager =
             PoolingHttpClientConnectionManagerBuilder.create()
                 .setMaxConnTotal(DEFAULT_MAX_CONNECTIONS)
                 .setMaxConnPerRoute(DEFAULT_MAX_CONNECTIONS)
-                // No socket timeout: an upload, or Vitam computing a response, can take long.
-                .setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(CONNECT_TIMEOUT).build());
+                .setDefaultConnectionConfig(
+                    ConnectionConfig.custom()
+                        .setConnectTimeout(CONNECT_TIMEOUT)
+                        .setSocketTimeout(responseTimeout)
+                        .build()
+                );
         if (configuration.secure()) {
             connectionManager.setTlsSocketStrategy(
                 new DefaultClientTlsStrategy(
@@ -104,7 +125,15 @@ public class VitamHttpClient implements AutoCloseable {
                 )
             );
         }
-        return HttpClients.custom().setConnectionManager(connectionManager.build()).build();
+        return HttpClients.custom()
+            .setConnectionManager(connectionManager.build())
+            .setDefaultRequestConfig(
+                RequestConfig.custom()
+                    .setConnectionRequestTimeout(connectionRequestTimeout)
+                    .setResponseTimeout(responseTimeout)
+                    .build()
+            )
+            .build();
     }
 
     private static SSLContext buildSslContext(final VitamClientConfiguration.SslConfiguration sslConfiguration) {
