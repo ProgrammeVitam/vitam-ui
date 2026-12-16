@@ -92,6 +92,17 @@ describe('EllipsisDirective', () => {
     expect(show).toHaveBeenCalled();
   });
 
+  it('should take the current text before a long press can open the tooltip', () => {
+    setTruncated(true);
+    fixture.detectChanges();
+
+    // E.g. a reused row of a virtual list displays another label
+    host.textContent = 'Another long text';
+    host.dispatchEvent(new Event('touchstart'));
+
+    expect(matTooltip.message).toBe('Another long text');
+  });
+
   it('should hide the tooltip on mouse leave and on click', () => {
     setTruncated(true);
     fixture.detectChanges();

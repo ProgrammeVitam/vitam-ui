@@ -82,6 +82,12 @@ export class EllipsisDirective implements OnInit, AfterViewInit {
     if (this.isTruncated && !wasTooltipListening) this.matTooltip.show();
   }
 
+  /** A long press opens the tooltip on touch screens, without any mouseenter: its message must be the current text */
+  @HostListener('touchstart')
+  onTouchStart() {
+    this.checkTruncation();
+  }
+
   @HostListener('mouseleave')
   @HostListener('click')
   onMouseLeave() {

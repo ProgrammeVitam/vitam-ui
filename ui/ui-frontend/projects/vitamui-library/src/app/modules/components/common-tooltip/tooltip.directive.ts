@@ -35,7 +35,8 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { coerceBooleanProperty, coerceNumberProperty } from '@angular/cdk/coercion';
-import { Directive, effect, inject, input } from '@angular/core';
+import { FocusMonitor } from '@angular/cdk/a11y';
+import { Directive, effect, ElementRef, inject, input } from '@angular/core';
 import { MatTooltip, TooltipPosition as MatTooltipPosition } from '@angular/material/tooltip';
 import { provideTooltipFollowingOrigin } from './tooltip-follow-origin';
 import type { TooltipPosition } from './TooltipPosition.enum';
@@ -64,6 +65,8 @@ const MAT_TOOLTIP_POSITIONS: Record<TooltipPosition, MatTooltipPosition> = {
 })
 export class TooltipDirective {
   private readonly matTooltip = inject(MatTooltip, { self: true });
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly focusMonitor = inject(FocusMonitor);
 
   readonly text = input<string>(undefined, { alias: 'vitamuiTooltip' });
   /** Displays the light variant: white background, colored border and text. */
@@ -74,6 +77,11 @@ export class TooltipDirective {
   readonly vitamuiTooltipShowDelay = input(0, { transform: (value: unknown) => coerceNumberProperty(value, 0) });
   /** Disables the display of the tooltip. */
   readonly disabled = input<boolean, any>(false, { alias: 'vitamuiTooltipDisabled', transform: coerceBooleanProperty });
+  /**
+   * Also displays the tooltip when the keyboard focuses an element inside the host, e.g. the input of a toggle:
+   * MatTooltip only follows the focus of the host itself.
+   */
+  readonly focusWithin = input(false, { alias: 'vitamuiTooltipFocusWithin', transform: coerceBooleanProperty });
 
   constructor() {
     effect(() => (this.matTooltip.message = this.text()));
@@ -81,6 +89,18 @@ export class TooltipDirective {
     effect(() => (this.matTooltip.tooltipClass = [this.vitamuiTooltipClass() ?? '', this.outline() ? 'outline' : ''].join(' ').trim()));
     effect(() => (this.matTooltip.showDelay = this.vitamuiTooltipShowDelay()));
     effect(() => (this.matTooltip.disabled = this.disabled()));
+    effect((onCleanup) => {
+      if (!this.focusWithin()) return;
+      const host = this.elementRef.nativeElement;
+      const subscription = this.focusMonitor.monitor(host, true).subscribe((origin) => {
+        if (origin === 'keyboard') this.matTooltip.show();
+        else if (!origin) this.matTooltip.hide(0);
+      });
+      onCleanup(() => {
+        subscription.unsubscribe();
+        this.focusMonitor.stopMonitoring(host);
+      });
+    });
   }
 
   show(delay?: number) {

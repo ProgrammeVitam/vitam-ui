@@ -14,6 +14,7 @@
             @if (permission.readPermission) {
               <vitamui-slide-toggle
                 [vitamuiTooltip]="permission.readPermission.description"
+                vitamuiTooltipFocusWithin
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.readPermission, 'read')]"
                 (change)="onSubmit()"
               >
@@ -24,6 +25,7 @@
             @if (permission.writePermission) {
               <vitamui-slide-toggle
                 [vitamuiTooltip]="permission.writePermission.description"
+                vitamuiTooltipFocusWithin
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.writePermission, 'update')]"
                 (change)="onSubmit()"
               >
@@ -34,6 +36,7 @@
             @if (permission.deletePermission) {
               <vitamui-slide-toggle
                 [vitamuiTooltip]="permission.deletePermission.description"
+                vitamuiTooltipFocusWithin
                 [formField]="permissionsForm[getPermissionString(permission.service, permission.deletePermission, 'delete')]"
                 (change)="onSubmit()"
               >

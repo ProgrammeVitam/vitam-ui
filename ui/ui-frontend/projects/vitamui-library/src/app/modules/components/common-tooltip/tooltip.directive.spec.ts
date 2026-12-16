@@ -34,6 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
+import { FocusMonitor } from '@angular/cdk/a11y';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -118,5 +119,59 @@ describe('TooltipDirective', () => {
 
     expect(matTooltip.message).toBe('');
     expect(host.classList).not.toContain('tooltip-trigger');
+  });
+});
+
+@Component({
+  template: `<label [vitamuiTooltip]="'Tooltip text'" [vitamuiTooltipFocusWithin]="focusWithin()"><input type="checkbox" /></label>`,
+  imports: [TooltipDirective],
+})
+class FocusWithinHostComponent {
+  readonly focusWithin = signal(true);
+}
+
+describe('TooltipDirective with vitamuiTooltipFocusWithin', () => {
+  let fixture: ComponentFixture<FocusWithinHostComponent>;
+  let input: HTMLInputElement;
+  let matTooltip: MatTooltip;
+  let focusMonitor: FocusMonitor;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(FocusWithinHostComponent);
+    const debugElement = fixture.debugElement.query(By.directive(TooltipDirective));
+    input = debugElement.nativeElement.querySelector('input');
+    matTooltip = debugElement.injector.get(MatTooltip);
+    focusMonitor = TestBed.inject(FocusMonitor);
+  });
+
+  it('should be displayed when the keyboard focuses an element inside the host, and hidden on blur', () => {
+    fixture.detectChanges();
+    const show = vi.spyOn(matTooltip, 'show');
+    const hide = vi.spyOn(matTooltip, 'hide');
+
+    focusMonitor.focusVia(input, 'keyboard');
+    input.blur();
+
+    expect(show).toHaveBeenCalled();
+    expect(hide).toHaveBeenCalledWith(0);
+  });
+
+  it('should not be displayed when an element inside the host is focused with the mouse', () => {
+    fixture.detectChanges();
+    const show = vi.spyOn(matTooltip, 'show');
+
+    focusMonitor.focusVia(input, 'mouse');
+
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it('should not follow the focus inside the host by default', () => {
+    fixture.componentInstance.focusWithin.set(false);
+    fixture.detectChanges();
+    const show = vi.spyOn(matTooltip, 'show');
+
+    focusMonitor.focusVia(input, 'keyboard');
+
+    expect(show).not.toHaveBeenCalled();
   });
 });
