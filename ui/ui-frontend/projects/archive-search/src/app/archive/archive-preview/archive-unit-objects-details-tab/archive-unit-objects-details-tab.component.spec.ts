@@ -37,13 +37,18 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { NO_ERRORS_SCHEMA, SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import {
   AccessContract,
   AccessContractService,
   ApiUnitObject,
   DescriptionLevel,
+  LoggerModule,
+  MetadataDto,
   ObjectQualifierType,
+  ObjectMetadataViewerComponent,
   TenantSelectionService,
   Unit,
   VersionWithQualifierDto,
@@ -88,8 +93,9 @@ describe('ArchiveUnitObjectsDetailsTabComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ArchiveUnitObjectsDetailsTabComponent],
+      imports: [ArchiveUnitObjectsDetailsTabComponent, LoggerModule.forRoot()],
       providers: [
+        provideTranslateService(),
         { provide: ArchiveService, useValue: archiveServiceSpy },
         { provide: TenantSelectionService, useValue: tenantSelectionServiceSpy },
         { provide: Clipboard, useValue: clipboardSpy },
@@ -204,6 +210,43 @@ describe('ArchiveUnitObjectsDetailsTabComponent', () => {
 
     // Then
     expect(response).toBeFalsy();
+  });
+
+  describe('object metadata', () => {
+    const textMetadata = { Text: { Author: ['Jean Dupont'] } } as unknown as MetadataDto;
+    const audioMetadata = { Audio: { Codec: ['MP3'] } } as unknown as MetadataDto;
+
+    function displayObjects(...versions: Partial<VersionWithQualifierDto>[]) {
+      fixture.componentRef.setInput('archiveUnit', {
+        '#allunitups': [],
+        '#id': 'archiveUnitTestID',
+        '#unitType': null,
+        '#unitups': [],
+        '#opi': '',
+        Title_: { fr: 'Teste', en: 'Test' },
+        objectGroup: {
+          '#id': 'objectGroupId',
+          versionsWithQualifiers: versions.map((version) => ({ qualifier: ObjectQualifierType.BINARYMASTER, opened: true, ...version })),
+        } as ApiUnitObject,
+      } as Unit);
+      fixture.detectChanges();
+    }
+
+    function viewers(): ObjectMetadataViewerComponent[] {
+      return fixture.debugElement.queryAll(By.directive(ObjectMetadataViewerComponent)).map((viewer) => viewer.componentInstance);
+    }
+
+    it('should display the metadata of each object', () => {
+      displayObjects({ version: 1, Metadata: textMetadata }, { version: 2, Metadata: audioMetadata });
+
+      expect(viewers().map((viewer) => viewer.metadata())).toEqual([textMetadata, audioMetadata]);
+    });
+
+    it('should not display metadata for an object without', () => {
+      displayObjects({ version: 1 });
+
+      expect(viewers().length).toBe(0);
+    });
   });
 
   function newVersionWithQualifier(qualifier: ObjectQualifierType, version: number): VersionWithQualifierDto {

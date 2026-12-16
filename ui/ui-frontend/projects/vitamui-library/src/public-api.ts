@@ -322,6 +322,7 @@ export * from './app/modules/vitamui-table/search.service';
 
 export * from './app/modules/archive-unit/components/archive-unit-count/archive-unit-count.component';
 export * from './app/modules/archive-unit/components/archive-unit-viewer/archive-unit-viewer.component';
+export * from './app/modules/archive-unit/components/object-metadata-viewer/object-metadata-viewer.component';
 export * from './app/modules/archive-unit/components/physical-archive-viewer/physical-archive-viewer.component';
 export * from './app/modules/components/accordion/accordion.component';
 export * from './app/modules/components/badge/badge.component';
