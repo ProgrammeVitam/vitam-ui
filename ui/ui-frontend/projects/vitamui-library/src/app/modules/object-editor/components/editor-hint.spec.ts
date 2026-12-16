@@ -93,5 +93,18 @@ describe('Editor hints', () => {
     it('should hide the hint of an invalid control', () => {
       expect(hintOf(render(new FormControl([], Validators.required), 'Format: YYYY-MM-DD'))).toBeUndefined();
     });
+
+    it('should hide the hint while the date field itself is invalid', () => {
+      const fixture = TestBed.createComponent(EditorListDateComponent);
+      fixture.componentRef.setInput('editObject', {
+        control: new FormControl(['not a date']),
+        hint: 'Format: YYYY-MM-DD',
+        pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+        displayRule: { ui: { label: 'Date' } },
+      } as unknown as EditObject);
+      fixture.detectChanges();
+
+      expect(hintOf(fixture.nativeElement)).toBeUndefined();
+    });
   });
 });

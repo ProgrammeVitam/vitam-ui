@@ -54,7 +54,7 @@ import { DatepickerComponent } from '../../components/datepicker/datepicker.comp
       outputType="String"
       format="yyyy-MM-dd"
     ></vitamui-datepicker>
-    @if (editObject().hint && editObject().control.valid) {
+    @if (editObject().hint && control.valid && editObject().control.valid) {
       <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
         editObject().hint | translate
       }}</vitamui-information-bloc>
