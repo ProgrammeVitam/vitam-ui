@@ -40,11 +40,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class VitamClientConfigurationTest {
 
@@ -95,6 +101,27 @@ class VitamClientConfigurationTest {
         assertThat(configuration.toString())
             .contains("/vitamui/conf/keystore.p12", "/vitamui/conf/truststore.jks")
             .doesNotContain("keystore-secret", "truststore-secret");
+    }
+
+    @Test
+    void shouldExplainThatAConfigurationInAJarCannotBeRead(@TempDir final Path folder) throws IOException {
+        final Path jar = folder.resolve("conf.jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar))) {
+            out.putNextEntry(new JarEntry("jar-client.conf"));
+            out.write("serverHost: localhost".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        final Thread thread = Thread.currentThread();
+        final ClassLoader previous = thread.getContextClassLoader();
+        try (URLClassLoader classLoader = new URLClassLoader(new URL[] { jar.toUri().toURL() }, null)) {
+            thread.setContextClassLoader(classLoader);
+
+            assertThatThrownBy(() -> VitamClientConfiguration.find("jar-client.conf"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must be a file");
+        } finally {
+            thread.setContextClassLoader(previous);
+        }
     }
 
     @Test
