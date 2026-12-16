@@ -113,5 +113,11 @@ public record VitamClientConfiguration(
     public record SslConfiguration(List<KeyStoreFile> keystore, List<KeyStoreFile> truststore) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record KeyStoreFile(String keyPath, String keyPassword) {}
+    public record KeyStoreFile(String keyPath, String keyPassword) {
+        /** Without the password, a secret. */
+        @Override
+        public String toString() {
+            return "KeyStoreFile[keyPath=" + keyPath + ", keyPassword=***]";
+        }
+    }
 }
