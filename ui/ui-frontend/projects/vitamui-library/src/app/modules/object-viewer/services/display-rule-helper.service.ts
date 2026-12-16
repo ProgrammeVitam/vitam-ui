@@ -63,6 +63,7 @@ export class DisplayRuleHelperService {
   public toDisplayRule(data: any, path: string = null, configuration = { displayEmptyValues: true }): DisplayRule {
     const type = this.typeService.dataType(data);
     const isPrimitive = type === DisplayObjectType.PRIMITIVE;
+    const isSingleField = isPrimitive || this.typeService.isPrimitiveList(data);
 
     return {
       Path: path,
@@ -70,8 +71,8 @@ export class DisplayRuleHelperService {
         Path: path,
         component: isPrimitive ? 'textfield' : 'group',
         layout: {
-          columns: isPrimitive ? 1 : 2,
-          size: isPrimitive ? 'small' : 'medium',
+          columns: isSingleField ? 1 : 2,
+          size: isSingleField ? 'small' : 'medium',
         },
         open: true,
         display: this.shouldDisplay(data, configuration),
