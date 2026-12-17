@@ -4,7 +4,8 @@ info:
     email: contact@programmevitam.fr
     name: Programme Vitam
   description: |
-    API externe d'accès de Vitam, version 2 : unités archivistiques, groupes d'objets et objets, demandes d'accès, journaux des opérations et journaux des cycles de vie des unités
+    API externe d'accès de Vitam, version 2 : unités archivistiques, groupes d'objets et objets, demandes d'accès, traitements (exports de DIP, transferts, éliminations, préservations,
+    reclassifications), journaux des opérations et journaux des cycles de vie des unités
     archivistiques et des groupes d'objets.
 
     ## Authentification
@@ -156,6 +157,163 @@ paths:
       - AccessRequests
       x-codegen-request-body-name: references
       x-vitam-permission: accessrequests:check
+  /access-external/v2/dip-exports:
+    post:
+      description: |-
+        Lance l'export (DIP, Dissemination Information Package) des unités archivistiques sélectionnées par la requête DSL de sélection multiple (SELECT_MULTIPLE) du champ dslRequest de la requête, avec les options de l'export (versions d'objets à exporter, journaux du cycle de vie, seuil de taille, version SEDA...). Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}). Le DIP se télécharge ensuite par GET /dip-exports/{id}/dip, avec cet identifiant, une fois le workflow terminé.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createDipExport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DipRequest"
+        description: "Requête d'export : requête DSL (dslRequest) et options de l'export"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : version SEDA invalide, version d'objets\
+            \ ambiguë ou refus du service interne (corps VitamError JSON)."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris une requête DSL invalide (corps\
+            \ VitamError JSON)."
+      summary: Lancer l'export d'un DIP
+      tags:
+      - DipExports
+      x-codegen-request-body-name: request
+      x-vitam-permission: dipexport:create
+  /access-external/v2/dip-exports/{id}/dip:
+    get:
+      description: |-
+        Télécharge, en flux, le DIP produit par l'export dont l'identifiant d'opération est donné (X-Request-Id de la réponse à POST /dip-exports). Les erreurs sont retournées en corps VitamError JSON.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: downloadDip
+      parameters:
+      - description: Identifiant de l'opération d'export (X-Request-Id de la création)
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Contenu du DIP (archive)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "DIP introuvable : identifiant inconnu, ou export pas encore\
+            \ terminé (corps VitamError JSON)."
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Télécharger un DIP
+      tags:
+      - DipExports
+      x-vitam-permission: dipexport:id:dip:read
+  /access-external/v2/elimination/actions:
+    post:
+      description: |-
+        Lance l'élimination définitive, à la date donnée, des unités archivistiques sélectionnées par la requête DSL (BATCH_PROCESSING) du champ dslRequest : opération irréversible sur les unités éliminables. Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createEliminationAction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EliminationRequestBody"
+        description: "Requête DSL de sélection des unités (dslRequest) et date de\
+          \ référence (date, AAAA-MM-JJ)"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL ou date absente ou invalide,\
+            \ ou refus du service interne (corps VitamError JSON)."
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Lancer l'élimination définitive d'unités archivistiques
+      tags:
+      - Elimination
+      x-codegen-request-body-name: request
+      x-vitam-permission: elimination:action
+  /access-external/v2/elimination/analyses:
+    post:
+      description: |-
+        Lance l'analyse de l'élimination, à la date donnée, des unités archivistiques sélectionnées par la requête DSL (BATCH_PROCESSING) du champ dslRequest : elle ne supprime rien et produit un rapport. Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createEliminationAnalysis
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EliminationRequestBody"
+        description: "Requête DSL de sélection des unités (dslRequest) et date de\
+          \ référence (date, AAAA-MM-JJ)"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : requête DSL ou date absente ou invalide,\
+            \ ou refus du service interne (corps VitamError JSON)."
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Lancer une analyse d'élimination
+      tags:
+      - Elimination
+      x-codegen-request-body-name: request
+      x-vitam-permission: elimination:analysis
   /access-external/v2/logbook-operations/search:
     post:
       description: |-
@@ -482,6 +640,85 @@ paths:
       - Objects
       x-codegen-request-body-name: query
       x-vitam-permission: objects:stream
+  /access-external/v2/preservations:
+    post:
+      description: |-
+        Lance le workflow de préservation (application d'un scénario de préservation) sur les objets des unités archivistiques sélectionnées par la requête DSL du champ dslQuery. Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}). Le statut HTTP est 200 (et non 202 comme pour les autres traitements).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createPreservation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreservationRequest"
+        description: "Requête de préservation : requête DSL (dslQuery), scénario (scenarioId),\
+          \ usages et version"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne ou refus du service interne (corps VitamError
+            JSON).
+      summary: Lancer une préservation
+      tags:
+      - Preservations
+      x-codegen-request-body-name: request
+      x-vitam-permission: preservation:update
+  /access-external/v2/reclassifications:
+    post:
+      description: |-
+        Lance la reclassification (rattachements et détachements d'unités archivistiques dans le graphe) décrite par une liste de requêtes DSL de reclassification (RECLASSIFICATION_QUERY) : chacune porte $roots, $query (une requête) et $action (ajouts et retraits de #unitups). Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createReclassification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+        description: Liste des requêtes DSL de reclassification
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Lancer une reclassification
+      tags:
+      - Reclassifications
+      x-codegen-request-body-name: queries
+      x-vitam-permission: reclassification:update
   /access-external/v2/storage-access-logs/exports:
     post:
       description: |-
@@ -527,6 +764,127 @@ paths:
       - Objects
       x-codegen-request-body-name: params
       x-vitam-permission: storageaccesslog:read:binary
+  /access-external/v2/transfers:
+    post:
+      description: |-
+        Lance le transfert (génération d'un SIP) des unités archivistiques sélectionnées par la requête DSL de sélection multiple (SELECT_MULTIPLE) du champ dslRequest de la requête. Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}). Le SIP se télécharge ensuite par GET /transfers/{id}/sip. Le champ transferRequestParameters est obligatoire en pratique : son absence provoque une erreur interne (500). Version du standard SEDA du bordereau (2.1, 2.2 ou 2.3) ; 2.3 par défaut.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createTransfer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+        description: "Requête de transfert : requête DSL (dslRequest), paramètres\
+          \ du transfert (transferRequestParameters, obligatoires) et options"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête refusée : version SEDA invalide ou refus du service\
+            \ interne (corps VitamError JSON)."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris une requête DSL invalide (corps\
+            \ VitamError JSON)."
+      summary: Lancer un transfert d'archives
+      tags:
+      - Transfers
+      x-codegen-request-body-name: request
+      x-vitam-permission: transfers:create
+  /access-external/v2/transfers/replies:
+    post:
+      description: |-
+        Lance le workflow de prise en compte de la réponse du service d'archives destinataire à un transfert (message SEDA ArchiveTransferReply, ATR) : le message XML est le corps de la requête (Content-Type application/xml). Le traitement est un workflow asynchrone : la réponse indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}). Le statut HTTP reprend l'état du workflow au retour de l'appel (202 s'il est en cours, 200 s'il est déjà terminé).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createTransferReply
+      requestBody:
+        content:
+          application/xml:
+            schema:
+              type: string
+              format: binary
+        description: Message XML SEDA ArchiveTransferReply (ATR) du service d'archives
+          destinataire
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne, y compris un message XML invalide (corps VitamError\
+            \ JSON)."
+      summary: Lancer le traitement d'une réponse à un transfert
+      tags:
+      - Transfers
+      x-codegen-request-body-name: atr
+      x-vitam-permission: transfers:reply
+  /access-external/v2/transfers/{id}/sip:
+    get:
+      description: |-
+        Télécharge, en flux, le SIP produit par le transfert dont l'identifiant d'opération est donné (X-Request-Id de la réponse à POST /transfers). Les erreurs sont retournées en corps VitamError JSON.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: downloadTransferSip
+      parameters:
+      - description: Identifiant de l'opération de transfert (X-Request-Id de la création)
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Contenu du SIP (archive)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "SIP introuvable : identifiant inconnu, ou transfert pas encore\
+            \ terminé (corps VitamError JSON)."
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Télécharger le SIP d'un transfert
+      tags:
+      - Transfers
+      x-vitam-permission: transfers:id:sip:read
   /access-external/v2/units/bulk-updates:
     post:
       description: |-
@@ -1409,6 +1767,25 @@ components:
       required:
       - accessRequestId
       - storageStrategyId
+    DataObjectVersions:
+      type: object
+      properties:
+        dataObjectVersions:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        dataObjectVersionsPatterns:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              enum:
+              - LAST
+              - ALL
+              - FIRST
+            uniqueItems: true
     DatabaseCursor:
       type: object
       properties:
@@ -1437,6 +1814,57 @@ components:
             format: int32
         UsageName:
           type: string
+    DipRequest:
+      type: object
+      properties:
+        dataObjectVersionToExport:
+          $ref: "#/components/schemas/DataObjectVersions"
+        dipExportType:
+          type: string
+          enum:
+          - MINIMAL
+          - FULL
+        dipRequestParameters:
+          $ref: "#/components/schemas/DipRequestParameters"
+        dslRequest: {}
+        exportWithLogBookLFC:
+          type: boolean
+        exportWithTree:
+          type: boolean
+        exportWithoutObjects:
+          type: boolean
+        maxSizeThreshold:
+          type: integer
+          format: int64
+        sedaVersion:
+          type: string
+        useOriginalFilenames:
+          type: boolean
+    DipRequestParameters:
+      type: object
+      properties:
+        archivalAgencyIdentifier:
+          type: string
+        archivalAgreement:
+          type: string
+        authorizationRequestReplyIdentifier:
+          type: string
+        comment:
+          type: string
+        messageRequestIdentifier:
+          type: string
+        originatingAgencyIdentifier:
+          type: string
+        requesterIdentifier:
+          type: string
+        submissionAgencyIdentifier:
+          type: string
+    EliminationRequestBody:
+      type: object
+      properties:
+        date:
+          type: string
+        dslRequest: {}
     FacetBucket:
       type: object
       properties:
@@ -1647,6 +2075,21 @@ components:
           type: string
         targetOriginatingAgency:
           type: string
+    PreservationRequest:
+      type: object
+      properties:
+        dslQuery: {}
+        scenarioId:
+          type: string
+        sourceUsage:
+          type: string
+        targetUsage:
+          type: string
+        version:
+          type: string
+          enum:
+          - FIRST
+          - LAST
     RequestResponseOKAccessRequestReference:
       type: object
       properties:
@@ -1927,6 +2370,44 @@ components:
       required:
       - accessRequestStatus
       - objectAccessRequest
+    TransferRequest:
+      type: object
+      properties:
+        dataObjectVersionToExport:
+          $ref: "#/components/schemas/DataObjectVersions"
+        dslRequest: {}
+        maxSizeThreshold:
+          type: integer
+          format: int64
+        sedaVersion:
+          type: string
+        transferRequestParameters:
+          $ref: "#/components/schemas/TransferRequestParameters"
+        transferWithLogBookLFC:
+          type: boolean
+        transferWithoutObjects:
+          type: boolean
+    TransferRequestParameters:
+      type: object
+      properties:
+        archivalAgencyIdentifier:
+          type: string
+        archivalAgreement:
+          type: string
+        comment:
+          type: string
+        originatingAgencyIdentifier:
+          type: string
+        relatedTransferReference:
+          type: array
+          items:
+            type: string
+        submissionAgencyIdentifier:
+          type: string
+        transferRequestReplyIdentifier:
+          type: string
+        transferringAgency:
+          type: string
     VitamError:
       type: object
       properties:

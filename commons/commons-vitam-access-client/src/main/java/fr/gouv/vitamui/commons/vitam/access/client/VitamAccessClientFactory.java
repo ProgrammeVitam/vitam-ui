@@ -37,8 +37,13 @@
 package fr.gouv.vitamui.commons.vitam.access.client;
 
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.AccessRequestsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.DipExportsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.EliminationApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.ObjectsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.PreservationsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.ReclassificationsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.TransfersApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.UnitsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.invoker.ApiClient;
 import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
@@ -56,7 +61,11 @@ import java.io.IOException;
  * {@link #logbookApi(VitamCallContext)} (operations) or {@link #logbookApi(VitamCallContext, AccessContractId)}
  * (life cycles, which need an access contract), or {@link #unitsApi(VitamCallContext, AccessContractId)} (archive units),
  * {@link #objectsApi(VitamCallContext, AccessContractId)} (object groups and binary objects) or
- * {@link #accessRequestsApi(VitamCallContext, AccessContractId)} (access requests to the objects on asynchronous offers).
+ * {@link #accessRequestsApi(VitamCallContext, AccessContractId)} (access requests to the objects on asynchronous offers),
+ * or the workflows started on archive units: {@link #dipExportsApi(VitamCallContext, AccessContractId)},
+ * {@link #transfersApi(VitamCallContext, AccessContractId)}, {@link #eliminationApi(VitamCallContext, AccessContractId)},
+ * {@link #preservationsApi(VitamCallContext, AccessContractId)} and
+ * {@link #reclassificationsApi(VitamCallContext, AccessContractId)}.
  */
 public class VitamAccessClientFactory implements AutoCloseable {
 
@@ -109,6 +118,40 @@ public class VitamAccessClientFactory implements AutoCloseable {
         final ApiClient apiClient = apiClient(context);
         apiClient.addDefaultHeader(X_ACCESS_CONTRACT_ID, accessContract.value());
         return new AccessRequestsApi(apiClient);
+    }
+
+    /** Export of archive units as a DIP, and download of the DIP, always made through an access contract. */
+    public DipExportsApi dipExportsApi(final VitamCallContext context, final AccessContractId accessContract) {
+        return new DipExportsApi(apiClient(context, accessContract));
+    }
+
+    /** Transfer of archive units, download of the transfer SIP and transfer replies (ATR), always made through an access contract. */
+    public TransfersApi transfersApi(final VitamCallContext context, final AccessContractId accessContract) {
+        return new TransfersApi(apiClient(context, accessContract));
+    }
+
+    /** Elimination analyses and actions of archive units, always made through an access contract. */
+    public EliminationApi eliminationApi(final VitamCallContext context, final AccessContractId accessContract) {
+        return new EliminationApi(apiClient(context, accessContract));
+    }
+
+    /** Preservation workflows of archive units, always made through an access contract. */
+    public PreservationsApi preservationsApi(final VitamCallContext context, final AccessContractId accessContract) {
+        return new PreservationsApi(apiClient(context, accessContract));
+    }
+
+    /** Reclassification of archive units, always made through an access contract. */
+    public ReclassificationsApi reclassificationsApi(
+        final VitamCallContext context,
+        final AccessContractId accessContract
+    ) {
+        return new ReclassificationsApi(apiClient(context, accessContract));
+    }
+
+    private ApiClient apiClient(final VitamCallContext context, final AccessContractId accessContract) {
+        final ApiClient apiClient = apiClient(context);
+        apiClient.addDefaultHeader(X_ACCESS_CONTRACT_ID, accessContract.value());
+        return apiClient;
     }
 
     private ApiClient apiClient(final VitamCallContext context) {

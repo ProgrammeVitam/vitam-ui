@@ -41,8 +41,12 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.AccessRequestReference;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.DipRequest;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.EliminationRequestBody;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.PreservationRequest;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.RequestResponseOKLogbookLifecycle;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.RequestResponseOKLogbookOperation;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.TransferRequest;
 import fr.gouv.vitamui.commons.vitam.client.ApplicationSessionId;
 import fr.gouv.vitamui.commons.vitam.client.PersonalCertificate;
 import fr.gouv.vitamui.commons.vitam.client.Tenant;
@@ -158,6 +162,19 @@ class VitamAccessClientFactoryTest {
             BASE_PATH + "/access-requests/deletions",
             exchange -> respond(exchange, 200, "{\"httpCode\":200,\"$results\":[]}")
         );
+        for (final String path : List.of(
+            "/dip-exports",
+            "/transfers",
+            "/elimination/analyses",
+            "/elimination/actions",
+            "/preservations",
+            "/reclassifications"
+        )) {
+            server.createContext(BASE_PATH + path, exchange -> {
+                exchange.getResponseHeaders().add("X-Request-Id", OPERATION_ID);
+                respond(exchange, 202, "{\"httpCode\":202,\"$results\":[]}");
+            });
+        }
         server.createContext(
             BASE_PATH + "/logbook-operations/unknown",
             exchange -> respond(exchange, 404, "{\"httpCode\":404,\"code\":\"404\",\"message\":\"Not found\"}")
@@ -347,5 +364,39 @@ class VitamAccessClientFactoryTest {
             });
         final RecordedRequest request = requests.get("POST " + BASE_PATH + "/access-requests/statuses");
         assertThat(new String(request.body(), StandardCharsets.UTF_8)).startsWith("[{");
+    }
+
+    @Test
+    void shouldSendTheAccessContractToStartTheWorkflowsOnArchiveUnits() {
+        final VitamCallContext context = VitamCallContext.of(new Tenant(4));
+        final AccessContractId contract = new AccessContractId("ContratTNR");
+        final var dsl = new ObjectMapper().createObjectNode().put("dsl", "query");
+
+        factory.dipExportsApi(context, contract).createDipExport(new DipRequest().dslRequest(dsl));
+        factory.transfersApi(context, contract).createTransfer(new TransferRequest().dslRequest(dsl));
+        factory
+            .eliminationApi(context, contract)
+            .createEliminationAnalysis(new EliminationRequestBody().dslRequest(dsl));
+        factory.eliminationApi(context, contract).createEliminationAction(new EliminationRequestBody().dslRequest(dsl));
+        factory.preservationsApi(context, contract).createPreservation(new PreservationRequest().scenarioId("PSC-1"));
+        factory.reclassificationsApi(context, contract).createReclassification(List.of(dsl));
+
+        for (final String path : List.of(
+            "/dip-exports",
+            "/transfers",
+            "/elimination/analyses",
+            "/elimination/actions",
+            "/preservations",
+            "/reclassifications"
+        )) {
+            final RecordedRequest request = requests.get("POST " + BASE_PATH + path);
+            assertThat(request).as(path).isNotNull();
+            assertThat(request.header("X-tenant-id")).as(path).isEqualTo("4");
+            assertThat(request.header("X-access-contract-id")).as(path).isEqualTo("ContratTNR");
+            assertThat(request.header("Content-type")).as(path).startsWith("application/json");
+        }
+        assertThat(
+            new String(requests.get("POST " + BASE_PATH + "/reclassifications").body(), StandardCharsets.UTF_8)
+        ).isEqualTo("[{\"dsl\":\"query\"}]");
     }
 }
