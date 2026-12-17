@@ -285,6 +285,19 @@ class ObjectsVitamHttpTest {
     }
 
     @Test
+    void shouldReturnNoResultWhenNoObjectGroupHasThePersistentIdentifier() throws Exception {
+        answer("/objects/by-persistent-identifier", 200, EMPTY_BODY);
+
+        final RequestResponse<JsonNode> response = persistentIdentifierService.findObjectsByPersistentIdentifier(
+            ARK,
+            vitamContext
+        );
+
+        assertThat(response.isOk()).isTrue();
+        assertThat(response.toJsonNode().get("$results")).isEmpty();
+    }
+
+    @Test
     void shouldThrowNotFoundWhenThePersistentIdentifierOfTheObjectIsUnknown() {
         answer("/objects/by-persistent-identifier", 404, error(404, "Not found"));
 
