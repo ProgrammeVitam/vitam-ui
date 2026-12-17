@@ -71,6 +71,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -416,6 +417,18 @@ public class TransactionService {
 
             // Return the ResponseEntity with status and resource
             return ResponseEntity.status(HttpStatus.OK).headers(headers).body(resource);
-        });
+        })
+            // Nothing writes the SIP in the response when the request is cancelled (client disconnected, timeout)
+            .doOnCancel(() -> closeQuietly(sip))
+            .doOnError(error -> closeQuietly(sip))
+            .doOnDiscard(ResponseEntity.class, response -> closeQuietly(sip));
+    }
+
+    private static void closeQuietly(final VitamFile sip) {
+        try {
+            sip.close();
+        } catch (final IOException e) {
+            LOGGER.debug("Unable to close the SIP streamed from Vitam", e);
+        }
     }
 }
