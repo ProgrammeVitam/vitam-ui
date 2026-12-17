@@ -72,6 +72,7 @@ import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.EvIdAppSessionParser;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.annotation.Nullable;
 import jakarta.ws.rs.core.Response;
@@ -456,28 +457,47 @@ public class LogbookService {
         }
     }
 
-    public Response downloadReport(final String id, final String downloadType, final VitamContext vitamContext)
+    /**
+     * Downloads a report of an operation, as a file streamed from Vitam to be closed by the caller; {@code null} for an
+     * unknown type of report.
+     */
+    public VitamFile downloadReport(final String id, final String downloadType, final VitamContext vitamContext)
         throws VitamClientException {
-        Response response;
         switch (downloadType) {
             case TRANSFER_REPORT:
-                response = accessExternalClient.getTransferById(vitamContext, id);
-                break;
+                return call(
+                    () ->
+                        VitamAccessCalls.toFile(
+                            accessClientFactory
+                                .transfersApi(VitamCallContexts.of(vitamContext), reportAccessContract(vitamContext))
+                                .downloadTransferSipWithResponseSpec(id)
+                        )
+                );
             case DIP_REPORT:
-                response = accessExternalClient.getDIPById(vitamContext, id);
-                break;
+                return call(
+                    () ->
+                        VitamAccessCalls.toFile(
+                            accessClientFactory
+                                .dipExportsApi(VitamCallContexts.of(vitamContext), reportAccessContract(vitamContext))
+                                .downloadDipWithResponseSpec(id)
+                        )
+                );
             case BATCH_REPORT:
-                response = adminExternalClient.downloadBatchReport(vitamContext, id);
-                break;
+                return VitamFile.of(adminExternalClient.downloadBatchReport(vitamContext, id));
             case RULE_REPORT:
-                response = adminExternalClient.downloadRulesReport(vitamContext, id);
-                break;
+                return VitamFile.of(adminExternalClient.downloadRulesReport(vitamContext, id));
             case OBJECT_REPORT:
-                response = downloadAtr(id, vitamContext);
-                break;
+                return VitamFile.of(downloadAtr(id, vitamContext));
             default:
-                response = null;
+                return null;
         }
-        return response;
+    }
+
+    private static AccessContractId reportAccessContract(final VitamContext vitamContext) {
+        final String accessContract = vitamContext.getAccessContract();
+        if (accessContract == null || accessContract.isBlank()) {
+            throw new BadRequestException("The access contract is mandatory to download the DIP or transfer report");
+        }
+        return new AccessContractId(accessContract);
     }
 }

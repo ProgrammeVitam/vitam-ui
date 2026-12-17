@@ -30,8 +30,6 @@ import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AccessExternalClientFactory;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClientFactory;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2Factory;
 import fr.gouv.vitam.collect.external.client.CollectExternalClient;
 import fr.gouv.vitam.collect.external.client.CollectExternalClientFactory;
 import fr.gouv.vitam.common.client.VitamClientFactoryInterface.VitamClientType;
@@ -69,16 +67,6 @@ public abstract class VitamClientConfig {
     @Profile("!test")
     public IngestExternalClient ingestExternalClient() {
         final IngestExternalClientFactory factory = IngestExternalClientFactory.getInstance();
-        if (VitamClientType.MOCK.equals(factory.getVitamClientType())) {
-            throw new InternalServerException("Failed to load Vitam configuration: Vitam client is in MOCK mode");
-        }
-        return factory.getClient();
-    }
-
-    @Bean
-    @Profile("!test")
-    public AccessExternalClientV2 accessExternalClientV2() {
-        final AccessExternalClientV2Factory factory = AccessExternalClientV2Factory.getInstance();
         if (VitamClientType.MOCK.equals(factory.getVitamClientType())) {
             throw new InternalServerException("Failed to load Vitam configuration: Vitam client is in MOCK mode");
         }

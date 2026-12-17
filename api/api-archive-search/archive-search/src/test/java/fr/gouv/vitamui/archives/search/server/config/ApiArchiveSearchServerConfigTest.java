@@ -28,7 +28,6 @@ package fr.gouv.vitamui.archives.search.server.config;
 
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.archives.search.server.searchcriteria.service.SearchCriteriaHistoryService;
 import fr.gouv.vitamui.archives.search.server.service.ArchiveSearchAgenciesService;
@@ -54,9 +53,6 @@ class ApiArchiveSearchServerConfigTest {
 
     @MockitoBean(name = "vitamAccessClientFactory")
     private VitamAccessClientFactory vitamAccessClientFactory;
-
-    @MockitoBean(name = "accessExternalClientV2")
-    private AccessExternalClientV2 accessExternalClientV2;
 
     @MockitoBean(name = "ingestExternalClient")
     private IngestExternalClient ingestExternalClient;

@@ -29,7 +29,6 @@ package fr.gouv.vitamui.ingest.server.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
 import fr.gouv.vitamui.commons.api.download.SignedDownloadTokenService;
@@ -197,20 +196,20 @@ public class ApiIngestServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public ExportDipV2Service exportDipV2Service(final AccessExternalClientV2 accessExternalClientV2) {
-        return new ExportDipV2Service(accessExternalClientV2);
+    public ExportDipV2Service exportDipV2Service(final VitamAccessClientFactory accessClientFactory) {
+        return new ExportDipV2Service(accessClientFactory);
     }
 
     @Bean
-    public TransferRequestService transferRequestService(final AccessExternalClient accessExternalClient) {
-        return new TransferRequestService(accessExternalClient);
+    public TransferRequestService transferRequestService(final VitamAccessClientFactory accessClientFactory) {
+        return new TransferRequestService(accessClientFactory);
     }
 
     @Bean
     public TransferAcknowledgmentService transferAcknowledgmentService(
-        final AccessExternalClient accessExternalClient
+        final VitamAccessClientFactory accessClientFactory
     ) {
-        return new TransferAcknowledgmentService(accessExternalClient);
+        return new TransferAcknowledgmentService(accessClientFactory);
     }
 
     @Bean

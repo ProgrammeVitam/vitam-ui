@@ -29,7 +29,6 @@ package fr.gouv.vitamui.archives.search.server.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitamui.archives.search.common.dto.converter.UpdateArchiveUnitDtoToUpdateMultiQueryConverter;
 import fr.gouv.vitamui.archives.search.common.service.ArchiveUnitService;
 import fr.gouv.vitamui.archives.search.server.converter.RuleOperationsConverter;
@@ -187,20 +186,20 @@ public class ApiArchiveServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public ExportDipV2Service exportDipV2Service(final AccessExternalClientV2 accessExternalClientV2) {
-        return new ExportDipV2Service(accessExternalClientV2);
+    public ExportDipV2Service exportDipV2Service(final VitamAccessClientFactory accessClientFactory) {
+        return new ExportDipV2Service(accessClientFactory);
     }
 
     @Bean
-    public TransferRequestService transferRequestService(final AccessExternalClient accessExternalClient) {
-        return new TransferRequestService(accessExternalClient);
+    public TransferRequestService transferRequestService(final VitamAccessClientFactory accessClientFactory) {
+        return new TransferRequestService(accessClientFactory);
     }
 
     @Bean
     public TransferAcknowledgmentService transferAcknowledgmentService(
-        final AccessExternalClient accessExternalClient
+        final VitamAccessClientFactory accessClientFactory
     ) {
-        return new TransferAcknowledgmentService(accessExternalClient);
+        return new TransferAcknowledgmentService(accessClientFactory);
     }
 
     @Bean

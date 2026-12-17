@@ -38,39 +38,55 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.export.dip.DipRequest;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import org.apache.hc.core5.http.HttpStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 
+/**
+ * Export of archive units as a DIP, with the options of the v2 API of Vitam: the call is made with the client
+ * generated from the access external OpenAPI specification.
+ */
 public class ExportDipV2Service {
 
-    @SuppressWarnings("unused")
-    private static final Logger LOGGER = LoggerFactory.getLogger(ExportDipV2Service.class);
+    private static final String SUBJECT = "DIP export";
 
-    private final AccessExternalClientV2 accessExternalClientV2;
+    private final VitamAccessClientFactory accessClientFactory;
 
-    public ExportDipV2Service(final AccessExternalClientV2 accessExternalClientV2) {
-        this.accessExternalClientV2 = accessExternalClientV2;
+    public ExportDipV2Service(final VitamAccessClientFactory accessClientFactory) {
+        this.accessClientFactory = accessClientFactory;
     }
 
     /**
      * Starts the export of the files of the selected unit archives.
      * @param dipRequest DipRequest used to select units to export as DIP
      * @param vitamContext The vitam context
-     * @return
+     * @return The response of Vitam, the operation identifier being its X-Request-Id header
      * @throws VitamClientException
      */
-
     public RequestResponse<JsonNode> exportDip(final VitamContext vitamContext, final DipRequest dipRequest)
         throws VitamClientException {
-        final RequestResponse<JsonNode> response = accessExternalClientV2.exportDIP(vitamContext, dipRequest);
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+        final var request = VitamAccessCalls.convertRequest(
+            SUBJECT,
+            dipRequest,
+            fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.DipRequest.class
+        );
+        return VitamAccessCalls.call(
+            SUBJECT,
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    SUBJECT,
+                    accessClientFactory
+                        .dipExportsApi(
+                            VitamCallContexts.of(vitamContext),
+                            UnitCommonService.accessContract(vitamContext)
+                        )
+                        .createDipExportWithResponseSpec(request),
+                    JsonNode.class
+                )
+        );
     }
 }

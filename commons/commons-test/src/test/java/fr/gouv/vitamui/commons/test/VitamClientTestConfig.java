@@ -29,7 +29,6 @@ package fr.gouv.vitamui.commons.test;
 
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.collect.external.client.CollectExternalClient;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
@@ -58,12 +57,6 @@ public class VitamClientTestConfig {
     @Primary
     public AdminExternalClient adminExternalClient() {
         return mock(AdminExternalClient.class);
-    }
-
-    @Bean
-    @Primary
-    public AccessExternalClientV2 accessExternalClientV2() {
-        return mock(AccessExternalClientV2.class);
     }
 
     @Bean
