@@ -39,7 +39,6 @@ package fr.gouv.vitamui.pastis.server.config;
 
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.collect.external.client.CollectExternalClient;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
@@ -68,9 +67,6 @@ class ApiPastisServerConfigTest extends AbstractContextConfiguration {
 
     @MockitoBean(name = "vitamAccessClientFactory")
     private VitamAccessClientFactory vitamAccessClientFactory;
-
-    @MockitoBean(name = "accessExternalClientV2")
-    private AccessExternalClientV2 accessExternalClientV2;
 
     @MockitoBean(name = "ingestExternalClient")
     private IngestExternalClient ingestExternalClient;

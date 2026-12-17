@@ -38,7 +38,6 @@ package fr.gouv.vitamui.referential.server.service.config;
 
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
-import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
 import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
@@ -73,9 +72,6 @@ class ApiReferentialServerConfigTest extends AbstractContextConfiguration {
 
     @MockitoBean(name = "ingestExternalClient")
     private IngestExternalClient ingestExternalClient;
-
-    @MockitoBean(name = "accessExternalClientV2")
-    private AccessExternalClientV2 accessExternalClientV2;
 
     @Autowired
     private AccessContractService accessContractService;

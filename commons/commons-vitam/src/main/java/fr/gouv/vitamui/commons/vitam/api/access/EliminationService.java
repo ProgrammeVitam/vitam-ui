@@ -38,66 +38,102 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.elimination.EliminationRequestBody;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import org.apache.hc.core5.http.HttpStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.EliminationApi;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import org.springframework.web.client.RestClient.ResponseSpec;
+
+import java.util.function.BiFunction;
 
 /**
- * Service de lancement des workflows d'élimination d'analyse et d'action
+ * Service de lancement des workflows d'élimination d'analyse et d'action, avec le client généré depuis la
+ * spécification OpenAPI de l'access external de Vitam.
  * Pour plus d'informations : <a href="http://www.programmevitam.fr/ressources/DocCourante/autres/fonctionnel/VITAM_Eliminations.pdf">documentation métier</a>
  */
 public class EliminationService {
 
-    @SuppressWarnings("unused")
-    private static final Logger LOGGER = LoggerFactory.getLogger(EliminationService.class);
+    private static final String SUBJECT = "elimination";
 
-    private final AccessExternalClient accessExternalClient;
+    private final VitamAccessClientFactory accessClientFactory;
 
-    public EliminationService(final AccessExternalClient accessExternalClient) {
-        this.accessExternalClient = accessExternalClient;
+    public EliminationService(final VitamAccessClientFactory accessClientFactory) {
+        this.accessClientFactory = accessClientFactory;
     }
 
     /**
      * Starts the elimination analysis of the units by dsl query.
      * @param vitamContext The vitam context
      * @param eliminationRequestBody The DSL query used to select units to which elimination analysis would be launched
-     * @return
+     * @return The response of Vitam, the operation identifier being its X-Request-Id header
      * @throws VitamClientException
      */
     public RequestResponse<JsonNode> startEliminationAnalysis(
         final VitamContext vitamContext,
         final EliminationRequestBody eliminationRequestBody
     ) throws VitamClientException {
-        final RequestResponse<JsonNode> response = accessExternalClient.startEliminationAnalysis(
+        return start(
+            accessClientFactory,
             vitamContext,
-            eliminationRequestBody
+            eliminationRequestBody,
+            EliminationApi::createEliminationAnalysisWithResponseSpec
         );
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
     }
 
     /**
      * Starts the elimination action of the units by dsl query.
      * @param vitamContext The vitam context
      * @param eliminationRequestBody The DSL query used to select units to which elimination action would be launched
-     * @return
+     * @return The response of Vitam, the operation identifier being its X-Request-Id header
      * @throws VitamClientException
      */
     public RequestResponse<JsonNode> startEliminationAction(
         final VitamContext vitamContext,
         final EliminationRequestBody eliminationRequestBody
     ) throws VitamClientException {
-        final RequestResponse<JsonNode> response = accessExternalClient.startEliminationAction(
+        return start(
+            accessClientFactory,
             vitamContext,
-            eliminationRequestBody
+            eliminationRequestBody,
+            EliminationApi::createEliminationActionWithResponseSpec
         );
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+    }
+
+    /** Starts an elimination workflow; shared with the services that start it by the archive units. */
+    static RequestResponse<JsonNode> start(
+        final VitamAccessClientFactory accessClientFactory,
+        final VitamContext vitamContext,
+        final EliminationRequestBody eliminationRequestBody,
+        final BiFunction<
+            EliminationApi,
+            fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.EliminationRequestBody,
+            ResponseSpec
+        > call
+    ) {
+        final fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.EliminationRequestBody request =
+            VitamAccessCalls.convertRequest(
+                SUBJECT,
+                eliminationRequestBody,
+                fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.EliminationRequestBody.class
+            );
+        return VitamAccessCalls.call(
+            SUBJECT,
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    SUBJECT,
+                    call.apply(
+                        accessClientFactory.eliminationApi(
+                            VitamCallContexts.of(vitamContext),
+                            UnitCommonService.accessContract(vitamContext)
+                        ),
+                        request
+                    ),
+                    JsonNode.class
+                )
+        );
     }
 }

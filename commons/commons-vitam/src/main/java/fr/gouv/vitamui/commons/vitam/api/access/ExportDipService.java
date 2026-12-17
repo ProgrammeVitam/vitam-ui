@@ -38,51 +38,77 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import jakarta.ws.rs.core.Response;
-import org.apache.hc.core5.http.HttpStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.DipExportsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.DataObjectVersions;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.DipRequest;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 
+/**
+ * Export of archive units as a DIP with the DSL query of the v1 API of Vitam, and download of the DIP: the calls are
+ * made with the client generated from the access external OpenAPI specification.
+ */
 public class ExportDipService {
 
-    @SuppressWarnings("unused")
-    private static final Logger LOGGER = LoggerFactory.getLogger(ExportDipService.class);
+    private static final String SUBJECT = "DIP export";
 
-    private final AccessExternalClient accessExternalClient;
+    /** SEDA version and objects exported by default by the v1 export of Vitam. */
+    private static final String DEFAULT_SEDA_VERSION = "2.2";
 
-    public ExportDipService(final AccessExternalClient accessExternalClient) {
-        this.accessExternalClient = accessExternalClient;
+    private final VitamAccessClientFactory accessClientFactory;
+
+    public ExportDipService(final VitamAccessClientFactory accessClientFactory) {
+        this.accessClientFactory = accessClientFactory;
+    }
+
+    private DipExportsApi dipExportsApi(final VitamContext vitamContext) {
+        return accessClientFactory.dipExportsApi(
+            VitamCallContexts.of(vitamContext),
+            UnitCommonService.accessContract(vitamContext)
+        );
     }
 
     /**
-     * Starts the export of the files of the selected unit archives.
+     * Starts the export of the files of the selected unit archives, with the defaults of the v1 export of Vitam (SEDA
+     * 2.2, all the objects versions).
      * @param selectQuery The DSL query used to select units to export as DIP
      * @param vitamContext The vitam context
-     * @return
+     * @return The response of Vitam, the operation identifier being its X-Request-Id header
      * @throws VitamClientException
      */
     public RequestResponse<JsonNode> exportDip(final JsonNode selectQuery, final VitamContext vitamContext)
         throws VitamClientException {
-        final RequestResponse<JsonNode> response = accessExternalClient.exportDIP(vitamContext, selectQuery);
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+        final DipRequest request = new DipRequest()
+            .dslRequest(selectQuery)
+            .sedaVersion(DEFAULT_SEDA_VERSION)
+            .dataObjectVersionToExport(new DataObjectVersions());
+        return VitamAccessCalls.call(
+            SUBJECT,
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    SUBJECT,
+                    dipExportsApi(vitamContext).createDipExportWithResponseSpec(request),
+                    JsonNode.class
+                )
+        );
     }
 
     /**
-     * Get the DIP zip file by operation id.
-     * @param selectQuery The DSL query used to select units to export as DIP
+     * Get the DIP zip file by operation id, streamed from Vitam: to be closed by the caller.
+     * @param operationId The identifier of the export operation
      * @param vitamContext The vitam context
      * @return
      * @throws VitamClientException
      */
-    public Response getDipById(final String operationId, final VitamContext vitamContext) throws VitamClientException {
-        final Response response = accessExternalClient.getDIPById(vitamContext, operationId);
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+    public VitamFile getDipById(final String operationId, final VitamContext vitamContext) throws VitamClientException {
+        return VitamAccessCalls.call(
+            SUBJECT,
+            () -> VitamAccessCalls.toFile(dipExportsApi(vitamContext).downloadDipWithResponseSpec(operationId))
+        );
     }
 }

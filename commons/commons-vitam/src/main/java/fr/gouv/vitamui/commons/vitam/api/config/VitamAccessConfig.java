@@ -105,21 +105,21 @@ public class VitamAccessConfig extends VitamClientConfig {
 
     @Bean
     public ExportDipService getExportDipService() {
-        return new ExportDipService(accessExternalClient());
+        return new ExportDipService(vitamAccessClientFactory());
     }
 
     @Bean
     public ExportDipV2Service getExportDipV2Service() {
-        return new ExportDipV2Service(accessExternalClientV2());
+        return new ExportDipV2Service(vitamAccessClientFactory());
     }
 
     @Bean
     public EliminationService getEliminationService() {
-        return new EliminationService(accessExternalClient());
+        return new EliminationService(vitamAccessClientFactory());
     }
 
     @Bean
     public PreservationService getPreservationService() {
-        return new PreservationService(accessExternalClient());
+        return new PreservationService(vitamAccessClientFactory());
     }
 }

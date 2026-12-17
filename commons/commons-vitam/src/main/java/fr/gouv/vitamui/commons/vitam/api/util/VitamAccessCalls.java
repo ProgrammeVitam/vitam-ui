@@ -36,7 +36,9 @@
  */
 package fr.gouv.vitamui.commons.vitam.api.util;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.error.VitamError;
@@ -68,7 +70,23 @@ public final class VitamAccessCalls {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VitamAccessCalls.class);
 
+    /** Strict: a field of a Vitam request unknown to the specification is an error, not silently dropped. */
+    private static final ObjectMapper REQUEST_MAPPER = new ObjectMapper()
+        .setSerializationInclusion(JsonInclude.Include.NON_NULL);
+
     private VitamAccessCalls() {}
+
+    /**
+     * Converts a request model of the Vitam Java clients to the one generated from the specification, through its JSON
+     * form, serialized as the Vitam clients do (the same names on both sides).
+     */
+    public static <T> T convertRequest(final String subject, final Object request, final Class<T> requestType) {
+        try {
+            return REQUEST_MAPPER.convertValue(request, requestType);
+        } catch (final IllegalArgumentException e) {
+            throw new InternalServerException("Unable to build the request of the Vitam " + subject + " call", e);
+        }
+    }
 
     /**
      * Reads the response, parsing the results as {@code resultType}; the HTTP status and the request id of Vitam are kept.

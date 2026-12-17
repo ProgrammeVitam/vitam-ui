@@ -38,42 +38,58 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.PreservationRequest;
 import fr.gouv.vitam.common.model.RequestResponse;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import org.apache.hc.core5.http.HttpStatus;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 
 /**
- * Service de lancement des workflows de préservation
+ * Service de lancement des workflows de préservation, avec le client généré depuis la spécification OpenAPI de
+ * l'access external de Vitam.
  * Pour plus d'informations : <a href="https://www.programmevitam.fr/vitam-doc/fr/master_9.1.x/sections/preservation.html">documentation métier</a>
  */
 public class PreservationService {
 
-    private final AccessExternalClient accessExternalClient;
+    private static final String SUBJECT = "preservation";
 
-    public PreservationService(final AccessExternalClient accessExternalClient) {
-        this.accessExternalClient = accessExternalClient;
+    private final VitamAccessClientFactory accessClientFactory;
+
+    public PreservationService(final VitamAccessClientFactory accessClientFactory) {
+        this.accessClientFactory = accessClientFactory;
     }
 
     /**
      * Starts the preservation workflow of the units by dsl query.
      * @param vitamContext The vitam context
      * @param preservationRequest The scenario parameters and the DSL query used to select the units to preserve
-     * @return
+     * @return The response of Vitam (200), the operation identifier being its X-Request-Id header
      * @throws VitamClientException
      */
     public RequestResponse<JsonNode> launchPreservation(
         final VitamContext vitamContext,
         final PreservationRequest preservationRequest
     ) throws VitamClientException {
-        final RequestResponse<JsonNode> response = accessExternalClient.launchPreservation(
-            vitamContext,
-            preservationRequest
+        final var request = VitamAccessCalls.convertRequest(
+            SUBJECT,
+            preservationRequest,
+            fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.PreservationRequest.class
         );
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+        return VitamAccessCalls.call(
+            SUBJECT,
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    SUBJECT,
+                    accessClientFactory
+                        .preservationsApi(
+                            VitamCallContexts.of(vitamContext),
+                            UnitCommonService.accessContract(vitamContext)
+                        )
+                        .createPreservationWithResponseSpec(request),
+                    JsonNode.class
+                )
+        );
     }
 }

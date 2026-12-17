@@ -55,6 +55,7 @@ import fr.gouv.vitamui.commons.rest.util.RestUtils;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookLifeCycleResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.iam.server.tenant.service.TenantService;
@@ -295,7 +296,7 @@ public class LogbookController {
         LOGGER.debug("Download the report file for the Vitam operation : {} with download type : {}", id, downloadType);
         LOGGER.debug("Access Contract {} ", accessContractId);
         final VitamContext vitamContext = securityService.buildVitamContext(tenantId, accessContractId);
-        try (Response vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
+        try (VitamFile vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
             String fileName = getDownloadReportFileName(id, downloadType);
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(fileName));
             VitamRestUtils.writeFileResponse(vitamResponse, response);
@@ -414,7 +415,7 @@ public class LogbookController {
         final VitamContext vitamContext = new VitamContext(claims.getTenantId())
             .setAccessContract(claims.getAccessContractId())
             .setApplicationSessionId(claims.getApplicationSessionId());
-        try (Response vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
+        try (VitamFile vitamResponse = logbookService.downloadReport(id, downloadType, vitamContext)) {
             String fileName = getDownloadReportFileName(id, downloadType);
             response.setHeader(RestUtils.CONTENT_DISPOSITION, buildAttachmentContentDisposition(fileName));
             response.setHeader(RestUtils.REFERRER_POLICY, NO_REFERRER_POLICY_VALUE);

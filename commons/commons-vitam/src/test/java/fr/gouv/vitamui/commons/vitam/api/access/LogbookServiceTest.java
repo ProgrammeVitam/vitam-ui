@@ -13,7 +13,6 @@ import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.ws.rs.core.Response;
-import org.apache.commons.io.IOUtils;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,8 +22,6 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -158,35 +155,6 @@ public class LogbookServiceTest {
 
             logbookService.downloadAtr("vitamId", new VitamContext(10));
         });
-    }
-
-    @Test
-    void testDownloadDip_whenExportIsSuccess() throws Exception {
-        logbookService = spy(logbookService);
-        final LogbookOperation operation = new LogbookOperation();
-        operation.setEvTypeProc(DIP_EXPORT);
-
-        final Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getStatus()).thenReturn(Response.Status.OK.getStatusCode());
-        Mockito.when(mockResponse.readEntity(ByteArrayInputStream.class)).thenReturn(
-            new ByteArrayInputStream("test".getBytes(StandardCharsets.UTF_8))
-        );
-        Mockito.when(accessExternalClient.getDIPById(ArgumentMatchers.any(), ArgumentMatchers.any())).thenReturn(
-            mockResponse
-        );
-
-        final Response response = logbookService.downloadReport(
-            "aeeaaaaaaggtywctaanl4al3q2moiyyaaaaq",
-            "dip",
-            new VitamContext(10)
-        );
-        VitamRestUtils.checkResponse(response, Response.Status.OK.getStatusCode());
-
-        String reportContent = IOUtils.toString(
-            response.readEntity(ByteArrayInputStream.class),
-            StandardCharsets.UTF_8
-        );
-        Assertions.assertThat(reportContent).isEqualTo("test");
     }
 
     @Test

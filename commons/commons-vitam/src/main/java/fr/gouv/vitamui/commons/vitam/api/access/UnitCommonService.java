@@ -57,6 +57,7 @@ import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.api.utils.NonSortableFields;
 import fr.gouv.vitamui.commons.vitam.access.client.AccessContractId;
 import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.EliminationApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.ObjectsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.UnitsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.OriginatingAgencyReassignmentRequest;
@@ -65,9 +66,7 @@ import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamResponseHandler;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient.ResponseSpec;
@@ -75,6 +74,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -381,12 +381,12 @@ public class UnitCommonService {
         final EliminationRequestBody eliminationRequest,
         final VitamContext vitamContext
     ) {
-        try {
-            return accessExternalClient.startEliminationAction(vitamContext, eliminationRequest);
-        } catch (final VitamClientException exception) {
-            final String message = "Error while calling vitam : %s".formatted(exception.getMessage());
-            throw new InternalServerException(message, exception);
-        }
+        return EliminationService.start(
+            accessClientFactory,
+            vitamContext,
+            eliminationRequest,
+            EliminationApi::createEliminationActionWithResponseSpec
+        );
     }
 
     public RequestResponse<JsonNode> massUpdateUnits(final VitamContext vitamContext, final JsonNode updateQuery)
@@ -447,9 +447,21 @@ public class UnitCommonService {
      */
     public RequestResponse<JsonNode> reclassification(final VitamContext vitamContext, final JsonNode dslQuery)
         throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.reclassification(vitamContext, dslQuery);
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+        if (dslQuery == null || !dslQuery.isArray()) {
+            throw new BadRequestException("The reclassification queries must be a JSON array");
+        }
+        final List<Object> queries = new ArrayList<>();
+        dslQuery.forEach(queries::add);
+        return call(
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    "reclassification",
+                    accessClientFactory
+                        .reclassificationsApi(VitamCallContexts.of(vitamContext), accessContract(vitamContext))
+                        .createReclassificationWithResponseSpec(queries),
+                    JsonNode.class
+                )
+        );
     }
 
     public RequestResponse<JsonNode> reassignment(
