@@ -108,6 +108,22 @@ class VitamAccessClientFactoryTest {
                 )
         );
         server.createContext(
+            BASE_PATH + "/units/search",
+            exchange ->
+                respond(
+                    exchange,
+                    200,
+                    "{\"httpCode\":200,\"$hits\":{\"total\":1,\"size\":1,\"offset\":0,\"limit\":1}," +
+                    "\"$results\":[{\"#id\":\"" +
+                    UNIT_ID +
+                    "\",\"Title\":\"Unit\"}]}"
+                )
+        );
+        server.createContext(BASE_PATH + "/units/" + UNIT_ID, exchange -> {
+            exchange.getResponseHeaders().add("X-Request-Id", "aeeaaaaaachemhquabfyqamdfcypnoyaaaaq");
+            respond(exchange, 200, "{\"httpCode\":200,\"$results\":[{\"#id\":\"" + UNIT_ID + "\"}]}");
+        });
+        server.createContext(
             BASE_PATH + "/logbook-operations/unknown",
             exchange -> respond(exchange, 404, "{\"httpCode\":404,\"code\":\"404\",\"message\":\"Not found\"}")
         );
@@ -205,5 +221,30 @@ class VitamAccessClientFactoryTest {
     void shouldRefuseAnEmptyAccessContract() {
         assertThatThrownBy(() -> new AccessContractId(" ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AccessContractId(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldSendTheAccessContractToSearchUnits() {
+        final var response = factory
+            .unitsApi(VitamCallContext.of(new Tenant(3)), new AccessContractId("ContratTNR"))
+            .searchUnits(new ObjectMapper().createObjectNode().put("dsl", "query"));
+
+        assertThat(response.get$Results()).singleElement();
+        final RecordedRequest request = requests.get("POST " + BASE_PATH + "/units/search");
+        assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
+        assertThat(request.header("X-tenant-id")).isEqualTo("3");
+        assertThat(new String(request.body(), StandardCharsets.UTF_8)).isEqualTo("{\"dsl\":\"query\"}");
+    }
+
+    @Test
+    void shouldExposeTheRequestIdOfAnUnitUpdate() {
+        final var response = factory
+            .unitsApi(VitamCallContext.of(new Tenant(3)), new AccessContractId("ContratTNR"))
+            .updateUnitWithHttpInfo(UNIT_ID, new ObjectMapper().createObjectNode().put("dsl", "update"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getHeaders().getFirst("X-Request-Id")).isEqualTo("aeeaaaaaachemhquabfyqamdfcypnoyaaaaq");
+        final RecordedRequest request = requests.get("PATCH " + BASE_PATH + "/units/" + UNIT_ID);
+        assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
     }
 }
