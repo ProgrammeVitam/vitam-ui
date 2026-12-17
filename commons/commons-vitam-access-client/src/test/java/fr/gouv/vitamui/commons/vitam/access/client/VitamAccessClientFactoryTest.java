@@ -134,6 +134,27 @@ class VitamAccessClientFactoryTest {
                 )
         );
         server.createContext(
+            BASE_PATH + "/units/" + UNIT_ID + "/object-group/access-requests",
+            exchange ->
+                respond(
+                    exchange,
+                    200,
+                    "{\"httpCode\":200,\"$results\":[{\"accessRequestId\":\"aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq\"," +
+                    "\"storageStrategyId\":\"default\"}]}"
+                )
+        );
+        server.createContext(
+            BASE_PATH + "/access-requests/statuses",
+            exchange ->
+                respond(
+                    exchange,
+                    200,
+                    "{\"httpCode\":200,\"$results\":[{\"accessRequestStatus\":\"READY\"," +
+                    "\"objectAccessRequest\":{\"accessRequestId\":\"aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq\"," +
+                    "\"storageStrategyId\":\"default\"}}]}"
+                )
+        );
+        server.createContext(
             BASE_PATH + "/access-requests/deletions",
             exchange -> respond(exchange, 200, "{\"httpCode\":200,\"$results\":[]}")
         );
@@ -288,5 +309,43 @@ class VitamAccessClientFactoryTest {
         assertThat(request.header("X-tenant-id")).isEqualTo("2");
         assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
         assertThat(new String(request.body(), StandardCharsets.UTF_8)).contains("aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq");
+    }
+
+    @Test
+    void shouldCreateAnAccessRequestOfAnObjectWithItsUsageAndVersion() {
+        final var response = factory
+            .accessRequestsApi(VitamCallContext.of(new Tenant(2)), new AccessContractId("ContratTNR"))
+            .createObjectAccessRequest(UNIT_ID, "BinaryMaster", 1);
+
+        assertThat(response.get$Results())
+            .singleElement()
+            .satisfies(reference -> {
+                assertThat(reference.getAccessRequestId()).isEqualTo("aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq");
+                assertThat(reference.getStorageStrategyId()).isEqualTo("default");
+            });
+        final String path = "POST " + BASE_PATH + "/units/" + UNIT_ID + "/object-group/access-requests";
+        assertThat(requests.get(path).header("X-access-contract-id")).isEqualTo("ContratTNR");
+    }
+
+    @Test
+    void shouldCheckTheStatusesOfTheAccessRequests() {
+        final var reference = new AccessRequestReference();
+        reference.setAccessRequestId("aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq");
+        reference.setStorageStrategyId("default");
+
+        final var response = factory
+            .accessRequestsApi(VitamCallContext.of(new Tenant(2)), new AccessContractId("ContratTNR"))
+            .checkAccessRequestStatuses(List.of(reference));
+
+        assertThat(response.get$Results())
+            .singleElement()
+            .satisfies(status -> {
+                assertThat(status.getAccessRequestStatus().getValue()).isEqualTo("READY");
+                assertThat(status.getObjectAccessRequest().getAccessRequestId()).isEqualTo(
+                    "aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq"
+                );
+            });
+        final RecordedRequest request = requests.get("POST " + BASE_PATH + "/access-requests/statuses");
+        assertThat(new String(request.body(), StandardCharsets.UTF_8)).startsWith("[{");
     }
 }
