@@ -1,0 +1,25 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--vitamui-grey-400);
+  border-radius: 10px;
+
+  mat-radio-button {
+    display: block;
+    width: 100%;
+  }
+}
+
+:host(.vitamui-radio-card--selected) {
+  border-color: var(--vitamui-primary);
+
+  .vitamui-radio-card-title {
+    color: var(--vitamui-primary);
+  }
+}
+
+:host(.vitamui-radio-card--disabled) {
+  background-color: var(--vitamui-grey-200);
+}

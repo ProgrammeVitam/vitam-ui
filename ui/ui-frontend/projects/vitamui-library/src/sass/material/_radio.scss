@@ -82,3 +82,8 @@ mat-radio-group mat-radio-button + *:not(mat-radio-button) {
     }
   }
 }
+
+// Stacks vitamui-radio-card options full-width within a mat-radio-group (use together with gap-*).
+mat-radio-group.vitamui-radio-cards {
+  align-items: stretch;
+}
