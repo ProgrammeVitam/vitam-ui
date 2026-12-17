@@ -111,11 +111,14 @@ public class VitamRestUtils {
     /**
      * Converts the error returned by a client generated from a Vitam OpenAPI specification, as
      * {@link #checkResponse(Response, Integer...)} does for the Vitam Java clients.
+     * <p>
+     * Only the status and the VitamError message are logged as errors: the body may hold tenant data, e.g. the
+     * archive transfer reply of a failed ingest, and is logged at debug level only.
      */
     public static VitamUIException toVitamUIException(final RestClientResponseException exception) {
         final int responseStatus = exception.getStatusCode().value();
         final String body = exception.getResponseBodyAsString();
-        LOGGER.error("Vitam error: status: {}, response body:\n{}", responseStatus, body);
+        LOGGER.debug("Vitam error: status: {}, response body:\n{}", responseStatus, body);
         String vitamMessage = "";
         if (StringUtils.isNotBlank(body)) {
             try {
@@ -125,6 +128,7 @@ public class VitamRestUtils {
                 LOGGER.debug("Vitam response is not in a valid json format");
             }
         }
+        LOGGER.error("Vitam error: status: {}, message: {}", responseStatus, vitamMessage);
         return getException(responseStatus, "status: %d, message: %s".formatted(responseStatus, vitamMessage), null);
     }
 

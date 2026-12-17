@@ -1,5 +1,8 @@
 package fr.gouv.vitamui.commons.vitam.api.util;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.common.model.RequestResponseOK;
@@ -136,6 +139,30 @@ public class VitamRestUtilsTest {
         assertThat(VitamRestUtils.toVitamUIException(error(HttpStatus.INTERNAL_SERVER_ERROR, "")))
             .isInstanceOf(InternalServerException.class)
             .hasMessageContaining("status: 500, message: ");
+    }
+
+    @Test
+    void shouldNeverLogTheBodyOfAVitamErrorAsAnError() {
+        final ch.qos.logback.classic.Logger logger = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(
+            VitamRestUtils.class
+        );
+        final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            VitamRestUtils.toVitamUIException(
+                error(HttpStatus.SERVICE_UNAVAILABLE, "<ArchiveTransferReply><Comment>Secret</Comment>")
+            );
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list)
+            .filteredOn(event -> event.getLevel().isGreaterOrEqual(Level.INFO))
+            .singleElement()
+            .satisfies(
+                event -> assertThat(event.getFormattedMessage()).isEqualTo("Vitam error: status: 503, message: ")
+            );
     }
 
     @Test
