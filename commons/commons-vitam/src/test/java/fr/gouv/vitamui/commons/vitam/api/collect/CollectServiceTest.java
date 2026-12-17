@@ -39,6 +39,7 @@ import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.InvalidOperationException;
 import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.api.exception.UnexpectedSettingsException;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
@@ -49,6 +50,8 @@ import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -58,6 +61,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -371,5 +376,110 @@ class CollectServiceTest {
         assertThatThrownBy(() -> collectService.updateCollectArchiveUnitsWithCsv(vitamContext, TRANSACTION_ID, csv))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("Transaction not found");
+    }
+
+    /** A call of the service that returns nothing: its outcome is only an exception when Vitam refuses it. */
+    private record CallWithoutResponse(
+        String name,
+        String method,
+        String path,
+        BiConsumer<CollectService, VitamContext> call
+    ) {
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    private static Stream<CallWithoutResponse> callsWithoutResponse() {
+        final String transaction = "/transactions/" + TRANSACTION_ID;
+        return Stream.of(
+            new CallWithoutResponse(
+                "deleteProjectById",
+                "DELETE",
+                "/projects/" + PROJECT_ID,
+                (service, context) -> service.deleteProjectById(context, PROJECT_ID)
+            ),
+            new CallWithoutResponse(
+                "validateTransaction",
+                "POST",
+                transaction + "/close",
+                (service, context) -> service.validateTransaction(context, TRANSACTION_ID, null)
+            ),
+            new CallWithoutResponse(
+                "sendTransaction",
+                "POST",
+                transaction + "/send",
+                (service, context) -> service.sendTransaction(context, TRANSACTION_ID)
+            ),
+            new CallWithoutResponse(
+                "reopenTransaction",
+                "POST",
+                transaction + "/reopen",
+                (service, context) -> service.reopenTransaction(context, TRANSACTION_ID)
+            ),
+            new CallWithoutResponse(
+                "abortTransaction",
+                "POST",
+                transaction + "/abort",
+                (service, context) -> service.abortTransaction(context, TRANSACTION_ID)
+            )
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsWithoutResponse")
+    void shouldThrowNotFoundExceptionWhenACallWithoutResponseIsRefusedWith404(final CallWithoutResponse call) {
+        answer(call.path(), json(404, error(404, "Unknown")));
+
+        assertThatThrownBy(() -> call.call().accept(collectService, vitamContext))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("status: 404")
+            .hasMessageContaining("Unknown");
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsWithoutResponse")
+    void shouldThrowInvalidOperationExceptionWhenACallWithoutResponseIsRefusedWith412(final CallWithoutResponse call) {
+        answer(call.path(), json(412, error(412, "Wrong status")));
+
+        assertThatThrownBy(() -> call.call().accept(collectService, vitamContext))
+            .isInstanceOf(InvalidOperationException.class)
+            .hasMessageContaining("status: 412")
+            .hasMessageContaining("Wrong status");
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsWithoutResponse")
+    void shouldThrowInternalServerExceptionWhenACallWithoutResponseFailsWith500(final CallWithoutResponse call) {
+        answer(call.path(), json(500, error(500, "Boom")));
+
+        assertThatThrownBy(() -> call.call().accept(collectService, vitamContext))
+            .isInstanceOf(InternalServerException.class)
+            .hasMessageContaining("status: 500")
+            .hasMessageContaining("Boom");
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsWithoutResponse")
+    void shouldSendTheApplicationIdAndTheTenantWithACallWithoutResponse(final CallWithoutResponse call) {
+        answer(call.path(), new Answer(200, null, null));
+
+        call.call().accept(collectService, vitamContext);
+
+        final RecordedRequest request = requests.get(call.method() + " " + BASE_PATH + call.path());
+        assertThat(request.header("X-application-id")).isEqualTo("MyApplicationId");
+        assertThat(request.header("X-tenant-id")).isEqualTo("1");
+    }
+
+    @ParameterizedTest
+    @MethodSource("callsWithoutResponse")
+    void shouldNotSendAnApplicationIdWhenTheContextHasNone(final CallWithoutResponse call) {
+        answer(call.path(), new Answer(200, null, null));
+
+        call.call().accept(collectService, new VitamContext(1));
+
+        final RecordedRequest request = requests.get(call.method() + " " + BASE_PATH + call.path());
+        assertThat(request.header("X-application-id")).isNull();
     }
 }
