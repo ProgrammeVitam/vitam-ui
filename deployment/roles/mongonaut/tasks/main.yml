@@ -11,6 +11,8 @@
 - name: Install Docker
   include_role:
     name: docker
+    apply:
+      tags: mongonaut
   when: not mongonaut_docker_binary.stat.exists
   tags: mongonaut
 
