@@ -37,13 +37,14 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
-import fr.gouv.vitam.common.database.builder.request.multiple.SelectMultiQuery;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
-import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import jakarta.ws.rs.core.Response;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.ObjectsApi;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -52,47 +53,61 @@ public class ObjectService {
     @SuppressWarnings("unused")
     private static final Logger LOGGER = LoggerFactory.getLogger(ObjectService.class);
 
-    private final AccessExternalClient accessExternalClient;
+    private final VitamAccessClientFactory accessClientFactory;
 
-    public ObjectService(final AccessExternalClient accessExternalClient) {
-        this.accessExternalClient = accessExternalClient;
+    public ObjectService(final VitamAccessClientFactory accessClientFactory) {
+        this.accessClientFactory = accessClientFactory;
+    }
+
+    private ObjectsApi objectsApi(final VitamContext vitamContext) {
+        return accessClientFactory.objectsApi(
+            VitamCallContexts.of(vitamContext),
+            UnitCommonService.accessContract(vitamContext)
+        );
     }
 
     public RequestResponse<JsonNode> searchObjects(final JsonNode dslQuery, final VitamContext vitamContext)
         throws VitamClientException {
-        final RequestResponse<JsonNode> result = accessExternalClient.selectObjects(vitamContext, dslQuery);
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return VitamAccessCalls.call(
+            "objects",
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    "objects",
+                    objectsApi(vitamContext).searchObjectGroupsWithResponseSpec(dslQuery),
+                    JsonNode.class
+                )
+        );
     }
 
+    /** Object group of an archive unit, with all its fields. */
     public RequestResponse<JsonNode> findObjectMetadataById(final String unitId, final VitamContext vitamContext)
         throws VitamClientException {
-        final SelectMultiQuery select = new SelectMultiQuery();
-        final RequestResponse<JsonNode> result = accessExternalClient.selectObjectMetadatasByUnitId(
-            vitamContext,
-            select.getFinalSelectById(),
-            unitId
+        return VitamAccessCalls.call(
+            "objects",
+            () ->
+                VitamAccessCalls.toRequestResponse(
+                    "objects",
+                    objectsApi(vitamContext).getUnitObjectGroupWithResponseSpec(unitId),
+                    JsonNode.class
+                )
         );
-        VitamRestUtils.checkResponse(result);
-        return result;
     }
 
     /**
-     * Search object by id.
-     * @param unitId
-     * @param objectId
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
+     * Downloads the binary object of an archive unit, as a file streamed from Vitam to be closed by the caller.
      */
-    public Response getObjectStreamByUnitId(
+    public VitamFile getObjectStreamByUnitId(
         final String unitId,
         final String usage,
         final int version,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final Response response = accessExternalClient.getObjectStreamByUnitId(vitamContext, unitId, usage, version);
-        VitamRestUtils.checkResponse(response);
-        return response;
+        return VitamAccessCalls.call(
+            "objects",
+            () ->
+                VitamAccessCalls.toFile(
+                    objectsApi(vitamContext).downloadUnitObjectWithResponseSpec(unitId, usage, version)
+                )
+        );
     }
 }

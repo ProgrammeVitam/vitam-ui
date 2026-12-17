@@ -44,6 +44,7 @@ import fr.gouv.vitamui.commons.vitam.access.openapiclient.invoker.ApiClient;
 import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
 import fr.gouv.vitamui.commons.vitam.client.VitamClientConfiguration;
 import fr.gouv.vitamui.commons.vitam.client.VitamHttpClient;
+import org.springframework.http.converter.ResourceHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
@@ -72,6 +73,8 @@ public class VitamAccessClientFactory implements AutoCloseable {
         this.httpClient = new VitamHttpClient(configuration);
         this.restClient = ApiClient.buildRestClientBuilder(ApiClient.createDefaultMapper(null))
             .requestFactory(httpClient.requestFactory())
+            // a binary object is streamed (InputStreamResource) instead of being loaded in memory
+            .messageConverters(converters -> converters.addFirst(new ResourceHttpMessageConverter(true)))
             .build();
     }
 

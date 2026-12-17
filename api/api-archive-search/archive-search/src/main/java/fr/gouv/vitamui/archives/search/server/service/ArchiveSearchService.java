@@ -89,10 +89,10 @@ import fr.gouv.vitamui.commons.vitam.api.dto.ResultsDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.VersionsDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.VitamUISearchResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.model.UnitTypeEnum;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import fr.gouv.vitamui.iam.security.service.ExternalParametersService;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
-import jakarta.ws.rs.core.Response;
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -355,7 +355,7 @@ public class ArchiveSearchService {
      * @param vitamContext
      * @throws VitamClientException
      */
-    private Response downloadObjectStreamFromUnit(
+    private VitamFile downloadObjectStreamFromUnit(
         String id,
         String usage,
         Integer version,

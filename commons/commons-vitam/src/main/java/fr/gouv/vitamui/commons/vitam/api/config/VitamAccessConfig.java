@@ -68,7 +68,7 @@ public class VitamAccessConfig extends VitamClientConfig {
 
     @Bean
     public ObjectService getObjectServiceVitam() {
-        return new ObjectService(accessExternalClient());
+        return new ObjectService(vitamAccessClientFactory());
     }
 
     @Bean
