@@ -38,6 +38,8 @@ import fr.gouv.vitam.common.client.VitamClientFactoryInterface.VitamClientType;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClientFactory;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.client.VitamClientConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
 
@@ -91,5 +93,13 @@ public abstract class VitamClientConfig {
             throw new InternalServerException("Failed to load Vitam configuration: Vitam client is in MOCK mode");
         }
         return factory.getClient();
+    }
+
+    @Bean
+    @Profile("!test")
+    public VitamAccessClientFactory vitamAccessClientFactory() {
+        return new VitamAccessClientFactory(
+            VitamClientConfiguration.load(VitamClientConfiguration.find(VitamAccessClientFactory.CONFIGURATION_FILE))
+        );
     }
 }

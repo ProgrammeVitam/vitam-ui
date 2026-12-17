@@ -34,6 +34,7 @@ import fr.gouv.vitamui.archives.search.server.searchcriteria.service.SearchCrite
 import fr.gouv.vitamui.archives.search.server.service.ArchiveSearchAgenciesService;
 import fr.gouv.vitamui.archives.search.server.service.ArchiveSearchService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ class ApiArchiveSearchServerConfigTest {
 
     @MockitoBean(name = "accessExternalClient")
     private AccessExternalClient accessExternalClient;
+
+    @MockitoBean(name = "vitamAccessClientFactory")
+    private VitamAccessClientFactory vitamAccessClientFactory;
 
     @MockitoBean(name = "accessExternalClientV2")
     private AccessExternalClientV2 accessExternalClientV2;
