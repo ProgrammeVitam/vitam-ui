@@ -4,7 +4,7 @@ info:
     email: contact@programmevitam.fr
     name: Programme Vitam
   description: |
-    API externe d'accès de Vitam, version 2 : journaux des opérations et journaux des cycles de vie des unités
+    API externe d'accès de Vitam, version 2 : unités archivistiques, journaux des opérations et journaux des cycles de vie des unités
     archivistiques et des groupes d'objets.
 
     ## Authentification
@@ -156,6 +156,566 @@ paths:
       tags:
       - Logbook
       x-vitam-permission: logbookobjectslifecycles:id:read
+  /access-external/v2/units/bulk-updates:
+    post:
+      description: |-
+        Lance la mise à jour par lot d'unités archivistiques : une requête DSL de mise à jour (BULK_UPDATE) contenant plusieurs requêtes unitaires, transmise dans le corps de la requête. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: bulkUpdateUnits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Requête DSL Vitam de mise à jour ($action).
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Mise à jour par lot lancée (identifiant de l'opération dans
+            X-Request-Id)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour par lot des unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: units:bulk:update
+  /access-external/v2/units/by-persistent-identifier:
+    get:
+      description: |-
+        Récupère une unité archivistique par son identifiant pérenne (par exemple un ARK), avec tous ses champs. L'identifiant est un paramètre de requête nommé persistentIdentifier : ce nom est celui que le contrôle de sûreté des paramètres reconnaît pour accepter les caractères d'un identifiant pérenne.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getUnitByPersistentIdentifier
+      parameters:
+      - description: Identifiant pérenne de l'unité archivistique
+        in: query
+        name: persistentIdentifier
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unité trouvée
+        "301":
+          description: Identifiant pérenne d'une unité déplacée vers un autre système.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Unité supprimée.
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer une unité archivistique par son identifiant pérenne
+      tags:
+      - Units
+      x-vitam-permission: units:unitpid:id:read
+  /access-external/v2/units/computed-inherited-rules:
+    post:
+      description: |-
+        Lance le calcul des règles de gestion héritées des unités sélectionnées par la requête DSL (BATCH_PROCESSING) transmise dans le corps de la requête, pour accélérer la recherche. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: computeUnitsInheritedRules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de traitement par lot (BATCH_PROCESSING) :\
+          \ $roots, $query et $threshold."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Calcul lancé (identifiant de l'opération dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Calculer les règles de gestion héritées d'unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: computeInheritedRules:action
+  /access-external/v2/units/computed-inherited-rules/deletions:
+    post:
+      description: |-
+        Lance la suppression des règles de gestion héritées calculées des unités sélectionnées par la requête DSL (BATCH_PROCESSING) transmise dans le corps de la requête. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: deleteUnitsComputedInheritedRules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de traitement par lot (BATCH_PROCESSING) :\
+          \ $roots, $query et $threshold."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Suppression lancée (identifiant de l'opération dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Supprimer les règles de gestion héritées calculées d'unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: computeInheritedRules:delete
+  /access-external/v2/units/mass-updates:
+    post:
+      description: |-
+        Lance la mise à jour en masse des unités sélectionnées par la requête DSL de mise à jour (MASS_UPDATE, avec $query et $action) transmise dans le corps de la requête. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: massUpdateUnits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Requête DSL Vitam de mise à jour ($action).
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Opération lancée (identifiant dans X-Request-Id)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour en masse des unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: units:update
+  /access-external/v2/units/originating-agency-reassignments:
+    post:
+      description: |-
+        Lance la réattribution du service producteur des unités sélectionnées par la requête DSL contenue dans le corps de la requête, du service producteur source vers le service producteur cible. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: reassignOriginatingAgency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OriginatingAgencyReassignmentRequest"
+        description: "Réattribution : dslRequest (requête DSL de traitement par lot\
+          \ sélectionnant les unités), sourceOriginatingAgency, targetOriginatingAgency\
+          \ et propagateToObjectGroups (booléen)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Réattribution lancée (identifiant de l'opération dans X-Request-Id)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Réattribuer le service producteur d'unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: request
+      x-vitam-permission: originatingAgencyReassignment:action
+  /access-external/v2/units/revert-updates:
+    post:
+      description: |-
+        Lance la restauration des métadonnées essentielles des unités sélectionnées par la requête DSL contenue dans le corps de la requête. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: revertUnitsUpdates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Objet JSON : dslRequest (requête DSL de traitement par lot sé\
+          lectionnant les unités), operationId (opération de mise à jour à annuler),\
+          \ force (booléen) et $fields (champs à restaurer)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Restauration lancée (identifiant de l'opération dans X-Request-Id)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Restaurer les métadonnées essentielles d'unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: request
+      x-vitam-permission: units:update:revert
+  /access-external/v2/units/rules/mass-updates:
+    post:
+      description: |-
+        Lance la mise à jour en masse des règles de gestion des unités sélectionnées par la requête DSL contenue dans le corps de la requête. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: massUpdateUnitsRules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Objet JSON : dslRequest (requête DSL de traitement par lot sé\
+          lectionnant les unités) et ruleActions (actions sur les règles de gestion\
+          \ : add, update, delete, addOrUpdateMetadata, deleteMetadata)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Mise à jour des règles lancée (identifiant de l'opération dans
+            X-Request-Id)
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour en masse les règles de gestion d'unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: request
+      x-vitam-permission: units:rules:update
+  /access-external/v2/units/search:
+    post:
+      description: |-
+        Recherche d'unités archivistiques avec une requête DSL de sélection multiple (SELECT_MULTIPLE) transmise dans le corps de la requête. Retourne la liste des unités selon la projection demandée.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: searchUnits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unités trouvées
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Rechercher des unités archivistiques
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: units:read
+  /access-external/v2/units/search/stream:
+    post:
+      description: |-
+        Recherche d'unités archivistiques avec une requête DSL de sélection multiple (SELECT_MULTIPLE) transmise dans le corps de la requête ; les résultats sont retournés en flux (un résultat JSON par ligne), dans la limite du seuil configuré de la plateforme. Les réponses en erreur n'ont pas de corps : le statut seul indique l'erreur.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: streamUnits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Flux des unités trouvées ; en-têtes X-Units-Count (nombre d'unités)
+            et X-Content-Length.
+          headers:
+            X-Content-Length:
+              schema:
+                type: string
+              style: simple
+            X-Units-Count:
+              schema:
+                type: string
+              style: simple
+        "401":
+          description: "Accès refusé, limite de flux atteinte ou paramètre DSL non\
+            \ autorisé (sans corps)."
+        "412":
+          description: Requête refusée avant traitement ou rejetée par le contrôle
+            de sûreté.
+        "417":
+          description: Le nombre d'unités dépasse le seuil du flux (sans corps).
+        "500":
+          description: Erreur interne (sans corps).
+      summary: Rechercher des unités archivistiques en flux
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: units:stream
+  /access-external/v2/units/search/with-inherited-rules:
+    post:
+      description: |-
+        Recherche d'unités archivistiques avec une requête DSL de sélection multiple (SELECT_MULTIPLE) ; chaque unité retournée porte ses règles de gestion héritées.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: searchUnitsWithInheritedRules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: "Unités trouvées, avec leurs règles héritées"
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Rechercher des unités archivistiques avec leurs règles de gestion héritées
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: unitsWithInheritedRules:read
+  /access-external/v2/units/{id}:
+    get:
+      description: |-
+        Récupère une unité archivistique par son identifiant, avec tous ses champs (la projection se fait par POST /units/search).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getUnit
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unité trouvée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer une unité archivistique
+      tags:
+      - Units
+      x-vitam-permission: units:id:read:json
+    patch:
+      description: |-
+        Met à jour une unité archivistique par son identifiant avec une requête DSL de mise à jour ($action) transmise dans le corps de la requête. Le contrat d'accès doit autoriser l'écriture.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: updateUnit
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Requête DSL Vitam de mise à jour ($action).
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Unité mise à jour
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Le contrat d'accès n'autorise pas l'écriture (corps VitamError
+            JSON).
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Mettre à jour une unité archivistique
+      tags:
+      - Units
+      x-codegen-request-body-name: query
+      x-vitam-permission: units:id:update
   /access-external/v2/units/{id}/lifecycle:
     get:
       description: |-
@@ -432,6 +992,50 @@ components:
           type: string
         rightsStatementIdentifier:
           type: string
+    ManagementMetadataAction:
+      type: object
+      properties:
+        ArchiveUnitProfile:
+          type: string
+    MassUpdateUnitRuleRequest:
+      type: object
+      properties:
+        dslRequest:
+          $ref: "#/components/schemas/JsonNode"
+        ruleActions:
+          $ref: "#/components/schemas/RuleActions"
+    OriginatingAgencyReassignmentRequest:
+      type: object
+      properties:
+        dslRequest:
+          $ref: "#/components/schemas/JsonNode"
+        propagateToObjectGroups:
+          type: boolean
+        sourceOriginatingAgency:
+          type: string
+        targetOriginatingAgency:
+          type: string
+    RequestResponseOKJsonNode:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items: {}
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
     RequestResponseOKLogbookLifecycle:
       type: object
       properties:
@@ -476,6 +1080,135 @@ components:
           writeOnly: true
         total:
           writeOnly: true
+    RevertUpdateOptions:
+      type: object
+      properties:
+        $fields:
+          type: array
+          items:
+            type: string
+        dslRequest:
+          $ref: "#/components/schemas/JsonNode"
+        force:
+          type: boolean
+        operationId:
+          type: string
+    RuleAction:
+      type: object
+      properties:
+        DeleteHoldEndDate:
+          type: boolean
+        DeleteHoldOwner:
+          type: boolean
+        DeleteHoldReason:
+          type: boolean
+        DeleteHoldReassessingDate:
+          type: boolean
+        DeletePreventRearrangement:
+          type: boolean
+        DeleteStartDate:
+          type: boolean
+        EndDate:
+          type: string
+        HoldEndDate:
+          type: string
+        HoldOwner:
+          type: string
+        HoldReason:
+          type: string
+        HoldReassessingDate:
+          type: string
+        OldRule:
+          type: string
+        PreventRearrangement:
+          type: boolean
+        Rule:
+          type: string
+        StartDate:
+          type: string
+    RuleActions:
+      type: object
+      properties:
+        add:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RuleCategoryAction"
+        addOrUpdateMetadata:
+          $ref: "#/components/schemas/ManagementMetadataAction"
+        delete:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RuleCategoryActionDeletion"
+        deleteMetadata:
+          $ref: "#/components/schemas/ManagementMetadataAction"
+        update:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RuleCategoryAction"
+    RuleCategoryAction:
+      type: object
+      properties:
+        ClassificationAudience:
+          type: string
+        ClassificationLevel:
+          type: string
+        ClassificationOwner:
+          type: string
+        ClassificationReassessingDate:
+          type: string
+        FinalAction:
+          type: string
+        NeedReassessingAuthorization:
+          type: boolean
+        PreventInheritance:
+          type: boolean
+        PreventRulesId:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        PreventRulesIdToAdd:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        Rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleAction"
+    RuleCategoryActionDeletion:
+      type: object
+      properties:
+        ClassificationAudience:
+          type: string
+        ClassificationReassessingDate:
+          type: string
+        FinalAction:
+          type: string
+        NeedReassessingAuthorization:
+          type: boolean
+        PreventInheritance:
+          type: boolean
+        PreventRulesId:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        PreventRulesIdToRemove:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        Rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleAction"
     SingleValueFacet:
       type: object
       properties:
