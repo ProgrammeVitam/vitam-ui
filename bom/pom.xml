@@ -137,6 +137,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>fr.gouv.vitamui.commons</groupId>
+                <artifactId>commons-vitam-access-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>fr.gouv.vitamui</groupId>
                 <artifactId>referential-commons</artifactId>
                 <version>${project.version}</version>

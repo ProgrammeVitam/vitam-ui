@@ -1,0 +1,559 @@
+openapi: 3.1.0
+info:
+  contact:
+    email: contact@programmevitam.fr
+    name: Programme Vitam
+  description: |
+    API externe d'accès de Vitam, version 2 : journaux des opérations et journaux des cycles de vie des unités
+    archivistiques et des groupes d'objets.
+
+    ## Authentification
+
+    Chaque requête est authentifiée par le certificat client TLS (authentification mutuelle). Ce
+    certificat est associé à un contexte de sécurité, qui doit être actif, autoriser le tenant demandé
+    (en-tête X-Tenant-Id) et, pour les opérations d'accès, le contrat d'accès demandé (en-tête
+    X-Access-Contract-Id) ; le profil de sécurité du contexte doit accorder la permission de l'opération,
+    indiquée dans l'extension x-vitam-permission. Selon la configuration de la plateforme, certaines
+    permissions exigent en plus un certificat personnel (en-tête X-Personal-Certificate).
+
+    ## Requêtes DSL
+
+    Les recherches (POST .../search) prennent une requête DSL Vitam (JSON) dans le corps de la requête. Les
+    lectures par identifiant n'ont pas de corps et retournent tous les champs.
+
+    ## En-têtes communs
+
+    | En-tête | Sens | Description |
+    |---|---|---|
+    | X-Tenant-Id | requête | Tenant (entier), obligatoire. |
+    | X-Access-Contract-Id | requête | Identifiant du contrat d'accès, obligatoire pour les opérations d'accès (sauf indication contraire de l'opération). |
+    | X-Application-Id | requête | Facultatif. Identifiant de session de l'application appelante, tracé dans le journal des opérations et les journaux d'accès. |
+    | X-Personal-Certificate | requête | Certificat personnel encodé en base64, exigé seulement pour les permissions configurées comme telles. |
+    | X-Request-Id | réponse | Identifiant de la requête. |
+
+    ## Corps des réponses
+
+    Les réponses en succès sont des objets RequestResponseOK : les données sont dans $results. Les erreurs ont
+    un corps VitamError JSON, sauf indication contraire.
+  license:
+    name: CeCILL-C
+    url: http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.html
+  title: Vitam Access External API
+  version: 10.1.0-SNAPSHOT
+security:
+- tenant: []
+- accessContract: []
+  tenant: []
+- personalCertificate: []
+  tenant: []
+- accessContract: []
+  personalCertificate: []
+  tenant: []
+paths:
+  /access-external/v2/logbook-operations/search:
+    post:
+      description: |-
+        Recherche des opérations du journal des opérations du tenant, avec une requête DSL de sélection (SELECT_SINGLE) transmise dans le corps de la requête.
+
+        Le contrôle du contexte de sécurité ne porte que sur le tenant : l'en-tête X-Access-Contract-Id n'est pas exigé.
+      operationId: searchLogbookOperations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKLogbookOperation"
+          description: Opérations trouvées
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Requête DSL non conforme au schéma de sélection (corps VitamError
+            JSON).
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Rechercher des opérations du journal
+      tags:
+      - Logbook
+      x-codegen-request-body-name: query
+      x-vitam-permission: logbookoperations:read
+  /access-external/v2/logbook-operations/{id}:
+    get:
+      description: |-
+        Récupère une opération du journal des opérations par son identifiant, avec tous ses champs (la projection se fait par POST /logbook-operations/search).
+
+        Le contrôle du contexte de sécurité ne porte que sur le tenant : l'en-tête X-Access-Contract-Id n'est pas exigé.
+      operationId: getLogbookOperation
+      parameters:
+      - description: Identifiant (GUID) de l'opération
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKLogbookOperation"
+          description: Opération trouvée
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer une opération du journal
+      tags:
+      - Logbook
+      x-vitam-permission: logbookoperations:id:read
+  /access-external/v2/object-groups/{id}/lifecycle:
+    get:
+      description: |-
+        Récupère le journal du cycle de vie d'un groupe d'objets par l'identifiant du groupe, avec tous ses champs.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getObjectGroupLifecycle
+      parameters:
+      - description: Identifiant (GUID) du groupe d'objets
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKLogbookLifecycle"
+          description: Journal du cycle de vie trouvé
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer le journal du cycle de vie d'un groupe d'objets
+      tags:
+      - Logbook
+      x-vitam-permission: logbookobjectslifecycles:id:read
+  /access-external/v2/units/{id}/lifecycle:
+    get:
+      description: |-
+        Récupère le journal du cycle de vie d'une unité archivistique par l'identifiant de l'unité, avec tous ses champs.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getUnitLifecycle
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKLogbookLifecycle"
+          description: Journal du cycle de vie trouvé
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer le journal du cycle de vie d'une unité archivistique
+      tags:
+      - Logbook
+      x-vitam-permission: logbookunitlifecycles:id:read
+components:
+  responses:
+    InternalServerError:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+      description: Erreur interne (corps VitamError JSON).
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+      description: Ressource introuvable (corps VitamError JSON).
+    PreconditionFailed:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Requête refusée avant traitement : en-tête X-Tenant-Id absent ou non numérique (corps HTML), ou
+        en-têtes / paramètres / requête DSL rejetés par le contrôle de sûreté (corps VitamError JSON).
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Accès refusé. Tenant non déclaré sur la plateforme (corps HTML), ou contrôle de sécurité en
+        échec (corps VitamError JSON) : certificat inconnu ou révoqué, contexte inconnu ou inactif,
+        tenant ou contrat non autorisé par le contexte, permission absente du profil de sécurité,
+        certificat personnel absent ou refusé.
+  schemas:
+    DatabaseCursor:
+      type: object
+      properties:
+        limit:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        scrollId:
+          type: string
+        size:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+    FacetBucket:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        value:
+          type: string
+    FacetResult:
+      type: object
+      properties:
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetBucket"
+        name:
+          type: string
+        singleValueFacet:
+          $ref: "#/components/schemas/SingleValueFacet"
+    JsonNode: {}
+    LogbookEvent:
+      type: object
+      properties:
+        _lastPersistedDate:
+          type: string
+        agId:
+          type: string
+        evDateTime:
+          type: string
+        evDetData:
+          type: string
+        evId:
+          type: string
+        evIdProc:
+          type: string
+        evParentId:
+          type: string
+        evType:
+          type: string
+        evTypeProc:
+          type: string
+        obId:
+          type: string
+        outDetail:
+          type: string
+        outMessg:
+          type: string
+        outcome:
+          type: string
+        rightsStatementIdentifier:
+          type: string
+    LogbookEventOperation:
+      type: object
+      properties:
+        _lastPersistedDate:
+          type: string
+        agId:
+          type: string
+        agIdExt:
+          type: string
+        evDateTime:
+          type: string
+        evDetData:
+          type: string
+        evId:
+          type: string
+        evIdProc:
+          type: string
+        evIdReq:
+          type: string
+        evParentId:
+          type: string
+        evType:
+          type: string
+        evTypeProc:
+          type: string
+        obId:
+          type: string
+        obIdIn:
+          type: string
+        obIdReq:
+          type: string
+        outDetail:
+          type: string
+        outMessg:
+          type: string
+        outcome:
+          type: string
+        rightsStatementIdentifier:
+          type: string
+    LogbookLifecycle:
+      type: object
+      properties:
+        _id:
+          type: string
+        _lastPersistedDate:
+          type: string
+        _tenant:
+          type: integer
+          format: int32
+        _v:
+          type: integer
+          format: int32
+        agId:
+          type: string
+        evDateTime:
+          type: string
+        evDetData:
+          type: string
+        evId:
+          type: string
+        evIdProc:
+          type: string
+        evParentId:
+          type: string
+        evType:
+          type: string
+        evTypeProc:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogbookEvent"
+        obId:
+          type: string
+        outDetail:
+          type: string
+        outMessg:
+          type: string
+        outcome:
+          type: string
+        rightsStatementIdentifier:
+          type: string
+    LogbookOperation:
+      type: object
+      properties:
+        '#id':
+          type: string
+        '#lastPersistedDate':
+          type: string
+        '#tenant':
+          type: integer
+          format: int32
+        _lastPersistedDate:
+          type: string
+        agId:
+          type: string
+        agIdApp:
+          type: string
+        agIdExt:
+          type: string
+        evDateTime:
+          type: string
+        evDetData:
+          type: string
+        evId:
+          type: string
+        evIdAppSession:
+          type: string
+        evIdProc:
+          type: string
+        evIdReq:
+          type: string
+        evParentId:
+          type: string
+        evType:
+          type: string
+        evTypeProc:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogbookEventOperation"
+        obId:
+          type: string
+        obIdIn:
+          type: string
+        obIdReq:
+          type: string
+        outDetail:
+          type: string
+        outMessg:
+          type: string
+        outcome:
+          type: string
+        rightsStatementIdentifier:
+          type: string
+    RequestResponseOKLogbookLifecycle:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogbookLifecycle"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKLogbookOperation:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogbookOperation"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    SingleValueFacet:
+      type: object
+      properties:
+        value:
+          type: number
+          format: double
+    VitamError:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorObject"
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+    VitamErrorDetails:
+      type: object
+      properties:
+        args:
+          type: object
+          additionalProperties:
+            type: string
+        key:
+          type: string
+    VitamErrorObject:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+  securitySchemes:
+    accessContract:
+      description: |
+        Identifiant du contrat d'accès. Obligatoire pour les opérations d'accès ; contrat inconnu, inactif ou
+        non autorisé par le contexte de sécurité : 401.
+      in: header
+      name: X-Access-Contract-Id
+      type: apiKey
+    personalCertificate:
+      description: |
+        Certificat personnel encodé en base64. Exigé uniquement si la configuration de sécurité de la
+        plateforme le requiert pour la permission de l'opération ; ignoré sinon.
+      in: header
+      name: X-Personal-Certificate
+      type: apiKey
+    tenant:
+      description: |
+        Tenant (entier). Absent ou non numérique : 412. Tenant non déclaré sur la plateforme ou non
+        autorisé par le contexte de sécurité : 401.
+      in: header
+      name: X-Tenant-Id
+      type: apiKey
