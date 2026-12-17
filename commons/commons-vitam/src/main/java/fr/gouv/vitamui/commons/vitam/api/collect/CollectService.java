@@ -237,13 +237,7 @@ public class CollectService {
             );
             return new RequestResponseOK<JsonNode>().setHttpCode(HttpStatus.OK.value());
         } catch (final RestClientResponseException e) {
-            if (e.getStatusCode().value() == HttpStatus.BAD_REQUEST.value()) {
-                final VitamError<JsonNode> refusal = toVitamErrorWithDetails(e.getResponseBodyAsString());
-                if (refusal != null) {
-                    return refusal;
-                }
-            }
-            throw toVitamUIException(e);
+            return refusalWithDetails(e);
         } catch (final RestClientException e) {
             throw toInternalServerException(e);
         }
@@ -381,7 +375,8 @@ public class CollectService {
      * @param vitamContext The vitam context
      * @param transactionId The transaction identifier
      * @param csvFile The csv File to update units
-     * @return RequestResponse<JsonNode>
+     * @return the response of Vitam; when Vitam refuses the file with the details of its errors, the
+     * {@link VitamError} returned by Vitam (http code 400), with these details, to be shown to the user
      */
     public RequestResponse<JsonNode> updateCollectArchiveUnitsWithCsv(
         VitamContext vitamContext,
@@ -389,15 +384,18 @@ public class CollectService {
         InputStream csvFile
     ) {
         LOGGER.debug(TRANSACTION_ID, transactionId);
-        return call(
-            () ->
-                toRequestResponse(
-                    transactionsApi(vitamContext).updateUnitsWithCsvMetadataWithResponseSpec(
-                        transactionId,
-                        new InputStreamResource(csvFile)
-                    )
+        try {
+            return toRequestResponse(
+                transactionsApi(vitamContext).updateUnitsWithCsvMetadataWithResponseSpec(
+                    transactionId,
+                    new InputStreamResource(csvFile)
                 )
-        );
+            );
+        } catch (final RestClientResponseException e) {
+            return refusalWithDetails(e);
+        } catch (final RestClientException e) {
+            throw toInternalServerException(e);
+        }
     }
 
     /**
@@ -505,6 +503,21 @@ public class CollectService {
             requestResponse.addHeader(GlobalDataRest.X_REQUEST_ID, requestId);
         }
         return requestResponse;
+    }
+
+    /**
+     * The refusal (400) returned by Vitam with the details of its errors, to be shown to the user.
+     *
+     * @throws VitamUIException the exception of the status of any other error of Vitam
+     */
+    private static RequestResponse<JsonNode> refusalWithDetails(final RestClientResponseException exception) {
+        if (exception.getStatusCode().value() == HttpStatus.BAD_REQUEST.value()) {
+            final VitamError<JsonNode> refusal = toVitamErrorWithDetails(exception.getResponseBodyAsString());
+            if (refusal != null) {
+                return refusal;
+            }
+        }
+        throw toVitamUIException(exception);
     }
 
     /** The error returned by Vitam, if it holds the details of the errors (e.g. of the files of an archive). */

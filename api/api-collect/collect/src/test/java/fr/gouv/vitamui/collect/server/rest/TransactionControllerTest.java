@@ -65,6 +65,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static fr.gouv.vitamui.collect.common.rest.RestApi.COLLECT_TRANSACTION_PATH;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -219,5 +220,40 @@ class TransactionControllerTest extends ApiCollectControllerTest<IdDto> {
         )
             .isInstanceOf(VitamClientException.class)
             .hasMessage("error message");
+    }
+
+    @Test
+    void shouldAnswerWithTheStatusAndTheDetailsOfTheErrorsWhenVitamRefusesTheCsv() throws Exception {
+        final String refusal =
+            """
+              {
+                "httpCode" : 400,
+                "code" : "BAD_REQUEST",
+                "context" : "Collect",
+                "message" : "error message",
+                "errorsDetails" : [{
+                  "key" : "ERROR_KEY"
+                }]
+              }
+            """;
+        Mockito.when(externalParametersService.buildVitamContextFromExternalParam()).thenReturn(new VitamContext(0));
+        Mockito.when(
+            transactionService.updateArchiveUnitsFromCsvFile(
+                any(InputStream.class),
+                eq("transactionId"),
+                any(VitamContext.class)
+            )
+        ).thenReturn(VitamError.getFromJsonNode(new ObjectMapper().readTree(refusal)));
+
+        final var response = transactionController.updateArchiveUnitsMetadataFromCsvFile(
+            "transactionId",
+            new ByteArrayInputStream("csv".getBytes()),
+            "FileName"
+        );
+
+        // The UI shows the details of the errors from this status and this body
+        assertThat(response.getStatusCode().value()).isEqualTo(400);
+        assertThat(response.getBody().get("context").asText()).isEqualTo("Collect");
+        assertThat(response.getBody().get("errorsDetails").get(0).get("key").asText()).isEqualTo("ERROR_KEY");
     }
 }

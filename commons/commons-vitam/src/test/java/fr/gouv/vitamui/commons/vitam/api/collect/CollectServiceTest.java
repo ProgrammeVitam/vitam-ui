@@ -320,4 +320,56 @@ class CollectServiceTest {
             () -> collectService.searchUnitsByTransactionId(TRANSACTION_ID, query, vitamContext)
         ).isInstanceOf(UnexpectedSettingsException.class);
     }
+
+    @Test
+    void shouldReturnTheRefusalOfTheCsvWithTheDetailsOfItsErrors() {
+        answer(
+            "/transactions/" + TRANSACTION_ID + "/units/metadata/csv",
+            json(
+                400,
+                "{\"httpCode\":400,\"code\":\"400\",\"context\":\"Collect\",\"message\":\"Invalid CSV\"," +
+                "\"errorsDetails\":[{\"key\":\"CSV_LINE_INVALID\",\"args\":{\"line\":\"3\"}}]}"
+            )
+        );
+
+        final RequestResponse<JsonNode> result = collectService.updateCollectArchiveUnitsWithCsv(
+            vitamContext,
+            TRANSACTION_ID,
+            new ByteArrayInputStream("a;b".getBytes(StandardCharsets.UTF_8))
+        );
+
+        // The controller answers with this body and this status: the UI shows the details
+        assertThat(result.getHttpCode()).isEqualTo(400);
+        final JsonNode refusal = result.toJsonNode();
+        assertThat(refusal.get("httpCode").asInt()).isEqualTo(400);
+        assertThat(refusal.get("context").asText()).isEqualTo("Collect");
+        assertThat(refusal.get("errorsDetails").get(0).get("key").asText()).isEqualTo("CSV_LINE_INVALID");
+        assertThat(refusal.get("errorsDetails").get(0).get("args").get("line").asText()).isEqualTo("3");
+        assertThat(
+            requests.get("POST " + BASE_PATH + "/transactions/" + TRANSACTION_ID + "/units/metadata/csv").bodyAsString()
+        ).isEqualTo("a;b");
+    }
+
+    @Test
+    void shouldThrowBadRequestExceptionWhenTheCsvIsRefusedWithoutDetails() {
+        answer("/transactions/" + TRANSACTION_ID + "/units/metadata/csv", json(400, error(400, "Empty CSV")));
+        final ByteArrayInputStream csv = new ByteArrayInputStream(new byte[0]);
+
+        assertThatThrownBy(() -> collectService.updateCollectArchiveUnitsWithCsv(vitamContext, TRANSACTION_ID, csv))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("Empty CSV");
+    }
+
+    @Test
+    void shouldThrowTheExceptionOfTheStatusWhenTheCsvFailsOtherwise() {
+        answer(
+            "/transactions/" + TRANSACTION_ID + "/units/metadata/csv",
+            json(404, error(404, "Transaction not found"))
+        );
+        final ByteArrayInputStream csv = new ByteArrayInputStream(new byte[0]);
+
+        assertThatThrownBy(() -> collectService.updateCollectArchiveUnitsWithCsv(vitamContext, TRANSACTION_ID, csv))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("Transaction not found");
+    }
 }
