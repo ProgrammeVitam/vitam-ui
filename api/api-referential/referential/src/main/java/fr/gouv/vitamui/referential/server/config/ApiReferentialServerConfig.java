@@ -45,6 +45,7 @@ import fr.gouv.vitamui.commons.api.download.SignedDownloadTokenService;
 import fr.gouv.vitamui.commons.rest.RestExceptionHandler;
 import fr.gouv.vitamui.commons.rest.config.Jackson2CompatibilityConfig;
 import fr.gouv.vitamui.commons.rest.config.Jackson2ObjectMapperFactory;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import fr.gouv.vitamui.commons.vitam.api.access.UnitCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.ConfigurationService;
@@ -277,8 +278,11 @@ public class ApiReferentialServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public UnitCommonService unitCommonService(final AccessExternalClient client) {
-        return new UnitCommonService(client);
+    public UnitCommonService unitCommonService(
+        final AccessExternalClient client,
+        final VitamAccessClientFactory accessClientFactory
+    ) {
+        return new UnitCommonService(client, accessClientFactory);
     }
 
     @Bean

@@ -47,6 +47,7 @@ import fr.gouv.vitamui.commons.mongo.service.SequenceGeneratorService;
 import fr.gouv.vitamui.commons.rest.RestExceptionHandler;
 import fr.gouv.vitamui.commons.rest.config.Jackson2CompatibilityConfig;
 import fr.gouv.vitamui.commons.rest.config.Jackson2ObjectMapperFactory;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import fr.gouv.vitamui.commons.vitam.api.access.ExportDipV2Service;
 import fr.gouv.vitamui.commons.vitam.api.access.TransferAcknowledgmentService;
 import fr.gouv.vitamui.commons.vitam.api.access.TransferRequestService;
@@ -178,8 +179,11 @@ public class ApiArchiveServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public UnitCommonService unitCommonService(final AccessExternalClient client) {
-        return new UnitCommonService(client);
+    public UnitCommonService unitCommonService(
+        final AccessExternalClient client,
+        final VitamAccessClientFactory accessClientFactory
+    ) {
+        return new UnitCommonService(client, accessClientFactory);
     }
 
     @Bean
@@ -221,14 +225,14 @@ public class ApiArchiveServerConfig extends AbstractContextConfiguration {
 
     @Bean
     public ArchiveUnitService archiveUnitService(
-        final AccessExternalClient accessExternalClient,
+        final UnitCommonService unitCommonService,
         final UpdateArchiveUnitDtoToUpdateMultiQueryConverter updateArchiveUnitDtoToUpdateMultiQueryConverter,
         final ExternalParametersService externalParametersService,
         final JsonPatchDtoToUpdateMultiQueryConverter jsonPatchDtoToUpdateMultiQueryConverter,
         final UpdateMultiQueriesToBulkCommandDto updateMultiQueriesToBulkCommandDto
     ) {
         return new ArchiveSearchUnitServiceImpl(
-            accessExternalClient,
+            unitCommonService,
             updateArchiveUnitDtoToUpdateMultiQueryConverter,
             externalParametersService,
             jsonPatchDtoToUpdateMultiQueryConverter,
