@@ -43,6 +43,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientServerException;
+import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.query.BooleanQuery;
 import fr.gouv.vitam.common.database.builder.query.CompareQuery;
@@ -54,34 +55,54 @@ import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.external.client.IngestCollection;
 import fr.gouv.vitam.common.model.RequestResponse;
+import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.logbook.LogbookLifecycle;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitam.common.model.traceability.chainaudit.TraceabilityChainAuditRequest;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.exception.ApplicationServerException;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.UnexpectedSettingsException;
 import fr.gouv.vitamui.commons.rest.enums.ContentDispositionType;
 import fr.gouv.vitamui.commons.utils.JsonUtils;
+import fr.gouv.vitamui.commons.vitam.access.client.AccessContractId;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.EvIdAppSessionParser;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.annotation.Nullable;
 import jakarta.ws.rs.core.Response;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.hc.core5.http.HttpStatus;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient.ResponseSpec;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils.responseMapping;
 
+/**
+ * Calls to the logbooks (operations and life cycles) of the Vitam access external API, with the client generated from
+ * its OpenAPI specification; the other calls still use the Vitam Java clients.
+ * <p>
+ * The responses are returned as {@link RequestResponse}, parsed from the JSON body returned by Vitam. A Vitam error is
+ * thrown as the {@link fr.gouv.vitamui.commons.api.exception.VitamUIException} of its HTTP status (see
+ * {@link VitamRestUtils#toVitamUIException(RestClientResponseException)}), a failure to reach Vitam as an
+ * {@link InternalServerException}.
+ */
 public class LogbookService {
 
     @SuppressWarnings("unused")
@@ -98,16 +119,20 @@ public class LogbookService {
     private static final Set<String> INGEST_ALLOWED_TYPES_PROC = Set.of("MASTERDATA", "INGEST", "INGEST_TEST");
     private final AccessExternalClient accessExternalClient;
 
+    private final VitamAccessClientFactory accessClientFactory;
+
     private final IngestExternalClient ingestExternalClient;
 
     private final AdminExternalClient adminExternalClient;
 
     public LogbookService(
         final AccessExternalClient accessExternalClient,
+        final VitamAccessClientFactory accessClientFactory,
         final IngestExternalClient ingestExternalClient,
         final AdminExternalClient adminExternalClient
     ) {
         this.accessExternalClient = accessExternalClient;
+        this.accessClientFactory = accessClientFactory;
         this.ingestExternalClient = ingestExternalClient;
         this.adminExternalClient = adminExternalClient;
     }
@@ -124,13 +149,14 @@ public class LogbookService {
         final String operationId,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final RequestResponse<LogbookOperation> response = accessExternalClient.selectOperationbyId(
-            vitamContext,
-            operationId,
-            new Select().getFinalSelectById()
+        // Without body, Vitam returns all the fields, as with the empty projection sent by the Vitam Java client
+        return call(
+            () ->
+                toRequestResponse(
+                    operationsApi(vitamContext).getLogbookOperationWithResponseSpec(operationId),
+                    LogbookOperation.class
+                )
         );
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
     }
 
     /**
@@ -145,13 +171,13 @@ public class LogbookService {
         final String unitId,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final RequestResponse<LogbookLifecycle> jsonResponse = accessExternalClient.selectUnitLifeCycleById(
-            vitamContext,
-            unitId,
-            new Select().getFinalSelectById()
+        return call(
+            () ->
+                toRequestResponse(
+                    lifecyclesApi(vitamContext).getUnitLifecycleWithResponseSpec(unitId),
+                    LogbookLifecycle.class
+                )
         );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
     }
 
     /**
@@ -166,21 +192,34 @@ public class LogbookService {
         final String unitId,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final RequestResponse<LogbookLifecycle> jsonResponse = accessExternalClient.selectObjectGroupLifeCycleById(
-            vitamContext,
-            unitId,
-            new Select().getFinalSelectById()
+        return call(
+            () ->
+                toRequestResponse(
+                    lifecyclesApi(vitamContext).getObjectGroupLifecycleWithResponseSpec(unitId),
+                    LogbookLifecycle.class
+                )
         );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
     }
 
+    /**
+     * @throws UnexpectedSettingsException if the query tracks the total hits while the Vitam platform forbids it
+     */
     public RequestResponse<LogbookOperation> selectOperations(final JsonNode select, final VitamContext vitamContext)
         throws VitamClientException {
         LOGGER.debug("selectOperations : select query {}, vitamContext {}", select, vitamContext);
-        final RequestResponse<LogbookOperation> response = accessExternalClient.selectOperations(vitamContext, select);
-        VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return response;
+        try {
+            return toRequestResponse(
+                operationsApi(vitamContext).searchLogbookOperationsWithResponseSpec(select),
+                LogbookOperation.class
+            );
+        } catch (final RestClientResponseException e) {
+            if (VitamRestUtils.hasDescriptionContainingTotalTrackHitsError(e.getResponseBodyAsString())) {
+                throw new UnexpectedSettingsException("Vitam forbidden settings error: \"");
+            }
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (final RestClientException e) {
+            throw toInternalServerException(e);
+        }
     }
 
     /**
@@ -263,15 +302,58 @@ public class LogbookService {
             select.setQuery(buildOrQuery(ids, collectionName));
             select.addOrderByDescFilter("events.evDateTime");
             final ObjectNode resultSelect = select.getFinalSelect();
-            final RequestResponse<LogbookOperation> response = accessExternalClient.selectOperations(
-                vitamContext,
-                resultSelect
-            );
-            VitamRestUtils.checkResponse(response, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-            return response;
+            return selectOperations(resultSelect, vitamContext);
         } catch (final InvalidCreateOperationException | InvalidParseOperationException | VitamClientException e) {
             throw new ApplicationServerException("An error occurred while fetching logbook operations", e);
         }
+    }
+
+    private LogbookApi operationsApi(final VitamContext vitamContext) {
+        return accessClientFactory.logbookApi(VitamCallContexts.of(vitamContext));
+    }
+
+    private LogbookApi lifecyclesApi(final VitamContext vitamContext) {
+        final String accessContract = vitamContext.getAccessContract();
+        if (accessContract == null || accessContract.isBlank()) {
+            throw new BadRequestException("The access contract is mandatory to read a life cycle");
+        }
+        return accessClientFactory.logbookApi(VitamCallContexts.of(vitamContext), new AccessContractId(accessContract));
+    }
+
+    private static <T> RequestResponse<T> toRequestResponse(
+        final ResponseSpec responseSpec,
+        final Class<T> resultType
+    ) {
+        final ResponseEntity<JsonNode> response = responseSpec.toEntity(JsonNode.class);
+        final RequestResponseOK<T> requestResponse;
+        try {
+            requestResponse = response.getBody() == null
+                ? new RequestResponseOK<>()
+                : RequestResponseOK.getFromJsonNode(response.getBody(), resultType);
+        } catch (final InvalidParseOperationException e) {
+            throw new InternalServerException("Unable to parse the response of the Vitam logbook", e);
+        }
+        requestResponse.setHttpCode(response.getStatusCode().value());
+        final String requestId = response.getHeaders().getFirst(GlobalDataRest.X_REQUEST_ID);
+        if (requestId != null) {
+            requestResponse.addHeader(GlobalDataRest.X_REQUEST_ID, requestId);
+        }
+        return requestResponse;
+    }
+
+    private static <T> T call(final Supplier<T> call) {
+        try {
+            return call.get();
+        } catch (final RestClientResponseException e) {
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (final RestClientException e) {
+            throw toInternalServerException(e);
+        }
+    }
+
+    private static InternalServerException toInternalServerException(final RestClientException exception) {
+        LOGGER.error("Vitam logbook call failed", exception);
+        return new InternalServerException("Vitam logbook call failed: " + exception.getMessage(), exception);
     }
 
     private ObjectNode buildOperationQuery(BooleanQuery query) {

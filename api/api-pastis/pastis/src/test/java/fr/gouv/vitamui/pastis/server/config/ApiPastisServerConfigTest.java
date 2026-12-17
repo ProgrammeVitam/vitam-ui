@@ -48,6 +48,7 @@ import fr.gouv.vitamui.pastis.common.service.PuaFromJSON;
 import fr.gouv.vitamui.pastis.common.service.PuaPastisValidator;
 import fr.gouv.vitamui.pastis.common.util.NoticeUtils;
 import fr.gouv.vitamui.pastis.server.service.PastisService;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -64,6 +65,9 @@ class ApiPastisServerConfigTest extends AbstractContextConfiguration {
 
     @MockitoBean(name = "accessExternalClient")
     private AccessExternalClient accessExternalClient;
+
+    @MockitoBean(name = "vitamAccessClientFactory")
+    private VitamAccessClientFactory vitamAccessClientFactory;
 
     @MockitoBean(name = "accessExternalClientV2")
     private AccessExternalClientV2 accessExternalClientV2;

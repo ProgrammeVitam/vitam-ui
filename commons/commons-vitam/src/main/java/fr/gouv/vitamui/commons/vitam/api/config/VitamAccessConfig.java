@@ -36,6 +36,10 @@
  */
 package fr.gouv.vitamui.commons.vitam.api.config;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import fr.gouv.vitam.common.client.VitamContext;
+import fr.gouv.vitam.common.model.RequestResponse;
+import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitamui.commons.vitam.api.access.EliminationService;
 import fr.gouv.vitamui.commons.vitam.api.access.ExportDipService;
 import fr.gouv.vitamui.commons.vitam.api.access.ExportDipV2Service;
@@ -70,13 +74,33 @@ public class VitamAccessConfig extends VitamClientConfig {
     @Bean
     @Profile("!vitam-mock")
     public LogbookService getLogbookService() {
-        return new LogbookService(accessExternalClient(), ingestExternalClient(), adminExternalClient());
+        return new LogbookService(
+            accessExternalClient(),
+            vitamAccessClientFactory(),
+            ingestExternalClient(),
+            adminExternalClient()
+        );
     }
 
     @Bean
     @Profile("vitam-mock")
     public LogbookService getLogbookServiceClientMock() {
-        return new LogbookService(new AccessExternalClientEmptyMock(), ingestExternalClient(), adminExternalClient());
+        final AccessExternalClientEmptyMock accessClientMock = new AccessExternalClientEmptyMock();
+        return new LogbookService(
+            accessClientMock,
+            vitamAccessClientFactory(),
+            ingestExternalClient(),
+            adminExternalClient()
+        ) {
+            // The mock Vitam has no logbook: no operation, as the empty mock of the Vitam Java client returned
+            @Override
+            public RequestResponse<LogbookOperation> selectOperations(
+                final JsonNode select,
+                final VitamContext vitamContext
+            ) {
+                return accessClientMock.selectOperations(vitamContext, select);
+            }
+        };
     }
 
     @Bean

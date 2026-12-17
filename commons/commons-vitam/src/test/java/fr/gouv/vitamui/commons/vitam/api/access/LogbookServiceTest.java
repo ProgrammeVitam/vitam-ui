@@ -9,6 +9,7 @@ import fr.gouv.vitam.common.model.logbook.LogbookEventOperation;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.exception.ApplicationServerException;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.ws.rs.core.Response;
@@ -48,6 +49,9 @@ public class LogbookServiceTest {
     private AccessExternalClient accessExternalClient;
 
     @Mock
+    private VitamAccessClientFactory accessClientFactory;
+
+    @Mock
     private IngestExternalClient ingestExternalClient;
 
     @Mock
@@ -55,7 +59,12 @@ public class LogbookServiceTest {
 
     @BeforeEach
     public void setup() {
-        logbookService = new LogbookService(accessExternalClient, ingestExternalClient, adminExternalClient);
+        logbookService = new LogbookService(
+            accessExternalClient,
+            accessClientFactory,
+            ingestExternalClient,
+            adminExternalClient
+        );
     }
 
     @Test

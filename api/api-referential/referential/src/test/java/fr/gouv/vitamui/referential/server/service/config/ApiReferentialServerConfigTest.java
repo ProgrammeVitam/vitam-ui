@@ -46,6 +46,7 @@ import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import fr.gouv.vitamui.referential.server.service.accesscontract.AccessContractService;
 import fr.gouv.vitamui.referential.server.service.agency.AgencyService;
 import fr.gouv.vitamui.referential.server.service.logbookmanagement.LogbookManagementOperationService;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -66,6 +67,9 @@ class ApiReferentialServerConfigTest extends AbstractContextConfiguration {
 
     @MockitoBean(name = "accessExternalClient")
     private AccessExternalClient accessExternalClient;
+
+    @MockitoBean(name = "vitamAccessClientFactory")
+    private VitamAccessClientFactory vitamAccessClientFactory;
 
     @MockitoBean(name = "ingestExternalClient")
     private IngestExternalClient ingestExternalClient;

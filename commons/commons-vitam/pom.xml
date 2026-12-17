@@ -52,6 +52,12 @@
             <artifactId>commons-vitam-client</artifactId>
         </dependency>
 
+        <!-- VITAM Access API: client generated from the Vitam OpenAPI specification (logbooks) -->
+        <dependency>
+            <groupId>fr.gouv.vitamui.commons</groupId>
+            <artifactId>commons-vitam-access-client</artifactId>
+        </dependency>
+
         <!-- VITAM Access API -->
         <dependency>
             <groupId>fr.gouv.vitam</groupId>
