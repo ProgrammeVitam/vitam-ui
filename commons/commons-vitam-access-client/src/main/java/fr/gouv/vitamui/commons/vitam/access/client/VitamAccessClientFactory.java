@@ -36,7 +36,9 @@
  */
 package fr.gouv.vitamui.commons.vitam.access.client;
 
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.AccessRequestsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.ObjectsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.UnitsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.invoker.ApiClient;
 import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
@@ -51,7 +53,9 @@ import java.io.IOException;
  * <p>
  * The HTTP layer is shared; an API client is cheap and holds the caller context: create one per call with
  * {@link #logbookApi(VitamCallContext)} (operations) or {@link #logbookApi(VitamCallContext, AccessContractId)}
- * (life cycles, which need an access contract), or {@link #unitsApi(VitamCallContext, AccessContractId)} (archive units).
+ * (life cycles, which need an access contract), or {@link #unitsApi(VitamCallContext, AccessContractId)} (archive units),
+ * {@link #objectsApi(VitamCallContext, AccessContractId)} (object groups and binary objects) or
+ * {@link #accessRequestsApi(VitamCallContext, AccessContractId)} (access requests to the objects on asynchronous offers).
  */
 public class VitamAccessClientFactory implements AutoCloseable {
 
@@ -88,6 +92,20 @@ public class VitamAccessClientFactory implements AutoCloseable {
         final ApiClient apiClient = apiClient(context);
         apiClient.addDefaultHeader(X_ACCESS_CONTRACT_ID, accessContract.value());
         return new UnitsApi(apiClient);
+    }
+
+    /** Object groups and binary objects, always read through an access contract. */
+    public ObjectsApi objectsApi(final VitamCallContext context, final AccessContractId accessContract) {
+        final ApiClient apiClient = apiClient(context);
+        apiClient.addDefaultHeader(X_ACCESS_CONTRACT_ID, accessContract.value());
+        return new ObjectsApi(apiClient);
+    }
+
+    /** Access requests to the objects stored on asynchronous offers, always made through an access contract. */
+    public AccessRequestsApi accessRequestsApi(final VitamCallContext context, final AccessContractId accessContract) {
+        final ApiClient apiClient = apiClient(context);
+        apiClient.addDefaultHeader(X_ACCESS_CONTRACT_ID, accessContract.value());
+        return new AccessRequestsApi(apiClient);
     }
 
     private ApiClient apiClient(final VitamCallContext context) {
