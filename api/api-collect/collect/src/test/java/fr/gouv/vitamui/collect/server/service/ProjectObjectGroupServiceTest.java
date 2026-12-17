@@ -33,10 +33,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import fr.gouv.vitamui.commons.vitam.api.dto.ResultsDto;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+import reactor.core.Disposable;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -147,5 +157,78 @@ class ProjectObjectGroupServiceTest {
             resultsDto.getQualifiers().get(0).getVersions().get(0).getDataObjectVersion(),
             "BinaryMaster_1"
         );
+    }
+
+    @Test
+    void shouldCloseTheBinaryWhenTheDownloadIsCancelledWhileItIsOpened() throws Exception {
+        final CloseTrackingStream binary = new CloseTrackingStream();
+        final CountDownLatch opening = new CountDownLatch(1);
+        final CountDownLatch opened = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        givenAnObjectGroupWithABinary();
+        Mockito.when(collectService.getObjectStreamByUnitId(eq("unitId"), eq("BinaryMaster"), eq(1), any())).thenAnswer(
+            invocation -> {
+                opening.countDown();
+                try {
+                    release.await(5, TimeUnit.SECONDS);
+                } catch (final InterruptedException e) {}
+                opened.countDown();
+                return VitamFile.of(ResponseEntity.ok(binary));
+            }
+        );
+
+        final Disposable download = projectObjectGroupService
+            .downloadObjectFromUnit("unitId", "objectId", "BinaryMaster", 1, new VitamContext(1))
+            .subscribe();
+        Assertions.assertTrue(opening.await(5, TimeUnit.SECONDS));
+        download.dispose();
+        release.countDown();
+        Assertions.assertTrue(opened.await(5, TimeUnit.SECONDS));
+
+        Assertions.assertTrue(binary.closed.await(5, TimeUnit.SECONDS), "The binary must be closed");
+    }
+
+    @Test
+    void shouldKeepTheBinaryOpenUntilItIsWrittenInTheResponse() throws Exception {
+        final CloseTrackingStream binary = new CloseTrackingStream();
+        givenAnObjectGroupWithABinary();
+        Mockito.when(collectService.getObjectStreamByUnitId(eq("unitId"), eq("BinaryMaster"), eq(1), any())).thenReturn(
+            VitamFile.of(ResponseEntity.ok(binary))
+        );
+
+        final ResponseEntity<Resource> response = projectObjectGroupService
+            .downloadObjectFromUnit("unitId", "objectId", "BinaryMaster", 1, new VitamContext(1))
+            .block();
+
+        Assertions.assertNotNull(response);
+        Assertions.assertSame(binary, response.getBody().getInputStream());
+        Assertions.assertEquals(1, binary.closed.getCount(), "The binary is closed by the writing of the response");
+    }
+
+    private void givenAnObjectGroupWithABinary() throws Exception {
+        final ResultsDto objectGroup = objectMapper.readValue(
+            """
+            {"_id":"objectId","_qualifiers":[{"qualifier":"BinaryMaster","versions":[
+              {"DataObjectVersion":"BinaryMaster_1","FileInfo":{"Filename":"file1.pem"}}]}]}
+            """,
+            ResultsDto.class
+        );
+        projectObjectGroupService = Mockito.spy(projectObjectGroupService);
+        Mockito.doReturn(objectGroup).when(projectObjectGroupService).findObjectById(eq("objectId"), any());
+    }
+
+    private static final class CloseTrackingStream extends ByteArrayInputStream {
+
+        private final CountDownLatch closed = new CountDownLatch(1);
+
+        private CloseTrackingStream() {
+            super(new byte[0]);
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed.countDown();
+            super.close();
+        }
     }
 }

@@ -53,6 +53,9 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.io.Closeable;
+import java.io.IOException;
+
 import static fr.gouv.vitamui.commons.rest.util.RestUtils.CONTENT_DISPOSITION;
 import static java.util.Comparator.comparing;
 import static java.util.Objects.isNull;
@@ -120,23 +123,30 @@ public class ProjectObjectGroupService {
         final String finalUsage = usage;
         final Integer finalVersion = version;
         final String finalFileName = fileName;
-        return Mono.<Resource>fromCallable(() -> {
-            // The binary is streamed from Vitam: the stream is closed once written in the response
-            VitamFile binary = collectService.getObjectStreamByUnitId(id, finalUsage, finalVersion, vitamContext);
-            return new InputStreamResource(binary.getContent());
-        })
-            .subscribeOn(Schedulers.boundedElastic())
-            .flatMap(
-                nonNull(fileName)
-                    ? resource ->
-                        Mono.just(
-                            ResponseEntity.ok()
-                                .header(CONTENT_DISPOSITION, "attachment;filename=" + finalFileName)
-                                .cacheControl(CacheControl.noCache())
-                                .body(resource)
-                        )
-                    : resource -> Mono.just(ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(resource))
+        return Mono.<ResponseEntity<Resource>>create(sink -> {
+            final VitamFile binary = collectService.getObjectStreamByUnitId(id, finalUsage, finalVersion, vitamContext);
+            // Nothing writes the binary in the response when the request is cancelled (client disconnected, timeout):
+            // runs at once if it is already cancelled; no longer applies once the response is emitted
+            sink.onCancel(() -> closeQuietly(binary));
+            // The binary is streamed from Vitam: its stream is closed once written in the response
+            final Resource resource = new InputStreamResource(binary.getContent());
+            sink.success(
+                nonNull(finalFileName)
+                    ? ResponseEntity.ok()
+                        .header(CONTENT_DISPOSITION, "attachment;filename=" + finalFileName)
+                        .cacheControl(CacheControl.noCache())
+                        .body(resource)
+                    : ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(resource)
             );
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private static void closeQuietly(final Closeable closeable) {
+        try {
+            closeable.close();
+        } catch (final IOException e) {
+            LOGGER.debug("Unable to close the binary streamed from Vitam", e);
+        }
     }
 
     public ResultsDto findObjectById(String id, VitamContext vitamContext) throws VitamClientException {

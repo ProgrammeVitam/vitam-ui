@@ -67,9 +67,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.reactivestreams.Subscription;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.ResourceHttpMessageConverter;
+import org.springframework.mock.http.MockHttpOutputMessage;
+import reactor.core.Disposable;
+import reactor.core.publisher.BaseSubscriber;
 import reactor.core.publisher.Mono;
 import uk.co.jemos.podam.api.PodamFactory;
 import uk.co.jemos.podam.api.PodamFactoryImpl;
@@ -77,14 +83,17 @@ import uk.co.jemos.podam.api.PodamFactoryImpl;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -395,6 +404,110 @@ class TransactionServiceTest {
         assertNotNull(result);
         // Since we can't easily test the Mono without blocking, we'll just verify it's not null
         // In a real test environment, we would use StepVerifier or block() to verify the content
+    }
+
+    @Test
+    void shouldCloseTheSipWhenTheDownloadIsCancelledBeforeItIsWritten() throws Exception {
+        final CloseTrackingStream content = givenASipToDownload();
+
+        // No demand: the response is never emitted, as when the client disconnects
+        final Disposable download = transactionService
+            .downloadSipTransaction(TRANSACTION_ID, vitamContext)
+            .subscribeWith(
+                new BaseSubscriber<>() {
+                    @Override
+                    protected void hookOnSubscribe(final Subscription subscription) {
+                        // does not request anything
+                    }
+                }
+            );
+        download.dispose();
+
+        assertTrue(content.closed);
+    }
+
+    @Test
+    void shouldKeepTheSipOpenUntilItIsWrittenInTheResponse() throws Exception {
+        final CloseTrackingStream content = givenASipToDownload();
+
+        final ResponseEntity<Resource> response = transactionService
+            .downloadSipTransaction(TRANSACTION_ID, vitamContext)
+            .block();
+
+        assertNotNull(response);
+        assertFalse(content.closed);
+    }
+
+    @Test
+    void shouldCloseTheSipOnceWrittenInTheResponse() throws Exception {
+        final CloseTrackingStream content = givenASipToDownload();
+        final ResponseEntity<Resource> response = transactionService
+            .downloadSipTransaction(TRANSACTION_ID, vitamContext)
+            .block();
+
+        new ResourceHttpMessageConverter()
+            .write(response.getBody(), MediaType.APPLICATION_OCTET_STREAM, new MockHttpOutputMessage());
+
+        assertTrue(content.closed);
+    }
+
+    @Test
+    void shouldCloseTheSipWhenTheWriteInTheResponseFails() throws Exception {
+        final CloseTrackingStream content = givenASipToDownload();
+        final ResponseEntity<Resource> response = transactionService
+            .downloadSipTransaction(TRANSACTION_ID, vitamContext)
+            .block();
+        final MockHttpOutputMessage disconnectedClient = new MockHttpOutputMessage() {
+            @Override
+            public OutputStream getBody() {
+                return new OutputStream() {
+                    @Override
+                    public void write(final int b) throws IOException {
+                        throw new IOException("Broken pipe");
+                    }
+                };
+            }
+        };
+
+        assertThrows(
+            IOException.class,
+            () ->
+                new ResourceHttpMessageConverter()
+                    .write(response.getBody(), MediaType.APPLICATION_OCTET_STREAM, disconnectedClient)
+        );
+
+        assertTrue(content.closed);
+    }
+
+    private CloseTrackingStream givenASipToDownload() throws Exception {
+        final CloseTrackingStream content = new CloseTrackingStream();
+        final TransactionDto transactionDto = factory.manufacturePojo(TransactionDto.class);
+        transactionDto.setHashId(TRANSACTION_ID);
+        final RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<>();
+        fakeResponse.setHttpCode(200);
+        fakeResponse.addResult(JsonHandler.toJsonNode(transactionDto));
+        when(collectService.getTransactionById(vitamContext, TRANSACTION_ID)).thenReturn(
+            RequestResponse.parseFromResponse(Response.ok(objectMapper.writeValueAsString(fakeResponse)).build())
+        );
+        when(collectService.downloadSipTransaction(vitamContext, TRANSACTION_ID)).thenReturn(
+            VitamFile.of(ResponseEntity.ok(content))
+        );
+        return content;
+    }
+
+    private static final class CloseTrackingStream extends ByteArrayInputStream {
+
+        private boolean closed;
+
+        private CloseTrackingStream() {
+            super("sip".getBytes());
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
+        }
     }
 
     @Test
