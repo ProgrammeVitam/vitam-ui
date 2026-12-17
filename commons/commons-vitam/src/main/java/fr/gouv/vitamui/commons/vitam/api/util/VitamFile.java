@@ -80,17 +80,29 @@ public final class VitamFile implements Closeable {
         );
     }
 
-    /** File returned by a Vitam Java client; {@code null} if there is no response. */
+    /**
+     * File returned by a Vitam Java client; {@code null} if there is no response. The response is closed if its entity
+     * cannot be read, as no file then holds it.
+     */
     public static VitamFile of(final Response response) {
         if (response == null) {
             return null;
         }
-        return new VitamFile(
-            response.readEntity(InputStream.class),
-            response.getHeaderString(HttpHeaders.CONTENT_TYPE),
-            response.getHeaderString(HttpHeaders.CONTENT_DISPOSITION),
-            response::close
-        );
+        try {
+            return new VitamFile(
+                response.readEntity(InputStream.class),
+                response.getHeaderString(HttpHeaders.CONTENT_TYPE),
+                response.getHeaderString(HttpHeaders.CONTENT_DISPOSITION),
+                response::close
+            );
+        } catch (final RuntimeException readError) {
+            try {
+                response.close();
+            } catch (final RuntimeException closeError) {
+                readError.addSuppressed(closeError);
+            }
+            throw readError;
+        }
     }
 
     public VitamFile withContentDisposition(final String newContentDisposition) {
