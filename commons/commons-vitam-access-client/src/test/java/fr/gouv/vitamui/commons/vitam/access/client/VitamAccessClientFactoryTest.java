@@ -40,6 +40,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.AccessRequestReference;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.RequestResponseOKLogbookLifecycle;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.RequestResponseOKLogbookOperation;
 import fr.gouv.vitamui.commons.vitam.client.ApplicationSessionId;
@@ -123,6 +124,19 @@ class VitamAccessClientFactoryTest {
             exchange.getResponseHeaders().add("X-Request-Id", "aeeaaaaaachemhquabfyqamdfcypnoyaaaaq");
             respond(exchange, 200, "{\"httpCode\":200,\"$results\":[{\"#id\":\"" + UNIT_ID + "\"}]}");
         });
+        server.createContext(
+            BASE_PATH + "/units/" + UNIT_ID + "/object-group",
+            exchange ->
+                respond(
+                    exchange,
+                    200,
+                    "{\"httpCode\":200,\"$results\":[{\"_id\":\"aebaaaaaaahemhquabfyqamdfcyptgqaaaaq\"}]}"
+                )
+        );
+        server.createContext(
+            BASE_PATH + "/access-requests/deletions",
+            exchange -> respond(exchange, 200, "{\"httpCode\":200,\"$results\":[]}")
+        );
         server.createContext(
             BASE_PATH + "/logbook-operations/unknown",
             exchange -> respond(exchange, 404, "{\"httpCode\":404,\"code\":\"404\",\"message\":\"Not found\"}")
@@ -246,5 +260,33 @@ class VitamAccessClientFactoryTest {
         assertThat(response.getHeaders().getFirst("X-Request-Id")).isEqualTo("aeeaaaaaachemhquabfyqamdfcypnoyaaaaq");
         final RecordedRequest request = requests.get("PATCH " + BASE_PATH + "/units/" + UNIT_ID);
         assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
+    }
+
+    @Test
+    void shouldSendTheAccessContractToReadAnObjectGroup() {
+        final var response = factory
+            .objectsApi(VitamCallContext.of(new Tenant(2)), new AccessContractId("ContratTNR"))
+            .getUnitObjectGroup(UNIT_ID);
+
+        assertThat(response.get$Results()).singleElement();
+        final RecordedRequest request = requests.get("GET " + BASE_PATH + "/units/" + UNIT_ID + "/object-group");
+        assertThat(request.header("X-tenant-id")).isEqualTo("2");
+        assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
+    }
+
+    @Test
+    void shouldSendTheAccessContractToRemoveAnAccessRequest() {
+        final var reference = new AccessRequestReference();
+        reference.setAccessRequestId("aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq");
+        reference.setStorageStrategyId("default");
+
+        factory
+            .accessRequestsApi(VitamCallContext.of(new Tenant(2)), new AccessContractId("ContratTNR"))
+            .removeAccessRequest(reference);
+
+        final RecordedRequest request = requests.get("POST " + BASE_PATH + "/access-requests/deletions");
+        assertThat(request.header("X-tenant-id")).isEqualTo("2");
+        assertThat(request.header("X-access-contract-id")).isEqualTo("ContratTNR");
+        assertThat(new String(request.body(), StandardCharsets.UTF_8)).contains("aeaaaaaaaahemhquabfyqamdfcyptgqaaaaq");
     }
 }

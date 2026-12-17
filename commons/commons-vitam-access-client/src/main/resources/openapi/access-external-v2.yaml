@@ -4,7 +4,7 @@ info:
     email: contact@programmevitam.fr
     name: Programme Vitam
   description: |
-    API externe d'accès de Vitam, version 2 : unités archivistiques, journaux des opérations et journaux des cycles de vie des unités
+    API externe d'accès de Vitam, version 2 : unités archivistiques, groupes d'objets et objets, demandes d'accès, journaux des opérations et journaux des cycles de vie des unités
     archivistiques et des groupes d'objets.
 
     ## Authentification
@@ -50,6 +50,112 @@ security:
   personalCertificate: []
   tenant: []
 paths:
+  /access-external/v2/access-requests/deletions:
+    post:
+      description: |-
+        Supprime une demande d'accès sur offre asynchrone (bande) : après suppression, l'objet n'est plus garanti accessible. Idempotent : supprimer une demande déjà supprimée, expirée ou d'un autre tenant ne provoque pas d'erreur.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: removeAccessRequest
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessRequestReference"
+        description: Référence de la demande d'accès à supprimer
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKVoid"
+          description: "Demande supprimée, ou introuvable (déjà supprimée, expiré\
+            e, d'un autre tenant)"
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Accès refusé (corps VitamError JSON).
+        "406":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Opération illégale : offre de stockage synchrone (corps VitamError\
+            \ JSON)."
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Référence absente ou incomplète (corps VitamError JSON).
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne (corps VitamError JSON).
+      summary: Supprimer une demande d'accès
+      tags:
+      - AccessRequests
+      x-codegen-request-body-name: reference
+      x-vitam-permission: accessrequests:remove
+  /access-external/v2/access-requests/statuses:
+    post:
+      description: |-
+        Vérifie en une fois l'état d'un ensemble de demandes d'accès (une entrée par référence). Une demande n'est visible que dans son tenant : une demande d'un autre tenant est retournée NOT_FOUND. Les identifiants de demande doivent être distincts. Lecture sans effet de bord (POST car la liste est dans le corps).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: checkAccessRequestStatuses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/AccessRequestReference"
+        description: Références des demandes d'accès à vérifier
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKStatusByAccessRequest"
+          description: États des demandes d'accès
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Accès refusé (corps VitamError JSON).
+        "406":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Opération illégale : offre de stockage synchrone (corps VitamError\
+            \ JSON)."
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Liste vide, référence incomplète ou identifiants dupliqué\
+            s (corps VitamError JSON)."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne (corps VitamError JSON).
+      summary: Vérifier l'état de demandes d'accès
+      tags:
+      - AccessRequests
+      x-codegen-request-body-name: references
+      x-vitam-permission: accessrequests:check
   /access-external/v2/logbook-operations/search:
     post:
       description: |-
@@ -123,6 +229,48 @@ paths:
       tags:
       - Logbook
       x-vitam-permission: logbookoperations:id:read
+  /access-external/v2/object-groups/version-deletions:
+    post:
+      description: |-
+        Supprime des versions d'objets (usage et numéros de versions) des groupes d'objets sélectionnés par une requête DSL. Le traitement est un workflow asynchrone : la réponse 200 indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant de l'opération est la valeur de l'en-tête X-Request-Id de la réponse ; son avancement et son résultat se lisent dans le journal de l'opération (GET /logbook-operations/{id}).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: deleteObjectGroupVersions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteGotVersionsRequest"
+        description: "Requête de suppression : requête DSL de sélection des groupes\
+          \ d'objets (DslQuery), usage (UsageName) et numéros de versions (SpecificVersions)\
+          \ à supprimer."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: "Le traitement est un workflow asynchrone : la réponse 200\
+            \ indique que l'opération est lancée, pas qu'elle est terminée. L'identifiant\
+            \ de l'opération est la valeur de l'en-tête X-Request-Id de la réponse\
+            \ ; son avancement et son résultat se lisent dans le journal de l'opé\
+            ration (GET /logbook-operations/{id})."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Requête non conforme (corps VitamError JSON).
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Supprimer des versions d'objets
+      tags:
+      - Objects
+      x-codegen-request-body-name: request
+      x-vitam-permission: objects:deleteGotVersions
   /access-external/v2/object-groups/{id}/lifecycle:
     get:
       description: |-
@@ -156,6 +304,229 @@ paths:
       tags:
       - Logbook
       x-vitam-permission: logbookobjectslifecycles:id:read
+  /access-external/v2/objects/by-persistent-identifier:
+    get:
+      description: |-
+        Récupère le groupe d'objets qui porte l'identifiant pérenne donné, avec tous ses champs. L'identifiant est un paramètre de requête nommé persistentIdentifier : ce nom est celui que le contrôle de sûreté des paramètres reconnaît pour accepter les caractères d'un identifiant pérenne.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getObjectGroupByPersistentIdentifier
+      parameters:
+      - description: Identifiant pérenne de l'objet (ou du groupe d'objets)
+        in: query
+        name: persistentIdentifier
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Groupe d'objets trouvé
+        "301":
+          description: Identifiant pérenne d'un objet déplacé vers un autre système.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          description: Objet supprimé.
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "417":
+          description: Échec de la requête auprès du service interne.
+        "500":
+          description: Erreur interne.
+      summary: Récupérer un groupe d'objets par l'identifiant pérenne d'un objet
+      tags:
+      - Objects
+      x-vitam-permission: objects:objectpid:id:read
+  /access-external/v2/objects/by-persistent-identifier/binary:
+    get:
+      description: |-
+        Télécharge le contenu de l'objet qui porte l'identifiant pérenne donné, en flux. L'identifiant est un paramètre de requête nommé persistentIdentifier (voir GET /objects/by-persistent-identifier).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: downloadObjectByPersistentIdentifier
+      parameters:
+      - description: Identifiant pérenne de l'objet (ou du groupe d'objets)
+        in: query
+        name: persistentIdentifier
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Contenu de l'objet
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              style: simple
+        "301":
+          description: Identifiant pérenne d'un objet déplacé vers un autre système.
+        "410":
+          description: Objet supprimé.
+        "412":
+          description: Requête non conforme.
+        "417":
+          description: Échec de la requête auprès du service interne.
+        "500":
+          description: Erreur interne.
+      summary: Télécharger un objet par son identifiant pérenne
+      tags:
+      - Objects
+      x-vitam-permission: objects:objectpid:id:read:binary
+  /access-external/v2/objects/search:
+    post:
+      description: |-
+        Recherche de groupes d'objets avec une requête DSL de sélection multiple (SELECT_MULTIPLE) transmise dans le corps de la requête. Retourne la liste des groupes d'objets selon la projection demandée.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: searchObjectGroups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Groupes d'objets trouvés
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme (requête DSL absente ou invalide, corps\
+            \ VitamError JSON)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Rechercher des groupes d'objets
+      tags:
+      - Objects
+      x-codegen-request-body-name: query
+      x-vitam-permission: objects:read
+  /access-external/v2/objects/search/stream:
+    post:
+      description: |-
+        Recherche de groupes d'objets avec une requête DSL de sélection multiple (SELECT_MULTIPLE) transmise dans le corps de la requête ; les résultats sont retournés en flux (un résultat JSON par ligne), dans la limite du seuil configuré de la plateforme. Les réponses en erreur n'ont pas de corps : le statut seul indique l'erreur.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: streamObjectGroups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: "Requête DSL Vitam de sélection : critères ($query), filtres\
+          \ ($filter) et projection ($projection)."
+        required: true
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Flux des groupes d'objets trouvés ; en-têtes X-Objects-Count
+            (nombre de groupes d'objets) et X-Content-Length.
+          headers:
+            X-Content-Length:
+              schema:
+                type: string
+              style: simple
+            X-Objects-Count:
+              schema:
+                type: string
+              style: simple
+        "401":
+          description: "Accès refusé, limite de flux atteinte ou paramètre DSL non\
+            \ autorisé (sans corps)."
+        "412":
+          description: Requête refusée avant traitement ou rejetée par le contrôle
+            de sûreté.
+        "417":
+          description: Le nombre de groupes d'objets dépasse le seuil du flux (sans
+            corps).
+        "500":
+          description: Erreur interne (sans corps).
+      summary: Rechercher des groupes d'objets en flux
+      tags:
+      - Objects
+      x-codegen-request-body-name: query
+      x-vitam-permission: objects:stream
+  /access-external/v2/storage-access-logs/exports:
+    post:
+      description: |-
+        Télécharge le fichier des journaux d'accès au stockage de la période décrite dans le corps de la requête.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: exportStorageAccessLogs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+        description: Paramètres de l'export des journaux d'accès (par exemple StartDate
+          et EndDate).
+        required: true
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Fichier des journaux d'accès (flux) ; en-tête Content-Disposition.
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              style: simple
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Requête non conforme (corps VitamError JSON).
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Exporter les journaux d'accès au stockage
+      tags:
+      - Objects
+      x-codegen-request-body-name: params
+      x-vitam-permission: storageaccesslog:read:binary
   /access-external/v2/units/bulk-updates:
     post:
       description: |-
@@ -247,6 +618,61 @@ paths:
       tags:
       - Units
       x-vitam-permission: units:unitpid:id:read
+  /access-external/v2/units/by-persistent-identifier/object-group/binary:
+    get:
+      description: |-
+        Télécharge, en flux, le premier objet qui correspond à l'usage (qualifier, BinaryMaster par défaut) et à la version (la dernière par défaut) dans le groupe d'objets de l'unité archivistique qui porte l'identifiant pérenne donné. L'identifiant est un paramètre de requête nommé persistentIdentifier.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: downloadUnitObjectByPersistentIdentifier
+      parameters:
+      - description: Identifiant pérenne de l'unité archivistique
+        in: query
+        name: persistentIdentifier
+        required: true
+        schema:
+          type: string
+      - description: "Usage (qualifier) de la version d'objet, parmi ceux du groupe\
+          \ d'objets (par exemple BinaryMaster)"
+        in: query
+        name: qualifier
+        schema:
+          type: string
+          default: BinaryMaster
+      - description: Numéro de la version d'objet pour l'usage donné
+        in: query
+        name: version
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Contenu de l'objet
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              style: simple
+        "301":
+          description: Identifiant pérenne d'un objet déplacé vers un autre système.
+        "410":
+          description: Objet supprimé.
+        "412":
+          description: Requête non conforme.
+        "417":
+          description: Échec de la requête auprès du service interne.
+        "500":
+          description: Erreur interne.
+      summary: Télécharger un objet d'une unité archivistique par son identifiant
+        pérenne
+      tags:
+      - Objects
+      x-vitam-permission: objects:unitpid:id:objects:read:binary
   /access-external/v2/units/computed-inherited-rules:
     post:
       description: |-
@@ -749,6 +1175,191 @@ paths:
       tags:
       - Logbook
       x-vitam-permission: logbookunitlifecycles:id:read
+  /access-external/v2/units/{id}/object-group:
+    get:
+      description: |-
+        Récupère les métadonnées du groupe d'objets de l'unité archivistique, avec tous leurs champs (une projection se fait par POST /objects/search). Retourne 404 si l'unité n'existe pas ou n'a pas de groupe d'objets.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: getUnitObjectGroup
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKJsonNode"
+          description: Groupe d'objets trouvé
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      summary: Récupérer le groupe d'objets d'une unité archivistique
+      tags:
+      - Objects
+      x-vitam-permission: units:id:objects:read:json
+  /access-external/v2/units/{id}/object-group/access-requests:
+    post:
+      description: |-
+        Crée une demande d'accès à la version (usage et numéro) de l'objet de l'unité archivistique, stockée sur une offre asynchrone (bande). Sur une offre synchrone aucune demande n'est nécessaire : la réponse ne contient alors aucun résultat. Il faut ensuite suivre l'état de la demande (POST /access-requests/statuses) jusqu'à READY, télécharger l'objet dans le délai d'expiration, puis supprimer la demande (POST /access-requests/deletions).
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: createObjectAccessRequest
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - description: "Usage (qualifier) de la version d'objet, parmi ceux du groupe\
+          \ d'objets (par exemple BinaryMaster)"
+        in: query
+        name: qualifier
+        required: true
+        schema:
+          type: string
+      - description: Numéro de la version d'objet pour l'usage donné
+        in: query
+        name: version
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestResponseOKAccessRequestReference"
+          description: "Demande d'accès créée (un résultat : sa référence), ou aucun\
+            \ résultat si l'offre est synchrone"
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Accès refusé (corps VitamError JSON).
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Unité, groupe d'objets ou objet introuvable (corps VitamError\
+            \ JSON)."
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Usage ou version absent ou invalide (corps VitamError JSON).
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne (corps VitamError JSON).
+      summary: Créer une demande d'accès à un objet sur offre froide
+      tags:
+      - AccessRequests
+      x-vitam-permission: units:id:objects:accessrequests:create
+  /access-external/v2/units/{id}/object-group/binary:
+    get:
+      description: |-
+        Télécharge le contenu de la version (usage et numéro) de l'objet du groupe d'objets de l'unité archivistique. Le contenu est retourné en flux, avec les en-têtes Content-Disposition (nom de fichier), X-Qualifier et X-Version. Les erreurs sont retournées en corps VitamError JSON.
+
+        Le contrôle du contexte de sécurité porte sur le tenant et sur le contrat d'accès (en-tête X-Access-Contract-Id, obligatoire).
+      operationId: downloadUnitObject
+      parameters:
+      - description: Identifiant (GUID) de l'unité archivistique
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - description: "Usage (qualifier) de la version d'objet, parmi ceux du groupe\
+          \ d'objets (par exemple BinaryMaster)"
+        in: query
+        name: qualifier
+        required: true
+        schema:
+          type: string
+      - description: Numéro de la version d'objet pour l'usage donné
+        in: query
+        name: version
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Contenu de l'objet
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              style: simple
+            X-Qualifier:
+              schema:
+                type: string
+              style: simple
+            X-Version:
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Accès refusé : contrôle de sécurité ou contrat d'accès (corps\
+            \ VitamError JSON)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Unité, groupe d'objets ou objet introuvable (corps VitamError\
+            \ JSON)."
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Requête non conforme : usage ou version absent ou invalide\
+            \ (corps VitamError JSON)."
+        "460":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Objet non disponible immédiatement (stocké sur une offre asynchrone)\
+            \ : une demande d'accès est nécessaire (corps VitamError JSON)."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne (corps VitamError JSON).
+      summary: Télécharger un objet d'une unité archivistique
+      tags:
+      - Objects
+      x-vitam-permission: units:id:objects:read:binary
 components:
   responses:
     InternalServerError:
@@ -788,6 +1399,16 @@ components:
         tenant ou contrat non autorisé par le contexte, permission absente du profil de sécurité,
         certificat personnel absent ou refusé.
   schemas:
+    AccessRequestReference:
+      type: object
+      properties:
+        accessRequestId:
+          type: string
+        storageStrategyId:
+          type: string
+      required:
+      - accessRequestId
+      - storageStrategyId
     DatabaseCursor:
       type: object
       properties:
@@ -805,6 +1426,17 @@ components:
         total:
           type: integer
           format: int64
+    DeleteGotVersionsRequest:
+      type: object
+      properties:
+        DslQuery: {}
+        SpecificVersions:
+          type: array
+          items:
+            type: integer
+            format: int32
+        UsageName:
+          type: string
     FacetBucket:
       type: object
       properties:
@@ -1015,6 +1647,28 @@ components:
           type: string
         targetOriginatingAgency:
           type: string
+    RequestResponseOKAccessRequestReference:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessRequestReference"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
     RequestResponseOKJsonNode:
       type: object
       properties:
@@ -1073,6 +1727,49 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LogbookOperation"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKStatusByAccessRequest:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusByAccessRequest"
+        httpCode:
+          type: integer
+          format: int32
+        scrollId:
+          writeOnly: true
+        total:
+          writeOnly: true
+    RequestResponseOKVoid:
+      type: object
+      properties:
+        $context: {}
+        $facetResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/FacetResult"
+        $history: {}
+        $hits:
+          $ref: "#/components/schemas/DatabaseCursor"
+        $results:
+          type: array
+          items: {}
         httpCode:
           type: integer
           format: int32
@@ -1215,6 +1912,21 @@ components:
         value:
           type: number
           format: double
+    StatusByAccessRequest:
+      type: object
+      properties:
+        accessRequestStatus:
+          type: string
+          enum:
+          - READY
+          - NOT_READY
+          - EXPIRED
+          - NOT_FOUND
+        objectAccessRequest:
+          $ref: "#/components/schemas/AccessRequestReference"
+      required:
+      - accessRequestStatus
+      - objectAccessRequest
     VitamError:
       type: object
       properties:
