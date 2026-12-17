@@ -42,6 +42,8 @@ import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.request.multiple.SelectMultiQuery;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,14 +56,20 @@ public class PersistentIdentifierService {
 
     private final AccessExternalClient accessExternalClient;
 
+    private final VitamAccessClientFactory accessClientFactory;
+
     public RequestResponse<JsonNode> findUnitsByPersistentIdentifier(
         final String identifier,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        return accessExternalClient.selectUnitsByUnitPersistentIdentifier(
-            vitamContext,
-            new SelectMultiQuery().getFinalSelectById(),
-            identifier
+        return UnitCommonService.call(
+            () ->
+                UnitCommonService.toRequestResponse(
+                    accessClientFactory
+                        .unitsApi(VitamCallContexts.of(vitamContext), UnitCommonService.accessContract(vitamContext))
+                        .getUnitByPersistentIdentifierWithResponseSpec(identifier),
+                    JsonNode.class
+                )
         );
     }
 

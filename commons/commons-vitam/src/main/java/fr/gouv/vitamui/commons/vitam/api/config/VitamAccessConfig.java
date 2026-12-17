@@ -58,12 +58,12 @@ public class VitamAccessConfig extends VitamClientConfig {
 
     @Bean
     public UnitCommonService getSearchUnitVitam() {
-        return new UnitCommonService(accessExternalClient());
+        return new UnitCommonService(accessExternalClient(), vitamAccessClientFactory());
     }
 
     @Bean
     public PersistentIdentifierService getPersistentIdentifierService() {
-        return new PersistentIdentifierService(accessExternalClient());
+        return new PersistentIdentifierService(accessExternalClient(), vitamAccessClientFactory());
     }
 
     @Bean

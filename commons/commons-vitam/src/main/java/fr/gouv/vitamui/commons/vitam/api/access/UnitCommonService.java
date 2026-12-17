@@ -46,14 +46,22 @@ import fr.gouv.vitam.common.database.builder.request.exception.InvalidCreateOper
 import fr.gouv.vitam.common.database.builder.request.multiple.SelectMultiQuery;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
-import fr.gouv.vitam.common.model.OriginatingAgencyReassignmentRequest;
 import fr.gouv.vitam.common.model.RequestResponse;
+import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.elimination.EliminationRequestBody;
 import fr.gouv.vitamui.commons.api.dsl.VitamQueryHelper;
 import fr.gouv.vitamui.commons.api.exception.ApplicationServerException;
+import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.api.utils.NonSortableFields;
+import fr.gouv.vitamui.commons.vitam.access.client.AccessContractId;
+import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.UnitsApi;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.OriginatingAgencyReassignmentRequest;
 import fr.gouv.vitamui.commons.vitam.api.dto.VitamUISearchResponseDto;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamResponseHandler;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.ws.rs.core.Response;
@@ -61,11 +69,15 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClient.ResponseSpec;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static fr.gouv.vitam.common.database.builder.query.QueryHelper.eq;
 import static fr.gouv.vitam.common.database.builder.query.QueryHelper.in;
@@ -78,16 +90,44 @@ public class UnitCommonService {
 
     private final AccessExternalClient accessExternalClient;
 
-    public UnitCommonService(final AccessExternalClient accessExternalClient) {
+    private final VitamAccessClientFactory accessClientFactory;
+
+    public UnitCommonService(
+        final AccessExternalClient accessExternalClient,
+        final VitamAccessClientFactory accessClientFactory
+    ) {
         this.accessExternalClient = accessExternalClient;
+        this.accessClientFactory = accessClientFactory;
+    }
+
+    private UnitsApi unitsApi(final VitamContext vitamContext) {
+        return accessClientFactory.unitsApi(VitamCallContexts.of(vitamContext), accessContract(vitamContext));
+    }
+
+    static AccessContractId accessContract(final VitamContext vitamContext) {
+        final String accessContract = vitamContext.getAccessContract();
+        if (accessContract == null || accessContract.isBlank()) {
+            throw new BadRequestException("The access contract is mandatory to read or update the archive units");
+        }
+        return new AccessContractId(accessContract);
+    }
+
+    static <T> RequestResponse<T> toRequestResponse(final ResponseSpec responseSpec, final Class<T> resultType) {
+        return VitamAccessCalls.toRequestResponse("units", responseSpec, resultType);
+    }
+
+    static <T> T call(final Supplier<T> call) {
+        return VitamAccessCalls.call("units", call);
+    }
+
+    private RequestResponse<JsonNode> toJson(final ResponseSpec responseSpec) {
+        return toRequestResponse(responseSpec, JsonNode.class);
     }
 
     public RequestResponse<JsonNode> searchUnits(final JsonNode dslQuery, final VitamContext vitamContext)
         throws VitamClientException {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        final RequestResponse<JsonNode> result = accessExternalClient.selectUnits(vitamContext, dslQuery);
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return call(() -> toJson(unitsApi(vitamContext).searchUnitsWithResponseSpec(dslQuery)));
     }
 
     public RequestResponse<JsonNode> searchUnitsWithErrors(
@@ -96,11 +136,42 @@ public class UnitCommonService {
         final VitamContext vitamContext
     ) throws VitamClientException {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        final RequestResponse<JsonNode> result;
         if (unitId.isPresent()) {
-            result = accessExternalClient.selectUnitbyId(vitamContext, dslQuery, unitId.get());
-        } else {
-            result = accessExternalClient.selectUnits(vitamContext, dslQuery);
+            // As the Vitam Java client, an error is thrown when reading by id
+            return call(() -> selectUnitById(unitId.get(), dslQuery, vitamContext));
+        }
+        try {
+            return toJson(unitsApi(vitamContext).searchUnitsWithResponseSpec(dslQuery));
+        } catch (final RestClientResponseException e) {
+            // As the Vitam Java client, the VitamError is returned to the caller, which hands it over to the user
+            LOGGER.error("Vitam error while searching the units: status {}", e.getStatusCode().value());
+            return VitamAccessCalls.toVitamError(e);
+        } catch (final RestClientException e) {
+            throw VitamAccessCalls.toInternalServerException("units", e);
+        }
+    }
+
+    /**
+     * Reads an archive unit by id with the projection of the DSL. The v2 read by id has no body and returns all the
+     * fields: a projection goes through the search on the id, an unknown id being a 404 as for the read by id.
+     */
+    private RequestResponse<JsonNode> selectUnitById(
+        final String unitId,
+        final JsonNode dslQuery,
+        final VitamContext vitamContext
+    ) {
+        final JsonNode projection = dslQuery == null ? null : dslQuery.get("$projection");
+        if (projection == null || projection.isEmpty()) {
+            return toJson(unitsApi(vitamContext).getUnitWithResponseSpec(unitId));
+        }
+        final ObjectNode search = JsonHandler.createObjectNode();
+        search.putArray("$roots");
+        search.putArray("$query").addObject().putObject("$eq").put(VitamFieldsHelper.id(), unitId);
+        search.set("$filter", JsonHandler.createObjectNode());
+        search.set("$projection", projection);
+        final RequestResponse<JsonNode> result = toJson(unitsApi(vitamContext).searchUnitsWithResponseSpec(search));
+        if (result instanceof RequestResponseOK<JsonNode> ok && ok.getResults().isEmpty()) {
+            throw new NotFoundException("Vitam not found error: status: 404, message: Archive unit not found");
         }
         return result;
     }
@@ -110,12 +181,7 @@ public class UnitCommonService {
         final VitamContext vitamContext
     ) throws VitamClientException {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        final RequestResponse<JsonNode> result = accessExternalClient.selectUnitsWithInheritedRules(
-            vitamContext,
-            dslQuery
-        );
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return call(() -> toJson(unitsApi(vitamContext).searchUnitsWithInheritedRulesWithResponseSpec(dslQuery)));
     }
 
     public RequestResponse<JsonNode> findObjectMetadataById(final String unitId, final VitamContext vitamContext)
@@ -173,13 +239,7 @@ public class UnitCommonService {
      */
     public RequestResponse<JsonNode> findUnitById(final String unitId, final VitamContext vitamContext)
         throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.selectUnitbyId(
-            vitamContext,
-            new SelectMultiQuery().getFinalSelectById(),
-            unitId
-        );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).getUnitWithResponseSpec(unitId)));
     }
 
     /**
@@ -205,12 +265,9 @@ public class UnitCommonService {
             throw new ApplicationServerException("An error occured while creating vitam query", exception);
         }
 
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.selectUnitsWithInheritedRules(
-            vitamContext,
-            select.getFinalSelect()
+        return call(
+            () -> toJson(unitsApi(vitamContext).searchUnitsWithInheritedRulesWithResponseSpec(select.getFinalSelect()))
         );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
     }
 
     /**
@@ -241,12 +298,9 @@ public class UnitCommonService {
             throw new ApplicationServerException("An error occured while creating vitam query", exception);
         }
 
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.selectUnitsWithInheritedRules(
-            vitamContext,
-            select.getFinalSelect()
+        return call(
+            () -> toJson(unitsApi(vitamContext).searchUnitsWithInheritedRulesWithResponseSpec(select.getFinalSelect()))
         );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
     }
 
     /**
@@ -263,13 +317,15 @@ public class UnitCommonService {
         final JsonNode updateQuery,
         final String unitId
     ) throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.updateUnitbyId(
-            vitamContext,
-            updateQuery,
-            unitId
-        );
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).updateUnitWithResponseSpec(unitId, updateQuery)));
+    }
+
+    /**
+     * Launches the bulk update of archive units, which are updated one by one with their own query: the identifier of
+     * the operation is the X-Request-Id header of the response.
+     */
+    public RequestResponse<JsonNode> bulkAtomicUpdateUnits(final VitamContext vitamContext, final JsonNode bulkQuery) {
+        return call(() -> toJson(unitsApi(vitamContext).bulkUpdateUnitsWithResponseSpec(bulkQuery)));
     }
 
     public RequestResponse<JsonNode> findByIdIn(final Collection<String> idList, final VitamContext vitamContext)
@@ -319,9 +375,7 @@ public class UnitCommonService {
 
     public RequestResponse<JsonNode> massUpdateUnits(final VitamContext vitamContext, final JsonNode updateQuery)
         throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.massUpdateUnits(vitamContext, updateQuery);
-        VitamRestUtils.checkResponse(jsonResponse);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).massUpdateUnitsWithResponseSpec(updateQuery)));
     }
 
     /**
@@ -334,12 +388,7 @@ public class UnitCommonService {
      */
     public RequestResponse<JsonNode> massUpdateUnitsRules(final VitamContext vitamContext, final JsonNode updateQuery)
         throws VitamClientException {
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.massUpdateUnitsRules(
-            vitamContext,
-            updateQuery
-        );
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).massUpdateUnitsRulesWithResponseSpec(updateQuery)));
     }
 
     /**
@@ -353,12 +402,7 @@ public class UnitCommonService {
     public RequestResponse<JsonNode> computedInheritedRules(final VitamContext vitamContext, final JsonNode dslQuery)
         throws VitamClientException {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.computedInheritedRules(
-            vitamContext,
-            dslQuery
-        );
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).computeUnitsInheritedRulesWithResponseSpec(dslQuery)));
     }
 
     /**
@@ -374,12 +418,7 @@ public class UnitCommonService {
         final JsonNode dslQuery
     ) throws VitamClientException {
         VitamQueryHelper.stripNonSortableOrderBy(NonSortableFields.UNIT_COLLECTION, dslQuery);
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.selectUnitsWithInheritedRules(
-            vitamContext,
-            dslQuery
-        );
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+        return call(() -> toJson(unitsApi(vitamContext).searchUnitsWithInheritedRulesWithResponseSpec(dslQuery)));
     }
 
     /**
@@ -404,19 +443,11 @@ public class UnitCommonService {
         final String targetOriginatingAgency,
         final boolean propagateToObjectGroups
     ) throws VitamClientException {
-        OriginatingAgencyReassignmentRequest originatingAgencyReassignmentRequest =
-            new OriginatingAgencyReassignmentRequest(
-                dslQuery,
-                sourceOriginatingAgency,
-                targetOriginatingAgency,
-                propagateToObjectGroups
-            );
-
-        final RequestResponse<JsonNode> jsonResponse = accessExternalClient.launchOriginatingAgencyReassignment(
-            vitamContext,
-            originatingAgencyReassignmentRequest
-        );
-        VitamRestUtils.checkResponse(jsonResponse, HttpStatus.SC_OK, HttpStatus.SC_ACCEPTED);
-        return jsonResponse;
+        final OriginatingAgencyReassignmentRequest request = new OriginatingAgencyReassignmentRequest()
+            .dslRequest(dslQuery)
+            .sourceOriginatingAgency(sourceOriginatingAgency)
+            .targetOriginatingAgency(targetOriginatingAgency)
+            .propagateToObjectGroups(propagateToObjectGroups);
+        return call(() -> toJson(unitsApi(vitamContext).reassignOriginatingAgencyWithResponseSpec(request)));
     }
 }

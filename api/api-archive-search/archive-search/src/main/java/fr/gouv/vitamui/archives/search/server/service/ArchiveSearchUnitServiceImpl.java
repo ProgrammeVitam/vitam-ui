@@ -40,11 +40,9 @@
 package fr.gouv.vitamui.archives.search.server.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.request.multiple.UpdateMultiQuery;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
-import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.json.JsonHandler;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitamui.archives.search.common.dto.UpdateArchiveUnitDto;
@@ -57,6 +55,8 @@ import fr.gouv.vitamui.commons.api.dtos.BulkCommandDto;
 import fr.gouv.vitamui.commons.api.dtos.JsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.MultiJsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.OperationIdDto;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
+import fr.gouv.vitamui.commons.vitam.api.access.UnitCommonService;
 import fr.gouv.vitamui.iam.security.service.ExternalParametersService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,20 +72,20 @@ import static fr.gouv.vitamui.commons.api.CommonConstants.X_REQUEST_ID_HEADER;
 public class ArchiveSearchUnitServiceImpl implements ArchiveUnitService {
 
     private static final Logger log = LoggerFactory.getLogger(ArchiveSearchUnitServiceImpl.class);
-    private final AccessExternalClient accessExternalClient;
+    private final UnitCommonService unitCommonService;
     private final UpdateArchiveUnitDtoToUpdateMultiQueryConverter updateArchiveUnitDtoToUpdateMultiQueryConverter;
     private final ExternalParametersService externalParametersService;
     private final JsonPatchDtoToUpdateMultiQueryConverter jsonPatchDtoToUpdateMultiQueryConverter;
     private final UpdateMultiQueriesToBulkCommandDto updateMultiQueriesToBulkCommandDto;
 
     public ArchiveSearchUnitServiceImpl(
-        final AccessExternalClient accessExternalClient,
+        final UnitCommonService unitCommonService,
         final UpdateArchiveUnitDtoToUpdateMultiQueryConverter updateArchiveUnitDtoToUpdateMultiQueryConverter,
         final ExternalParametersService externalParametersService,
         final JsonPatchDtoToUpdateMultiQueryConverter jsonPatchDtoToUpdateMultiQueryConverter,
         final UpdateMultiQueriesToBulkCommandDto updateMultiQueriesToBulkCommandDto
     ) {
-        this.accessExternalClient = accessExternalClient;
+        this.unitCommonService = unitCommonService;
         this.updateArchiveUnitDtoToUpdateMultiQueryConverter = updateArchiveUnitDtoToUpdateMultiQueryConverter;
         this.externalParametersService = externalParametersService;
         this.jsonPatchDtoToUpdateMultiQueryConverter = jsonPatchDtoToUpdateMultiQueryConverter;
@@ -133,14 +133,14 @@ public class ArchiveSearchUnitServiceImpl implements ArchiveUnitService {
         final VitamContext context = externalParametersService.buildVitamContextFromExternalParam();
         final BulkCommandDto bulkCommandDto = updateMultiQueriesToBulkCommandDto.convert(updateMultiQueries);
         try {
-            final RequestResponse<JsonNode> payload = accessExternalClient.bulkAtomicUpdateUnits(
+            final RequestResponse<JsonNode> payload = unitCommonService.bulkAtomicUpdateUnits(
                 context,
                 JsonHandler.toJsonNode(bulkCommandDto)
             );
             final OperationIdDto operationIdDto = new OperationIdDto(payload.getHeaderString(X_REQUEST_ID_HEADER));
             log.info("Operation started: {}", operationIdDto);
             return operationIdDto;
-        } catch (VitamClientException | InvalidParseOperationException e) {
+        } catch (VitamUIException | InvalidParseOperationException e) {
             log.error("{}", e);
             throw new ArchiveUnitUpdateException(e);
         }

@@ -43,7 +43,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientServerException;
-import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.query.BooleanQuery;
 import fr.gouv.vitam.common.database.builder.query.CompareQuery;
@@ -55,7 +54,6 @@ import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.external.client.IngestCollection;
 import fr.gouv.vitam.common.model.RequestResponse;
-import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.logbook.LogbookLifecycle;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitam.common.model.traceability.chainaudit.TraceabilityChainAuditRequest;
@@ -72,6 +70,7 @@ import fr.gouv.vitamui.commons.vitam.access.openapiclient.LogbookApi;
 import fr.gouv.vitamui.commons.vitam.api.dto.HistoryEventDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.EvIdAppSessionParser;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import jakarta.annotation.Nullable;
@@ -82,7 +81,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient.ResponseSpec;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -324,36 +322,15 @@ public class LogbookService {
         final ResponseSpec responseSpec,
         final Class<T> resultType
     ) {
-        final ResponseEntity<JsonNode> response = responseSpec.toEntity(JsonNode.class);
-        final RequestResponseOK<T> requestResponse;
-        try {
-            requestResponse = response.getBody() == null
-                ? new RequestResponseOK<>()
-                : RequestResponseOK.getFromJsonNode(response.getBody(), resultType);
-        } catch (final InvalidParseOperationException e) {
-            throw new InternalServerException("Unable to parse the response of the Vitam logbook", e);
-        }
-        requestResponse.setHttpCode(response.getStatusCode().value());
-        final String requestId = response.getHeaders().getFirst(GlobalDataRest.X_REQUEST_ID);
-        if (requestId != null) {
-            requestResponse.addHeader(GlobalDataRest.X_REQUEST_ID, requestId);
-        }
-        return requestResponse;
+        return VitamAccessCalls.toRequestResponse("logbook", responseSpec, resultType);
     }
 
     private static <T> T call(final Supplier<T> call) {
-        try {
-            return call.get();
-        } catch (final RestClientResponseException e) {
-            throw VitamRestUtils.toVitamUIException(e);
-        } catch (final RestClientException e) {
-            throw toInternalServerException(e);
-        }
+        return VitamAccessCalls.call("logbook", call);
     }
 
     private static InternalServerException toInternalServerException(final RestClientException exception) {
-        LOGGER.error("Vitam logbook call failed", exception);
-        return new InternalServerException("Vitam logbook call failed: " + exception.getMessage(), exception);
+        return VitamAccessCalls.toInternalServerException("logbook", exception);
     }
 
     private ObjectNode buildOperationQuery(BooleanQuery query) {
