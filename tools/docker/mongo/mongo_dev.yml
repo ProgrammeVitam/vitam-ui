@@ -20,9 +20,7 @@ services:
 
   mongonaut-dev:
     container_name: vitamui-mongonaut
-    # Temporary image built from https://github.com/withzu/mongonaut/pull/137 (base path support):
-    # switch to ghcr.io/withzu/mongonaut once it is released.
-    image: ghcr.io/marob/mongonaut:1.3.1-base-path
+    image: ghcr.io/withzu/mongonaut:1.4.0
     restart: unless-stopped
     ports:
       - "18081:8081"
