@@ -49,10 +49,11 @@ import fr.gouv.vitamui.collect.common.dto.CollectTransactionDto;
 import fr.gouv.vitamui.collect.server.service.converters.ProjectConverter;
 import fr.gouv.vitamui.collect.server.service.converters.TransactionConverter;
 import fr.gouv.vitamui.commons.api.domain.PaginatedValuesDto;
-import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.InvalidOperationException;
 import fr.gouv.vitamui.commons.api.exception.NotFoundException;
+import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaProjectDto;
 import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
@@ -79,6 +80,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -463,18 +465,35 @@ class ProjectServiceTest {
     }
 
     @Test
-    void shouldThrowBadRequestExceptionWhenTheSipUploadFails() {
-        // GIVEN
-        final NotFoundException vitamError = new NotFoundException("Vitam not found error: transaction not found");
+    void shouldConvertTheVitamErrorOfTheUploadOfASipToAnUnknownTransaction() {
+        assertTheVitamErrorOfTheSipUploadIsThrown(new NotFoundException("Vitam not found error: status: 404"));
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorOfARefusedSipUpload() {
+        assertTheVitamErrorOfTheSipUploadIsThrown(
+            new InvalidOperationException("Vitam Precondion failed: status: 412")
+        );
+    }
+
+    @Test
+    void shouldConvertTheVitamErrorOfAFailedSipUpload() {
+        assertTheVitamErrorOfTheSipUploadIsThrown(
+            new InternalServerException("Vitam error:status: 500, message: boom")
+        );
+    }
+
+    private void assertTheVitamErrorOfTheSipUploadIsThrown(final VitamUIException vitamError) {
         Mockito.when(collectService.uploadSipToTransaction(any(), any(), any(), any())).thenThrow(vitamError);
         InputStream sip = new java.io.ByteArrayInputStream(new byte[0]);
 
-        // THEN
-        BadRequestException thrown = assertThrows(
-            BadRequestException.class,
-            () -> projectService.streamingUploadSip(sip, "FAKE_TRANSACTION_ID", null, vitamContext)
+        assertSame(
+            vitamError,
+            assertThrows(
+                VitamUIException.class,
+                () -> projectService.streamingUploadSip(sip, "FAKE_TRANSACTION_ID", null, vitamContext)
+            )
         );
-        assertEquals(vitamError, thrown.getCause());
     }
 
     @Test

@@ -52,10 +52,8 @@ import fr.gouv.vitamui.common.security.SanityChecker;
 import fr.gouv.vitamui.commons.api.domain.DirectionDto;
 import fr.gouv.vitamui.commons.api.domain.PaginatedValuesDto;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
-import fr.gouv.vitamui.commons.api.exception.InsufficientStorageException;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.api.exception.InvalidFormatException;
-import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.CriteriaProjectDto;
 import fr.gouv.vitamui.commons.vitam.collect.openapiclient.domain.ProjectDto;
@@ -93,7 +91,6 @@ public class ProjectService {
     public static final String UNABLE_TO_UPDATE_PROJECT_ATTACHMENTS = "Unable to update project attachments";
     public static final String UNABLE_TO_UPDATE_PROJECT_CONFIGURATION = "Unable to update project configuration";
     public static final String UNABLE_TO_UPLOAD_PROJECT_ZIP_FILE = "Unable to upload project zip file";
-    public static final String UNABLE_TO_UPLOAD_SIP_TO_TRANSACTION = "Unable to upload SIP to transaction";
     public static final String UNABLE_TO_RETRIEVE_PROJECT = "Unable to retrieve project";
 
     private final CollectService collectService;
@@ -245,14 +242,8 @@ public class ProjectService {
         VitamContext vitamContext
     ) {
         LOGGER.debug("TransactionId: {}", transactionId);
-        try {
-            return collectService.uploadSipToTransaction(vitamContext, transactionId, attachmentId, inputStream);
-        } catch (InsufficientStorageException e) {
-            throw e;
-        } catch (VitamUIException e) {
-            LOGGER.debug(UNABLE_TO_UPLOAD_SIP_TO_TRANSACTION, e);
-            throw new BadRequestException(UNABLE_TO_UPLOAD_SIP_TO_TRANSACTION, e);
-        }
+        // The error of Vitam (404, 412, 500, 507...) is thrown, with its status, by the collect service
+        return collectService.uploadSipToTransaction(vitamContext, transactionId, attachmentId, inputStream);
     }
 
     private CollectProjectDto update(String id, CollectProjectDto collectProjectDto, VitamContext vitamContext) {

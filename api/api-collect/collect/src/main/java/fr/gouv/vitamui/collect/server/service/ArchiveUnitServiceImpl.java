@@ -43,7 +43,6 @@ import fr.gouv.vitamui.commons.api.dtos.BulkCommandDto;
 import fr.gouv.vitamui.commons.api.dtos.JsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.MultiJsonPatchDto;
 import fr.gouv.vitamui.commons.api.dtos.OperationIdDto;
-import fr.gouv.vitamui.commons.api.exception.VitamUIException;
 import fr.gouv.vitamui.commons.vitam.api.collect.CollectService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -119,7 +118,8 @@ public class ArchiveUnitServiceImpl implements ArchiveUnitService {
             final OperationIdDto operationIdDto = new OperationIdDto(response.getHeaderString(X_REQUEST_ID_HEADER));
             log.info("Operation started: {}", operationIdDto);
             return operationIdDto;
-        } catch (VitamUIException | InvalidParseOperationException e) {
+        } catch (InvalidParseOperationException e) {
+            // The error of Vitam (404, 412, 500...) is thrown, with its status, by the collect service
             log.error("Failed to update archive units for transaction: {}", transactionId, e);
             throw new ArchiveUnitUpdateException("Failed to update archive units", e);
         }
