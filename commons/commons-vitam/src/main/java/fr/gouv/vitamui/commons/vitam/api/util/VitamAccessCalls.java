@@ -47,11 +47,15 @@ import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient.ResponseSpec;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.function.Supplier;
 
 /**
@@ -104,6 +108,47 @@ public final class VitamAccessCalls {
             requestResponse.addHeader(GlobalDataRest.X_REQUEST_ID, requestId);
         }
         return requestResponse;
+    }
+
+    /**
+     * Reads a binary response as a file streamed from Vitam: the content is not loaded in memory, and the HTTP response
+     * is released when the file is closed. A failure status is thrown as a {@link RestClientResponseException} (the
+     * body of a VitamError being read and the response released by the client), as {@link #call} then converts it.
+     */
+    public static VitamFile toFile(final ResponseSpec responseSpec) {
+        final ResponseEntity<InputStreamResource> response = responseSpec.toEntity(InputStreamResource.class);
+        final InputStream content;
+        try {
+            content = response.getBody() == null ? InputStream.nullInputStream() : response.getBody().getInputStream();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (!response.getStatusCode().is2xxSuccessful()) {
+            closeQuietly(content);
+            throw VitamRestUtils.toVitamUIException(
+                new RestClientResponseException(
+                    "Unexpected status " + response.getStatusCode().value(),
+                    response.getStatusCode(),
+                    "",
+                    response.getHeaders(),
+                    null,
+                    null
+                )
+            );
+        }
+        return VitamFile.of(
+            ResponseEntity.status(response.getStatusCode()).headers(response.getHeaders()).body(content)
+        );
+    }
+
+    private static void closeQuietly(final InputStream content) {
+        if (content != null) {
+            try {
+                content.close();
+            } catch (final IOException e) {
+                LOGGER.debug("Unable to close the response of Vitam", e);
+            }
+        }
     }
 
     /** Runs a call, converting the errors as described on the class. */

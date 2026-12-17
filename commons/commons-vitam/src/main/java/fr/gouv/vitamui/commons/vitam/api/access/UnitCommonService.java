@@ -57,14 +57,15 @@ import fr.gouv.vitamui.commons.api.exception.NotFoundException;
 import fr.gouv.vitamui.commons.api.utils.NonSortableFields;
 import fr.gouv.vitamui.commons.vitam.access.client.AccessContractId;
 import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.access.openapiclient.ObjectsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.UnitsApi;
 import fr.gouv.vitamui.commons.vitam.access.openapiclient.domain.OriginatingAgencyReassignmentRequest;
 import fr.gouv.vitamui.commons.vitam.api.dto.VitamUISearchResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamAccessCalls;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamResponseHandler;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
-import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
@@ -186,47 +187,62 @@ public class UnitCommonService {
 
     public RequestResponse<JsonNode> findObjectMetadataById(final String unitId, final VitamContext vitamContext)
         throws VitamClientException {
-        final SelectMultiQuery select = new SelectMultiQuery();
-        final RequestResponse<JsonNode> result = accessExternalClient.selectObjectMetadatasByUnitId(
-            vitamContext,
-            select.getFinalSelectById(),
-            unitId
-        );
-        VitamRestUtils.checkResponse(result);
-        return result;
+        return call(() -> toObjects(objectsApi(vitamContext).getUnitObjectGroupWithResponseSpec(unitId)));
     }
 
+    /**
+     * Reads the object group of an archive unit with the projection of the DSL. The v2 read by unit has no body and
+     * returns all the fields: a projection goes through the search of the object groups of the unit, an unknown object
+     * group being a 404 as for the read by unit.
+     */
     public RequestResponse<JsonNode> findObjectMetadataById(
         final String unitId,
         final JsonNode dslQuery,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final RequestResponse<JsonNode> result = accessExternalClient.selectObjectMetadatasByUnitId(
-            vitamContext,
-            dslQuery,
-            unitId
-        );
-        VitamRestUtils.checkResponse(result);
-        return result;
+        final JsonNode projection = dslQuery == null ? null : dslQuery.get("$projection");
+        if (projection == null || projection.isEmpty()) {
+            return findObjectMetadataById(unitId, vitamContext);
+        }
+        final ObjectNode search = JsonHandler.createObjectNode();
+        search.putArray("$query").addObject().putObject("$eq").put(VitamFieldsHelper.unitups(), unitId);
+        search.set("$projection", projection);
+        return call(() -> {
+            final RequestResponse<JsonNode> result = toObjects(
+                objectsApi(vitamContext).searchObjectGroupsWithResponseSpec(search)
+            );
+            if (result instanceof RequestResponseOK<JsonNode> ok && ok.getResults().isEmpty()) {
+                throw new NotFoundException("Vitam not found error: status: 404, message: Object group not found");
+            }
+            return result;
+        });
+    }
+
+    private ObjectsApi objectsApi(final VitamContext vitamContext) {
+        return accessClientFactory.objectsApi(VitamCallContexts.of(vitamContext), accessContract(vitamContext));
+    }
+
+    private static RequestResponse<JsonNode> toObjects(final ResponseSpec responseSpec) {
+        return VitamAccessCalls.toRequestResponse("objects", responseSpec, JsonNode.class);
     }
 
     /**
-     * Search object by id.
-     *
-     * @param unitId
-     * @param vitamContext
-     * @return
-     * @throws VitamClientException
+     * Downloads the binary object of an archive unit, as a file streamed from Vitam to be closed by the caller. A
+     * failure is thrown as the exception of its status (e.g. 460 when the object is on an asynchronous offer).
      */
-    public Response getObjectStreamByUnitId(
+    public VitamFile getObjectStreamByUnitId(
         final String unitId,
         final String usage,
         final int version,
         final VitamContext vitamContext
     ) throws VitamClientException {
-        final Response response = accessExternalClient.getObjectStreamByUnitId(vitamContext, unitId, usage, version);
-        VitamRestUtils.checkResponse(response);
-        return response;
+        return VitamAccessCalls.call(
+            "objects",
+            () ->
+                VitamAccessCalls.toFile(
+                    objectsApi(vitamContext).downloadUnitObjectWithResponseSpec(unitId, usage, version)
+                )
+        );
     }
 
     /**

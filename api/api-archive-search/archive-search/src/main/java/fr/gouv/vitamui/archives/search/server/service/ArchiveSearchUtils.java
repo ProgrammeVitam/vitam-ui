@@ -43,8 +43,8 @@ import fr.gouv.vitamui.commons.vitam.api.dto.QualifiersDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.ResultsDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.VersionsDto;
 import fr.gouv.vitamui.commons.vitam.api.model.ObjectQualifierType;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamFile;
 import jakarta.validation.constraints.NotNull;
-import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -119,10 +119,10 @@ public final class ArchiveSearchUtils {
         return version.getId() + getExtension(version);
     }
 
-    public static Mono<ResponseEntity<Resource>> convertResponseToMono(Response jaxRsResponse, String fileName) {
+    public static Mono<ResponseEntity<Resource>> convertResponseToMono(VitamFile vitamFile, String fileName) {
         return Mono.fromCallable(() -> {
-            // Extract InputStream from JAX-RS Response
-            InputStream inputStream = jaxRsResponse.readEntity(InputStream.class);
+            // The content of the file streamed from Vitam: closed by Spring once copied to the client
+            InputStream inputStream = vitamFile.getContent();
 
             // Wrap it in an InputStreamResource
             Resource resource = new InputStreamResource(inputStream);
