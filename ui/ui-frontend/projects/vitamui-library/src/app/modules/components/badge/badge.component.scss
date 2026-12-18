@@ -14,7 +14,7 @@
   }
 
   &.red {
-    --color: var(--vitamui-red-900);
+    --color: var(--vitamui-red);
   }
 
   color: var(--color);
@@ -23,9 +23,12 @@
     border-radius: 20px;
     padding: 1px 10px;
 
-    &.bordered,
-    &.filled {
-      border: 2px solid var(--color);
+    background-color: var(--vitamui-white);
+
+    &.bordered {
+      // Inner border, as in Figma: the badge keeps the size of the filled one
+      outline: 2px solid var(--color);
+      outline-offset: -2px;
     }
 
     &.filled {
