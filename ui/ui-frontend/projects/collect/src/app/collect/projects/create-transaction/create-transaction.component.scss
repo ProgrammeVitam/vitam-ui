@@ -1,0 +1,18 @@
+vitamui-common-accordion ::ng-deep {
+  .header,
+  .content {
+    background: var(--vitamui-background);
+  }
+}
+
+.scroll-area {
+  overflow-y: auto;
+  max-height: 264px;
+  scrollbar-width: thin;
+}
+
+.project-infos-box {
+  background: var(--vitamui-background);
+  border-radius: 4px;
+  padding: 16px;
+}

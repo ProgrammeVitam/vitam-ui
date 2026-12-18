@@ -49,6 +49,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTabsModule } from '@angular/material/tabs';
 import { CreateProjectComponent } from './create-project/create-project.component';
+import { CreateTransactionComponent } from './create-transaction/create-transaction.component';
 import { ProjectListComponent } from './project-list/project-list.component';
 import { ProjectPreviewComponent } from './project-preview/project-preview.component';
 import { ProjectRoutingModule } from './project-routing.module';
@@ -76,6 +77,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     ProjectsComponent,
     ProjectListComponent,
     CreateProjectComponent,
+    CreateTransactionComponent,
   ],
 })
 export class ProjectModule {}

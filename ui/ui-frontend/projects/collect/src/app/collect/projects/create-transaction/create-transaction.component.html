@@ -1,0 +1,408 @@
+<vitamui-dialog-header
+  [stepper]="stepper"
+  [subhead]="'COLLECT.CREATE_TRANSACTION.SURTITLE' | translate"
+  [title]="[
+    'COLLECT.CREATE_TRANSACTION.DESCRIPTION_TITLE' | translate,
+    'COLLECT.CREATE_TRANSACTION.CONTEXT_TITLE' | translate,
+    'COLLECT.CREATE_TRANSACTION.ATTACHMENT_TITLE' | translate,
+    'COLLECT.CREATE_TRANSACTION.UPLOAD_TITLE' | translate,
+    'COLLECT.CREATE_TRANSACTION.DOWNLOAD_TITLE' | translate,
+  ]"
+></vitamui-dialog-header>
+
+<div>
+  <vitamui-stepper #stepper [(selectedIndex)]="stepIndex">
+    <!-- ########## Step 1/5 : Description de la transaction ########## -->
+    <cdk-step>
+      <mat-dialog-content>
+        <div class="gap-3 align-items-stretch">
+          <div class="project-infos-box gap-2">
+            <vitamui-common-data [label]="'COLLECT.CREATE_TRANSACTION.PROJECT_ID' | translate" [value]="project.id"></vitamui-common-data>
+            <vitamui-common-data
+              [label]="'COLLECT.CREATE_TRANSACTION.PROJECT_NAME' | translate"
+              [value]="project.name"
+            ></vitamui-common-data>
+            <vitamui-common-data
+              [label]="'COLLECT.CREATE_TRANSACTION.PROJECT_DESCRIPTION' | translate"
+              [value]="project.description"
+            ></vitamui-common-data>
+          </div>
+          <div class="row">
+            <vitamui-input
+              class="col"
+              [formField]="messageIdentifierField"
+              [placeholder]="'COLLECT.CREATE_TRANSACTION.MESSAGE_IDENTIFIER' | translate"
+            >
+            </vitamui-input>
+          </div>
+          <div class="text normal light">{{ messageIdentifierInfoKey | translate }}</div>
+          <div class="row">
+            <vitamui-input
+              [textarea]="true"
+              class="col"
+              [formField]="transactionForm.comment"
+              [placeholder]="'COLLECT.CREATE_TRANSACTION.COMMENT' | translate"
+            >
+            </vitamui-input>
+          </div>
+        </div>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <vitamui-next-step></vitamui-next-step>
+        <button (click)="onClose()" class="btn cancel link" type="button">
+          {{ 'COMMON.UNDO' | translate }}
+        </button>
+      </mat-dialog-actions>
+    </cdk-step>
+
+    <!-- ########## Step 2/5 : Contexte de la transaction ########## -->
+    <cdk-step>
+      <mat-dialog-content class="gap-3 align-items-stretch">
+        <vitamui-information-bloc
+          class="mb-4"
+          [color]="'neutral'"
+          [icon]="'info'"
+          [messageKey]="'COLLECT.CREATE_TRANSACTION.CONTEXT_INFO'"
+        ></vitamui-information-bloc>
+        <div class="gap-3 align-items-stretch">
+          @if (connectedToArchivingSystem) {
+            <div class="row">
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.originatingAgencyIdentifier"
+                [placeholder]="'COLLECT.PROJECT_DESCRIPTION_ORIGINATING_AGENCY' | translate"
+                [searchBarPlaceHolder]="'COLLECT.PROJECT_DESCRIPTION_ORIGINATING_AGENCY' | translate"
+                [options]="agenciesOptions()"
+                [multiple]="false"
+                [enableSearch]="true"
+              ></vitamui-select>
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.submissionAgencyIdentifier"
+                [placeholder]="'COLLECT.PROJECT_DESCRIPTION_SUBMISSION_AGENCY' | translate"
+                [searchBarPlaceHolder]="'COLLECT.PROJECT_DESCRIPTION_SUBMISSION_AGENCY' | translate"
+                [options]="agenciesOptions()"
+                [multiple]="false"
+                [enableSearch]="true"
+              ></vitamui-select>
+            </div>
+            <div class="row">
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.archivalAgencyIdentifier"
+                [placeholder]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGENCY' | translate"
+                [searchBarPlaceHolder]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGENCY' | translate"
+                [options]="agenciesOptions()"
+                [multiple]="false"
+                [enableSearch]="true"
+              ></vitamui-select>
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.transferringAgencyIdentifier"
+                [placeholder]="'COLLECT.PROJECT_CONTEXT_TRANSFERRING_AGENCY' | translate"
+                [searchBarPlaceHolder]="'COLLECT.PROJECT_CONTEXT_TRANSFERRING_AGENCY' | translate"
+                [options]="agenciesOptions()"
+                [multiple]="false"
+                [enableSearch]="true"
+              ></vitamui-select>
+            </div>
+            <div class="row">
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.archivalAgreement"
+                [placeholder]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGREEMENT' | translate"
+                [searchBarPlaceHolder]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGREEMENT' | translate"
+                [options]="archivalAgreementOptions()"
+                [multiple]="false"
+                [enableSearch]="true"
+              ></vitamui-select>
+              <vitamui-select
+                class="col-6 w-100"
+                [formField]="transactionForm.archiveProfile"
+                [placeholder]="'COLLECT.PROJECT_CONTEXT_ARCHIVE_PROFILE' | translate"
+                [options]="archiveProfileOptions()"
+                [multiple]="false"
+                [enableSearch]="false"
+              ></vitamui-select>
+            </div>
+          } @else {
+            <div class="row">
+              <vitamui-input
+                class="col-6 w-100"
+                [formField]="transactionForm.originatingAgencyIdentifier"
+                placeholder="{{ 'COLLECT.PROJECT_DESCRIPTION_ORIGINATING_AGENCY_ID' | translate }}"
+              >
+              </vitamui-input>
+              <vitamui-input
+                class="col-6 w-100"
+                [formField]="transactionForm.submissionAgencyIdentifier"
+                placeholder="{{ 'COLLECT.PROJECT_DESCRIPTION_SUBMISSION_AGENCY_ID' | translate }}"
+              >
+              </vitamui-input>
+            </div>
+            <div class="row">
+              <vitamui-input
+                class="col-6"
+                [formField]="transactionForm.archivalAgencyIdentifier"
+                placeholder="{{ 'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGENCY_ID' | translate }}"
+              >
+              </vitamui-input>
+              <vitamui-input
+                class="col-6"
+                [formField]="transactionForm.transferringAgencyIdentifier"
+                placeholder="{{ 'COLLECT.PROJECT_CONTEXT_TRANSFERRING_AGENCY_ID' | translate }}"
+              >
+              </vitamui-input>
+            </div>
+            <div class="row">
+              <vitamui-input
+                class="col-6"
+                [formField]="transactionForm.archivalAgreement"
+                placeholder="{{ 'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGREEMENT_ID' | translate }}"
+              >
+              </vitamui-input>
+              <vitamui-input
+                class="col-6"
+                [formField]="transactionForm.archiveProfile"
+                placeholder="{{ 'COLLECT.PROJECT_CONTEXT_ARCHIVE_PROFILE_ID' | translate }}"
+              >
+              </vitamui-input>
+            </div>
+          }
+          <div class="row">
+            <vitamui-select
+              class="col-6 w-100"
+              [formField]="transactionForm.acquisitionInformation"
+              [placeholder]="'COLLECT.PROJECT_CONTEXT_ACQUISITION_INFORMATION' | translate"
+              [options]="acquisitionInformationsList"
+              [multiple]="false"
+              [enableSearch]="false"
+            ></vitamui-select>
+            <vitamui-select
+              class="col-6 w-100"
+              [formField]="transactionForm.legalStatus"
+              [placeholder]="'COLLECT.PROJECT_CONTEXT_LEGAL_STATUS' | translate"
+              [options]="legalStatusList"
+              [multiple]="false"
+              [enableSearch]="false"
+            ></vitamui-select>
+          </div>
+        </div>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <div>
+          <vitamui-next-step [disabled]="stepContextIsInvalid()"></vitamui-next-step>
+          <button (click)="onClose()" class="btn cancel link" type="button">
+            {{ 'COMMON.UNDO' | translate }}
+          </button>
+        </div>
+        <vitamui-previous-step></vitamui-previous-step>
+      </mat-dialog-actions>
+    </cdk-step>
+
+    <!-- ########## Step 3/5 : Position de rattachement (purement informatif) ########## -->
+    <cdk-step>
+      <mat-dialog-content class="gap-3 align-items-stretch">
+        @if (!hasAttachment) {
+          <vitamui-information-bloc
+            [color]="'neutral'"
+            [icon]="'info'"
+            [messageKey]="'COLLECT.CREATE_TRANSACTION.ATTACHMENT_NONE_INFO'"
+          ></vitamui-information-bloc>
+        } @else {
+          <div class="text normal light mb-4">{{ 'COLLECT.CREATE_TRANSACTION.ATTACHMENT_READONLY_INFO' | translate }}</div>
+          <div class="gap-4">
+            @if (project.unitUps?.length) {
+              <div class="text normal bold primary uppercase">
+                {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.RULES.TITLE' | translate }}
+              </div>
+              @for (unitUp of project.unitUps; track unitUp; let i = $index; let isFirst = $first) {
+                <vitamui-common-accordion [opened]="isFirst">
+                  <div class="title">
+                    {{ 'COLLECT.MODAL.RULE_PARAMETER_PREFIX' | translate }} {{ i + 1 }}
+                    @if (project.connectedToArchivingSystem && unitUp.unitUp) {
+                      : {{ getUnitName(unitUp.unitUp) }}
+                    }
+                  </div>
+                  <div class="content">
+                    <vitamui-common-data [label]="unitUp.metadataKey" [value]="unitUp.metadataValue"></vitamui-common-data>
+                    @if (project.connectedToArchivingSystem) {
+                      <vitamui-common-data
+                        [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                        [value]="getUnitName(unitUp.unitUp)"
+                      ></vitamui-common-data>
+                    }
+                    <vitamui-common-data
+                      [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                      [value]="unitUp.unitUp"
+                    ></vitamui-common-data>
+                  </div>
+                </vitamui-common-accordion>
+              }
+              @if (project.unitUp) {
+                <div class="text normal bold primary uppercase">
+                  {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.DEFAULT.TITLE' | translate }}
+                </div>
+                @if (project.connectedToArchivingSystem) {
+                  <vitamui-common-data
+                    [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                    [value]="getUnitName(project.unitUp)"
+                  ></vitamui-common-data>
+                }
+                <vitamui-common-data
+                  [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                  [value]="project.unitUp"
+                ></vitamui-common-data>
+              }
+            } @else if (project.unitUp) {
+              <div class="text normal bold primary uppercase">
+                {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.TITLE' | translate }}
+              </div>
+              @if (project.connectedToArchivingSystem) {
+                <vitamui-common-data
+                  [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                  [value]="getUnitName(project.unitUp)"
+                ></vitamui-common-data>
+              }
+              <vitamui-common-data
+                [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                [value]="project.unitUp"
+              ></vitamui-common-data>
+            }
+          </div>
+        }
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <div>
+          <vitamui-next-step></vitamui-next-step>
+          <button (click)="onClose()" class="btn cancel link" type="button">
+            {{ 'COMMON.UNDO' | translate }}
+          </button>
+        </div>
+        <vitamui-previous-step></vitamui-previous-step>
+      </mat-dialog-actions>
+    </cdk-step>
+
+    <!-- ########## Step 4/5 : Chargement des répertoires et des documents à verser ########## -->
+    <cdk-step>
+      <mat-dialog-content>
+        <div class="main-content">
+          @if (project.transformationRules) {
+            <div class="text normal light mb-4">{{ 'COLLECT.CREATE_TRANSACTION.JSLT_INFO' | translate }}</div>
+          }
+          <div class="gap-6">
+            <vitamui-select
+              class="w-100"
+              [placeholder]="'COLLECT.MODAL.IMPORT_TYPE_PLACEHOLDER' | translate"
+              [formField]="transactionForm.importType"
+              [options]="[
+                { key: 'DIRECTORIES_FILES', label: 'COLLECT.MODAL.IMPORT_TYPE_DIRECTORIES_FILES' | translate },
+                { key: 'COMPRESSED', label: 'COLLECT.MODAL.IMPORT_TYPE_COMPRESSED' | translate },
+                { key: 'SIP', label: 'COLLECT.MODAL.IMPORT_SIP_ARCHIVES_PACKAGE' | translate },
+              ]"
+              [enableSearch]="false"
+              [disabled]="isLoading"
+              (change)="resetFilesToImportList()"
+            >
+            </vitamui-select>
+            @if (importType === ImportType.DIRECTORIES_FILES) {
+              <vitamui-file-selector
+                class="w-100"
+                [directoryMode]="true"
+                [maxSizeInBytes]="uploadMaxSizeInBytes"
+                [multiple]="true"
+                [formField]="filesToUploadForm"
+                [information]="'COLLECT.MODAL.POSSIBLE_METADATA_FILE_ADDITION' | translate"
+                [disabled]="isLoading"
+              >
+              </vitamui-file-selector>
+            }
+            @if (importType === ImportType.COMPRESSED) {
+              <vitamui-file-selector class="w-100" [extensions]="['.zip']" [formField]="filesToUploadForm" [disabled]="isLoading">
+              </vitamui-file-selector>
+            }
+            @if (importType === ImportType.SIP) {
+              <vitamui-file-selector class="w-100" [extensions]="['.zip']" [formField]="filesToUploadForm" [disabled]="isLoading">
+              </vitamui-file-selector>
+            }
+          </div>
+        </div>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <div>
+          <button
+            (click)="createTransactionAndUpload()"
+            [disabled]="isLoading || importTypeIsInvalid() || filesToUploadForm().invalid()"
+            class="btn primary"
+            type="button"
+          >
+            {{ 'COLLECT.CREATE_TRANSACTION.SUBMIT' | translate }}
+          </button>
+          <button (click)="onClose()" [disabled]="isLoading" class="btn cancel link" type="button">
+            {{ 'COMMON.UNDO' | translate }}
+          </button>
+        </div>
+        <vitamui-previous-step [disabled]="isLoading"></vitamui-previous-step>
+      </mat-dialog-actions>
+    </cdk-step>
+
+    <!-- ########## Step 5/5 : Téléchargement des fichiers ########## -->
+    <cdk-step>
+      <mat-dialog-content>
+        <div class="main-content">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'COLLECT.UPLOAD.ZIP_NAME' | translate }}</th>
+                <th>{{ 'COLLECT.UPLOAD.WEIGHT' | translate }}</th>
+                <th>{{ 'COLLECT.UPLOAD.ZIP_TRACKING_TITLE' | translate }}</th>
+                <th>{{ 'COLLECT.UPLOAD.STATUS' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (zipFileStatus$ | async; as zippedFile) {
+                <tr>
+                  <td>{{ zippedFile?.name }}</td>
+                  <td>{{ zippedFile?.size | fileSize }}</td>
+                  <td>
+                    <vitamui-common-progress-bar [percent]="zippedFile?.currentFileUploadedSize"></vitamui-common-progress-bar>
+                  </td>
+                  <td>
+                    <vitamui-common-progress-bar [percent]="zippedFile?.uploadedSize"></vitamui-common-progress-bar>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <button (click)="close()" [disabled]="isLoading" class="btn primary" type="button">
+          {{ 'COMMON.CLOSE' | translate }}
+        </button>
+      </mat-dialog-actions>
+    </cdk-step>
+  </vitamui-stepper>
+</div>
+
+<ng-template #displayCsvErrorsDialog>
+  <vitamui-dialog-header class="mb-4" [subhead]="'COLLECT.MODAL.TITLE' | translate"></vitamui-dialog-header>
+  <vitamui-dialog-content-with-state
+    [state]="'invalid'"
+    [title]="'COLLECT.UPDATE_UNITS_METADATA.IMPORTED_CSV_FILE_INCLUDES_ERRORS' | translate"
+  >
+    <div>
+      <div class="text bold medium">{{ 'COLLECT.UPDATE_UNITS_METADATA.LIST_IDENTIFIED_ERRORS' | translate }}</div>
+      <ul class="scroll-area pl-5 mt-0">
+        @for (errorsDetail of errorsDetails; track errorsDetail) {
+          <li>{{ translateErrorKeys(errorsDetail) }}</li>
+        }
+      </ul>
+    </div>
+  </vitamui-dialog-content-with-state>
+  <mat-dialog-actions>
+    <button type="button" (click)="closeCsvErrorsDialog()" class="btn primary">
+      {{ 'COLLECT.UPDATE_UNITS_METADATA.CLOSE' | translate }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>
