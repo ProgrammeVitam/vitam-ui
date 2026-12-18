@@ -40,7 +40,14 @@ import { InformationDetailComponent, ValidationError } from 'vitamui-library';
 @Component({
   imports: [InformationDetailComponent],
   templateUrl: './design-system-information-detail.component.html',
-  styleUrl: './design-system-information-detail.component.scss',
+  styles: `
+    /* Same width as in Figma */
+    .information-details {
+      flex: none;
+      width: 440px;
+      align-items: stretch;
+    }
+  `,
 })
 export class DesignSystemInformationDetailComponent {
   errorWithoutEvDetData: ValidationError = {
@@ -63,5 +70,6 @@ export class DesignSystemInformationDetailComponent {
     evDetData:
       '{"evDetTechData":"metadata contains fields declared in ontology with a wrong format : Error \'Invalid date format: bad_date\' on field \'LastModified\'."}',
   };
-  colors = ['primary', 'secondary', 'danger', 'success', 'warning', 'neutral'] as const;
+  // Same order as in Figma
+  colors = ['danger', 'warning', 'success', 'primary', 'secondary', 'neutral'] as const;
 }

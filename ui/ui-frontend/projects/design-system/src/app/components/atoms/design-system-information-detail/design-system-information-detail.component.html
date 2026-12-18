@@ -1,6 +1,12 @@
-@for (color of colors; track color) {
-  <div class="flex-row gap-5 mb-3">
-    <vitamui-information-detail [error]="errorWithoutEvDetData" [color]="color"></vitamui-information-detail>
-    <vitamui-information-detail [error]="errorWithEvDetData" [color]="color"></vitamui-information-detail>
+<div class="hgap-5 align-items-start">
+  <div class="information-details gap-3">
+    @for (color of colors; track color) {
+      <vitamui-information-detail [error]="errorWithoutEvDetData" [color]="color"></vitamui-information-detail>
+    }
   </div>
-}
+  <div class="information-details gap-3">
+    @for (color of colors; track color; let last = $last) {
+      <vitamui-information-detail [error]="errorWithEvDetData" [color]="color" [hideEvDetData]="!last"></vitamui-information-detail>
+    }
+  </div>
+</div>
