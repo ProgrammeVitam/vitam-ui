@@ -38,7 +38,7 @@ import { Component, OnDestroy, OnInit, input } from '@angular/core';
 import type { EditObject } from '../models/edit-object.model';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { HintComponent } from '../../components/hint/hint.component';
+import { InformationBlocComponent } from '../../components/information-bloc/information-bloc.component';
 import { PipesModule } from '../../pipes/pipes.module';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DatepickerComponent } from '../../components/datepicker/datepicker.component';
@@ -53,11 +53,14 @@ import { DatepickerComponent } from '../../components/datepicker/datepicker.comp
       pickerType="day"
       outputType="String"
       format="yyyy-MM-dd"
-    >
-      <vitamui-hint [control]="editObject().control" [hint]="editObject().hint"></vitamui-hint>
-    </vitamui-datepicker>
+    ></vitamui-datepicker>
+    @if (editObject().hint && control.valid && editObject().control.valid) {
+      <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
+        editObject().hint | translate
+      }}</vitamui-information-bloc>
+    }
   `,
-  imports: [HintComponent, DatepickerComponent, PipesModule, TranslatePipe, ReactiveFormsModule],
+  imports: [InformationBlocComponent, DatepickerComponent, PipesModule, TranslatePipe, ReactiveFormsModule],
 })
 export class EditorListDateComponent implements OnInit, OnDestroy {
   readonly editObject = input.required<EditObject>();

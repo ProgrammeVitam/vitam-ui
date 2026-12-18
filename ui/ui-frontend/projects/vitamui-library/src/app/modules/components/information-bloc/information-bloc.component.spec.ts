@@ -35,22 +35,41 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Component, input } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { AbstractControl } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TestBed } from '@angular/core/testing';
+import { InformationBlocComponent } from './information-bloc.component';
 
 @Component({
-  selector: 'vitamui-hint',
-  template: `
-    @if (hint() && control().valid) {
-      <i class="vitamui-icon vitamui-icon-info mr-1"></i>
-      <span>{{ hint() | translate }}</span>
-    }
-  `,
-  styleUrls: ['./hint.component.scss'],
-  imports: [MatFormFieldModule, TranslatePipe],
+  imports: [InformationBlocComponent],
+  template: `<vitamui-information-bloc color="neutral" icon="info" [decoration]="decoration()">Message</vitamui-information-bloc>`,
 })
-export class HintComponent {
-  readonly control = input.required<AbstractControl>();
-  readonly hint = input<string>(undefined);
+class TestHostComponent {
+  readonly decoration = input<'default' | 'bordered' | 'light' | 'small'>('default');
 }
+
+describe('InformationBlocComponent', () => {
+  const render = (decoration: 'default' | 'bordered' | 'light' | 'small') => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentRef.setInput('decoration', decoration);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('should project the message and display the icon and the color', () => {
+    const element = render('default');
+
+    expect(element.querySelector('vitamui-information-bloc')?.classList).toContain('neutral');
+    expect(element.querySelector('.vitamui-icon-info')).toBeTruthy();
+    expect(element.querySelector('.message')?.textContent?.trim()).toBe('Message');
+  });
+
+  it.each([
+    ['default', ['default', 'hgap-2', 'py-2', 'px-4']],
+    ['bordered', ['bordered', 'hgap-2', 'py-2', 'px-4']],
+    ['light', ['light', 'hgap-2']],
+    ['small', ['small', 'hgap-1']],
+  ] as const)('should apply the spacing classes of the %s decoration', (decoration, classes) => {
+    const style = render(decoration).querySelector('.style');
+
+    expect([...(style?.classList ?? [])].sort()).toEqual(['style', ...classes].sort());
+  });
+});

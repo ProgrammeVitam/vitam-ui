@@ -33,9 +33,12 @@
         [required]="editObject().required"
         [pickerType]="getPickerType(editObject())"
         outputType="String"
-      >
-        <vitamui-hint [control]="editObject().control" [hint]="editObject().hint"></vitamui-hint>
-      </vitamui-datepicker>
+      ></vitamui-datepicker>
+      @if (editObject().hint && editObject().control.valid) {
+        <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
+          editObject().hint | translate
+        }}</vitamui-information-bloc>
+      }
     }
     @case ('datetime') {
       <vitamui-datepicker
@@ -44,9 +47,12 @@
         [required]="editObject().required"
         [pickerType]="getPickerType(editObject())"
         outputType="String"
-      >
-        <vitamui-hint [control]="editObject().control" [hint]="editObject().hint"></vitamui-hint>
-      </vitamui-datepicker>
+      ></vitamui-datepicker>
+      @if (editObject().hint && editObject().control.valid) {
+        <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
+          editObject().hint | translate
+        }}</vitamui-information-bloc>
+      }
     }
   }
 }

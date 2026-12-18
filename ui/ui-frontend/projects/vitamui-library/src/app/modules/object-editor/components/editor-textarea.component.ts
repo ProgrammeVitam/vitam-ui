@@ -35,7 +35,7 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Component, input } from '@angular/core';
-import { HintComponent } from '../../components/hint/hint.component';
+import { InformationBlocComponent } from '../../components/information-bloc/information-bloc.component';
 import { PipesModule } from '../../pipes/pipes.module';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -52,9 +52,13 @@ import { InputComponent } from '../../../../lib/components/input/input.component
       class="w-100"
     >
     </vitamui-input>
-    <vitamui-hint [control]="control()" [hint]="hint()"></vitamui-hint>
+    @if (hint() && control().valid) {
+      <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
+        hint() | translate
+      }}</vitamui-information-bloc>
+    }
   `,
-  imports: [HintComponent, PipesModule, TranslatePipe, ReactiveFormsModule, InputComponent],
+  imports: [InformationBlocComponent, PipesModule, TranslatePipe, ReactiveFormsModule, InputComponent],
 })
 export class EditorTextareaComponent {
   readonly control = input.required<FormControl>();
