@@ -96,14 +96,14 @@
               <td>{{ accessionRegisterDetail.endDate | dateTime: 'dd/MM/yyyy' }}</td>
               <td>{{ accessionRegisterDetail.obIdIn }}</td>
               <td>
-                <p [vitamuiTooltip]="accessionRegisterDetail.originatingAgencyLabel">
+                <span class="w-fit-content" [vitamuiTooltip]="accessionRegisterDetail.originatingAgencyLabel">
                   {{ accessionRegisterDetail.originatingAgency | truncate: 12 }}
-                </p>
+                </span>
               </td>
               <td>
-                <p [vitamuiTooltip]="accessionRegisterDetail.archivalAgreementLabel">
+                <span class="w-fit-content" [vitamuiTooltip]="accessionRegisterDetail.archivalAgreementLabel">
                   {{ accessionRegisterDetail.archivalAgreement | truncate: 12 }}
-                </p>
+                </span>
               </td>
               <td>{{ accessionRegisterDetail.acquisitionInformation }}</td>
               <td>{{ accessionRegisterDetail.totalUnits?.ingested }}</td>
@@ -111,9 +111,9 @@
               <td>{{ accessionRegisterDetail.totalObjects?.ingested }}</td>
               <td>{{ accessionRegisterDetail.objectSize?.ingested | bytes }}</td>
               <td>
-                <p [vitamuiTooltip]="'ACCESSION_REGISTER.STATUS.' + accessionRegisterDetail.status | translate">
+                <span class="w-fit-content" [vitamuiTooltip]="'ACCESSION_REGISTER.STATUS.' + accessionRegisterDetail.status | translate">
                   {{ 'ACCESSION_REGISTER.STATUS.' + accessionRegisterDetail.status | translate | truncate: 12 }}
-                </p>
+                </span>
               </td>
             </tr>
           }

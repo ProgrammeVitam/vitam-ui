@@ -1,5 +1,11 @@
 @use '../../../../sass/mixins/elevation' as elevation;
 
+:host {
+  // The width of its button: a tooltip on the host is centered on it
+  display: block;
+  width: fit-content;
+}
+
 ::ng-deep {
   .more-action-menu.mat-mdc-menu-panel {
     &.primary {

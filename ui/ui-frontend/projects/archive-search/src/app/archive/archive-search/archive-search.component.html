@@ -384,11 +384,15 @@
           <ng-container *ngTemplateOutlet="name_description"></ng-container>
         </th>
         <td mat-cell *matCellDef="let archiveUnit" (click)="archiveUnitClick.emit(archiveUnit)">
-          <div class="text-ellipsis text normal" [vitamuiTooltip]="archiveUnit | unitI18n: 'Title'" [vitamuiTooltipShowDelay]="300">
+          <div
+            class="text-ellipsis text normal w-fit-content"
+            [vitamuiTooltip]="archiveUnit | unitI18n: 'Title'"
+            [vitamuiTooltipShowDelay]="300"
+          >
             <b> {{ archiveUnit | unitI18n: 'Title' }}</b>
           </div>
           <div
-            class="text-ellipsis text normal light"
+            class="text-ellipsis text normal light w-fit-content"
             [vitamuiTooltip]="archiveUnit | unitI18n: 'Description'"
             [vitamuiTooltipShowDelay]="300"
           >
@@ -418,7 +422,7 @@
         </th>
         <td mat-cell *matCellDef="let archiveUnit" (click)="archiveUnitClick.emit(archiveUnit)">
           <p
-            class="text-ellipsis"
+            class="text-ellipsis w-fit-content"
             [vitamuiTooltip]="archiveUnit?.['originating_agencyName'] + ' (' + archiveUnit?.['#originating_agencies'] + ')'"
             [vitamuiTooltipShowDelay]="300"
           >
