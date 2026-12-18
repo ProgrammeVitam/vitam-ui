@@ -20,7 +20,7 @@ services:
 
   mongonaut-dev:
     container_name: vitamui-mongonaut
-    image: ghcr.io/withzu/mongonaut:1.4.0
+    image: thezucompany/mongonaut:1.4.0
     restart: unless-stopped
     ports:
       - "18081:8081"

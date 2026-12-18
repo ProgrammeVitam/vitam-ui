@@ -5,7 +5,7 @@
 mongonaut:
     vitamui_component: "mongonaut"
     service_name: "vitamui-mongonaut"
-    image: "ghcr.io/withzu/mongonaut:1.4.0"
+    image: "thezucompany/mongonaut:1.4.0"
     baseuri: "/mongonaut-{{ mongo_cluster_name }}"
     port: 8081
     readonly: true # writing and deleting are disabled
