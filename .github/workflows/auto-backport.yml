@@ -71,7 +71,7 @@ jobs:
       fail-fast: false # Prevents a failure on branch 9.1 from canceling branch 9.2
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # the merge commit, on the base branch as with pull_request_target, rather than the default refs/pull/N/merge,
           # which GitHub no longer updates once the pull request is merged (a "CP Vx.y" label added after the merge)
