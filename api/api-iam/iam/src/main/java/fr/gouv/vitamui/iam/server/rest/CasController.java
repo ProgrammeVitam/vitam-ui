@@ -38,6 +38,7 @@ package fr.gouv.vitamui.iam.server.rest;
 
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitamui.common.security.SanityChecker;
+import fr.gouv.vitamui.commons.api.CommonConstants;
 import fr.gouv.vitamui.commons.api.ParameterChecker;
 import fr.gouv.vitamui.commons.api.domain.ServicesData;
 import fr.gouv.vitamui.commons.api.domain.UserDto;
@@ -201,7 +202,7 @@ public class CasController {
     @ResponseBody
     public String changePassword(
         @RequestHeader final String username,
-        @RequestHeader final String password,
+        @RequestHeader(CommonConstants.PASSWORD_HEADER) final String password,
         @RequestHeader final String customerId
     ) {
         LOGGER.debug(
