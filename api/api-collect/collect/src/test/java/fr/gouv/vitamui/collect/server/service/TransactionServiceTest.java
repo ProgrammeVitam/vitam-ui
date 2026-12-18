@@ -32,8 +32,6 @@ package fr.gouv.vitamui.collect.server.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.collect.common.dto.BatchDto;
-import fr.gouv.vitam.collect.common.dto.BatchStatusDto;
 import fr.gouv.vitam.collect.common.dto.TransactionDto;
 import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -477,62 +475,34 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldExcludeOnlyFullyPurgedTerminatedTransactionsWhenSearchingTransactionsToProcess()
+    void shouldExcludePurgedTransactionsWhenSearchingTransactionsToProcess()
         throws VitamClientException, JsonProcessingException, InvalidParseOperationException {
         // GIVEN
         when(externalParametersService.retrieveAccessContract()).thenReturn(
             new AccessContractModel().setEveryOriginatingAgency(true)
         );
 
-        TransactionDto fullyPurgedAckOk = buildTransactionDto(
-            "FULLY_PURGED_ACK_OK",
-            "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAckOk = buildTransactionDto(
-            "NOT_PURGED_ACK_OK",
-            "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto ackOkWithoutBatches = buildTransactionDto("ACK_OK_WITHOUT_BATCHES", "ACK_OK", null);
-        TransactionDto fullyPurgedAckWarning = buildTransactionDto(
-            "FULLY_PURGED_ACK_WARNING",
-            "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAckWarning = buildTransactionDto(
-            "NOT_PURGED_ACK_WARNING",
-            "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto fullyPurgedAborted = buildTransactionDto(
-            "FULLY_PURGED_ABORTED",
-            "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAborted = buildTransactionDto(
-            "NOT_PURGED_ABORTED",
-            "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto openWithPurgedBatch = buildTransactionDto(
-            "OPEN_WITH_PURGED_BATCH",
-            "OPEN",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
+        TransactionDto notPurgedOpen = buildTransactionDto("NOT_PURGED_OPEN", "OPEN", false);
+        TransactionDto purgedAckOk = buildTransactionDto("PURGED_ACK_OK", "ACK_OK", true);
+        TransactionDto notPurgedAckOk = buildTransactionDto("NOT_PURGED_ACK_OK", "ACK_OK", false);
+        TransactionDto ackOkWithoutPurgedFlag = buildTransactionDto("ACK_OK_WITHOUT_PURGED_FLAG", "ACK_OK", null);
+        TransactionDto purgedAckWarning = buildTransactionDto("PURGED_ACK_WARNING", "ACK_WARNING", true);
+        TransactionDto notPurgedAckWarning = buildTransactionDto("NOT_PURGED_ACK_WARNING", "ACK_WARNING", false);
+        TransactionDto purgedAborted = buildTransactionDto("PURGED_ABORTED", "ABORTED", true);
+        TransactionDto notPurgedAborted = buildTransactionDto("NOT_PURGED_ABORTED", "ABORTED", false);
 
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
             .setHttpCode(200)
             .addAllResults(
                 List.of(
-                    JsonHandler.toJsonNode(fullyPurgedAckOk),
+                    JsonHandler.toJsonNode(notPurgedOpen),
+                    JsonHandler.toJsonNode(purgedAckOk),
                     JsonHandler.toJsonNode(notPurgedAckOk),
-                    JsonHandler.toJsonNode(ackOkWithoutBatches),
-                    JsonHandler.toJsonNode(fullyPurgedAckWarning),
+                    JsonHandler.toJsonNode(ackOkWithoutPurgedFlag),
+                    JsonHandler.toJsonNode(purgedAckWarning),
                     JsonHandler.toJsonNode(notPurgedAckWarning),
-                    JsonHandler.toJsonNode(fullyPurgedAborted),
-                    JsonHandler.toJsonNode(notPurgedAborted),
-                    JsonHandler.toJsonNode(openWithPurgedBatch)
+                    JsonHandler.toJsonNode(purgedAborted),
+                    JsonHandler.toJsonNode(notPurgedAborted)
                 )
             );
         when(collectService.searchTransactions(any(), any())).thenReturn(fakeResponse);
@@ -547,21 +517,21 @@ class TransactionServiceTest {
             vitamContext
         );
 
-        // THEN
+        // THEN: the 3 transactions explicitly marked Purged are excluded, regardless of their status
         assertEquals(5, result.getValues().size());
         assertEquals(
             List.of(
+                "NOT_PURGED_OPEN",
                 "NOT_PURGED_ACK_OK",
-                "ACK_OK_WITHOUT_BATCHES",
+                "ACK_OK_WITHOUT_PURGED_FLAG",
                 "NOT_PURGED_ACK_WARNING",
-                "NOT_PURGED_ABORTED",
-                "OPEN_WITH_PURGED_BATCH"
+                "NOT_PURGED_ABORTED"
             ),
             result.getValues().stream().map(CollectTransactionDto::getId).toList()
         );
         // The counter must only count the statuses listed as "to process" by CA01, excluding
-        // not-yet-purged terminated transactions (ACK_OK, ACK_WARNING, ABORTED) even though they
-        // are still displayed in the list above.
+        // terminated transactions (ACK_OK, ACK_WARNING, ABORTED) even though they are still
+        // displayed in the list above when not yet purged.
         assertEquals(1, result.getTotalElements());
     }
 
@@ -658,9 +628,9 @@ class TransactionServiceTest {
             new AccessContractModel().setEveryOriginatingAgency(true)
         );
 
-        TransactionDto automaticTransaction = buildTransactionDto("AUTOMATIC", "OPEN", null);
+        TransactionDto automaticTransaction = buildTransactionDto("AUTOMATIC", "OPEN", false);
         automaticTransaction.setAutomaticIngest(true);
-        TransactionDto manualTransaction = buildTransactionDto("MANUAL", "OPEN", null);
+        TransactionDto manualTransaction = buildTransactionDto("MANUAL", "OPEN", false);
         manualTransaction.setAutomaticIngest(false);
 
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
@@ -731,10 +701,10 @@ class TransactionServiceTest {
         );
     }
 
-    private static TransactionDto buildTransactionDto(String id, String status, List<BatchDto> batches) {
+    private static TransactionDto buildTransactionDto(String id, String status, Boolean purged) {
         TransactionDto transactionDto = new TransactionDto(id);
         transactionDto.setStatus(status);
-        transactionDto.setBatches(batches);
+        transactionDto.setPurged(purged);
         return transactionDto;
     }
 }

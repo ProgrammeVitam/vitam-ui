@@ -62,6 +62,7 @@ public class TransactionConverter {
         collectTransactionDto.setName(transactionDto.getName());
         collectTransactionDto.setAutomaticIngest(transactionDto.getAutomaticIngest());
         collectTransactionDto.setBatches(transactionDto.getBatches());
+        collectTransactionDto.setPurged(transactionDto.getPurged());
         return collectTransactionDto;
     }
 
