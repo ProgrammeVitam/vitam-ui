@@ -11,6 +11,8 @@ ExecStartPre=-/usr/bin/docker rm --force vitamui-mongonaut
 ExecStart=/usr/bin/docker run --rm --net=host --name vitamui-mongonaut \
         --env-file {{ mongonaut_conf_dir }}/mongonaut.env \
         --no-healthcheck \
+        --cap-drop=ALL \
+        --security-opt no-new-privileges \
         --memory={{ mongonaut.memory | default('512m') }} \
         --cpus=1 \
         {{ mongonaut.image }}

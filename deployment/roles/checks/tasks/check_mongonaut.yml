@@ -21,7 +21,7 @@
       or mongonaut.readonly | default(true) | bool == false
     )
   ignore_errors: "{{ true if deployment_mode | default('prod') == 'dev' else false }}"
-  no_log: "{{ hide_passwords_during_deploy }}"
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"
 
 - name: Check the Mongonaut session secret
   fail:
@@ -30,7 +30,7 @@
     mongonaut_enabled_on_a_host
     and mongonaut.auth.password | default('') != ''
     and mongonaut.auth.secret | default('') | length < 32
-  no_log: "{{ hide_passwords_during_deploy }}"
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"
 
 - name: Fail if the Mongonaut password or secret is not properly updated for production deployment
   fail:
@@ -44,4 +44,4 @@
       or mongonaut.auth.secret | default('') is search('^changeit')
     )
   ignore_errors: "{{ true if deployment_mode | default('prod') == 'dev' else false }}"
-  no_log: "{{ hide_passwords_during_deploy }}"
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"

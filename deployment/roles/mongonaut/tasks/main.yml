@@ -56,6 +56,16 @@
         - "{{ consul.conf_folder | default('/vitam/conf/consul') }}/service-mongo-express-{{ mongo_cluster_name }}.json"
       notify: reload consul configuration for mongonaut
 
+    # mongo-express used the same port: fail with a clear message if it is still listening.
+    - name: Wait for the mongo-express port to be released
+      wait_for:
+        host: "{{ ip_admin }}"
+        port: "{{ mongonaut.port | default('8081') }}"
+        state: stopped
+        timeout: 30
+        msg: "mongo-express still listens on port {{ mongonaut.port | default('8081') }}: stop it before starting Mongonaut."
+      when: mongonaut_mongo_express_unit.stat.exists or mongonaut_mongo_express_package.rc == 0
+
   tags: mongonaut
 
 - name: Ensure Mongonaut conf subdir exists
