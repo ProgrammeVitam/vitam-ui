@@ -31,7 +31,7 @@ import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.collect.external.client.CollectExternalClient;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -49,8 +49,8 @@ public class VitamClientTestConfig {
 
     @Bean
     @Primary
-    public IngestExternalClient ingestExternalClient() {
-        return mock(IngestExternalClient.class);
+    public VitamIngestClientFactory vitamIngestClientFactory() {
+        return mock(VitamIngestClientFactory.class);
     }
 
     @Bean

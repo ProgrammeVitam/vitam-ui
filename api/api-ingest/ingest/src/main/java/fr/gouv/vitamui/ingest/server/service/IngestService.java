@@ -48,11 +48,8 @@ import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.request.exception.InvalidCreateOperationException;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
-import fr.gouv.vitam.common.external.client.IngestCollection;
 import fr.gouv.vitam.common.model.RequestResponse;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
-import fr.gouv.vitam.ingest.external.api.exception.IngestExternalException;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.CommonConstants;
 import fr.gouv.vitamui.commons.api.domain.AccessContractDto;
 import fr.gouv.vitamui.commons.api.domain.DirectionDto;
@@ -66,6 +63,12 @@ import fr.gouv.vitamui.commons.security.client.dto.AuthUserDto;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamCallContexts;
+import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
+import fr.gouv.vitamui.commons.vitam.client.ApplicationSessionId;
+import fr.gouv.vitamui.commons.vitam.client.Tenant;
+import fr.gouv.vitamui.commons.vitam.client.VitamCallContext;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
 import fr.gouv.vitamui.iam.common.dto.CustomerDto;
 import fr.gouv.vitamui.iam.openapiclient.CustomersApi;
 import fr.gouv.vitamui.iam.openapiclient.UsersApi;
@@ -73,7 +76,6 @@ import fr.gouv.vitamui.iam.security.service.ExternalParametersService;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.ingest.common.dsl.VitamQueryHelper;
 import fr.gouv.vitamui.ingest.common.dto.ArchiveUnitDto;
-import jakarta.ws.rs.core.Response;
 import org.apache.commons.lang3.StringUtils;
 import org.odftoolkit.simple.TextDocument;
 import org.slf4j.Logger;
@@ -81,6 +83,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.w3c.dom.Document;
 
 import java.io.ByteArrayOutputStream;
@@ -107,7 +111,7 @@ public class IngestService {
 
     private final SecurityService securityService;
 
-    private final IngestExternalClient ingestExternalClient;
+    private final VitamIngestClientFactory vitamIngestClientFactory;
 
     private final LogbookService logbookService;
 
@@ -127,7 +131,7 @@ public class IngestService {
         final SecurityService securityService,
         final LogbookService logbookService,
         final ObjectMapper objectMapper,
-        final IngestExternalClient ingestExternalClient,
+        final VitamIngestClientFactory vitamIngestClientFactory,
         final CustomersApi customersApi,
         final UsersApi usersApi,
         final IngestGeneratorODTFile ingestGeneratorODTFile,
@@ -135,7 +139,7 @@ public class IngestService {
         final IngestAccessContractService ingestAccessContractService
     ) {
         this.securityService = securityService;
-        this.ingestExternalClient = ingestExternalClient;
+        this.vitamIngestClientFactory = vitamIngestClientFactory;
         this.logbookService = logbookService;
         this.objectMapper = objectMapper;
         this.customersApi = customersApi;
@@ -240,16 +244,18 @@ public class IngestService {
 
     public String getManifestAsString(VitamContext vitamContext, final String id) {
         try {
-            String manifest = "";
-            Response response = ingestExternalClient.downloadObjectAsync(vitamContext, id, IngestCollection.MANIFESTS);
-            Object entity = response.getEntity();
-            if (entity instanceof InputStream stream) {
-                Resource resource = new InputStreamResource(stream);
-                manifest = ingestGeneratorODTFile.resourceAsString(resource).replaceAll(ILLEGAL_CHARACTERS, "");
-            }
+            final Resource resource = vitamIngestClientFactory
+                .ingestApi(VitamCallContexts.of(vitamContext))
+                .downloadManifest(id);
+            final String manifest = ingestGeneratorODTFile
+                .resourceAsString(resource)
+                .replaceAll(ILLEGAL_CHARACTERS, "");
             LOGGER.info("Manifest EvIdAppSession : {} ", vitamContext.getApplicationSessionId());
             return manifest;
-        } catch (VitamClientException e) {
+        } catch (RestClientResponseException e) {
+            LOGGER.error("Unable to find the Manifest {}", e.getMessage());
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (RestClientException e) {
             LOGGER.error("Unable to find the Manifest {}", e.getMessage());
             throw new InternalServerException("Unable to find the Manifest", e);
         }
@@ -257,20 +263,16 @@ public class IngestService {
 
     public String getAtrAsString(VitamContext vitamContext, final String id) {
         try {
-            String atr = "";
-            Response response = ingestExternalClient.downloadObjectAsync(
-                vitamContext,
-                id,
-                IngestCollection.ARCHIVETRANSFERREPLY
-            );
-            Object entity = response.getEntity();
-            if (entity instanceof InputStream stream) {
-                Resource resource = new InputStreamResource(stream);
-                atr = ingestGeneratorODTFile.resourceAsString(resource).replaceAll(ILLEGAL_CHARACTERS, "");
-            }
+            final Resource resource = vitamIngestClientFactory
+                .ingestApi(VitamCallContexts.of(vitamContext))
+                .downloadArchiveTransferReply(id);
+            final String atr = ingestGeneratorODTFile.resourceAsString(resource).replaceAll(ILLEGAL_CHARACTERS, "");
             LOGGER.info("ATR EvIdAppSession : {} ", vitamContext.getApplicationSessionId());
             return atr;
-        } catch (VitamClientException e) {
+        } catch (RestClientResponseException e) {
+            LOGGER.error("Unable to find ATR {}", e.getMessage());
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (RestClientException e) {
             LOGGER.error("Unable to find ATR {}", e.getMessage());
             throw new InternalServerException("Unable to find ATR", e);
         }
@@ -358,8 +360,7 @@ public class IngestService {
         }
     }
 
-    public ResponseEntity<Void> streamingUpload(InputStream inputStream, String contextId, String action)
-        throws IngestExternalException {
+    public ResponseEntity<Void> streamingUpload(InputStream inputStream, String contextId, String action) {
         final String requiredRole = SCHEME_IMPORT_WORKFLOWS.contains(contextId)
             ? ServicesData.ROLE_CREATE_HOLDING_FILLING_SCHEME_ROLE
             : ServicesData.ROLE_CREATE_INGEST;
@@ -374,28 +375,25 @@ public class IngestService {
             throw new ForbiddenException("Upload with workflow " + contextId + " requires role " + requiredRole);
         }
         try {
-            VitamContext vitamContext = new VitamContext(securityService.getTenantIdentifier()).setApplicationSessionId(
-                securityService.getApplicationId()
-            );
+            final VitamCallContext callContext = VitamCallContext.of(
+                Tenant.of(securityService.getTenantIdentifier())
+            ).withApplicationSessionId(new ApplicationSessionId(securityService.getApplicationId()));
 
-            RequestResponse<Void> ingestResponse = ingestExternalClient.ingest(
-                vitamContext,
-                inputStream,
-                contextId,
-                action
-            );
+            // The SIP is streamed to Vitam (chunked), never loaded in memory
+            final ResponseEntity<Void> ingestResponse = vitamIngestClientFactory
+                .ingestApi(callContext)
+                .uploadSipWithHttpInfo(contextId, action, new InputStreamResource(inputStream), null, null);
 
-            if (!ingestResponse.isOk()) {
-                LOGGER.debug("Error on ingest streaming Upload ");
-                throw new VitamClientException("Error on ingest streaming Upload");
-            }
-            final String operationId = ingestResponse.getVitamHeaders().get(GlobalDataRest.X_REQUEST_ID);
+            final String operationId = ingestResponse.getHeaders().getFirst(GlobalDataRest.X_REQUEST_ID);
             LOGGER.debug("Ingest passed successfully : " + ingestResponse + " with operationId = " + operationId);
 
             return ResponseEntity.ok().header(CommonConstants.X_OPERATION_ID_HEADER, operationId).build();
-        } catch (Exception e) {
+        } catch (RestClientResponseException e) {
             LOGGER.debug("Error sending upload to vitam ", e);
-            throw new IngestExternalException(e);
+            throw VitamRestUtils.toVitamUIException(e);
+        } catch (RestClientException e) {
+            LOGGER.debug("Error sending upload to vitam ", e);
+            throw new InternalServerException("Error sending upload to vitam", e);
         }
     }
 }

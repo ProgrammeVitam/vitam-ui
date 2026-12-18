@@ -132,6 +132,16 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>fr.gouv.vitamui.commons</groupId>
+                <artifactId>commons-vitam-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>fr.gouv.vitamui.commons</groupId>
+                <artifactId>commons-vitam-ingest-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>fr.gouv.vitamui</groupId>
                 <artifactId>referential-commons</artifactId>
                 <version>${project.version}</version>
@@ -385,21 +395,6 @@
             <!-- VITAM -->
             <dependency>
                 <groupId>fr.gouv.vitam</groupId>
-                <artifactId>ingest-external-client</artifactId>
-                <version>${vitam.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.mongodb</groupId>
-                        <artifactId>mongo-java-driver</artifactId>
-                    </exclusion>
-                    <exclusion>
-                        <groupId>org.apache.logging.log4j</groupId>
-                        <artifactId>log4j-to-slf4j</artifactId>
-                    </exclusion>
-                </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>fr.gouv.vitam</groupId>
                 <artifactId>access-external-client</artifactId>
                 <version>${vitam.version}</version>
                 <exclusions>
@@ -612,6 +607,12 @@
             <dependency>
                 <groupId>com.fasterxml.jackson.module</groupId>
                 <artifactId>jackson-module-parameter-names</artifactId>
+                <version>${jackson2.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.fasterxml.jackson.datatype</groupId>
+                <artifactId>jackson-datatype-jsr310</artifactId>
                 <version>${jackson2.version}</version>
             </dependency>
 
