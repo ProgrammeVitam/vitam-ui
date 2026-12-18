@@ -103,6 +103,45 @@ describe('EllipsisDirective', () => {
     expect(matTooltip.message).toBe('Another long text');
   });
 
+  it('should open the tooltip on the first long press on a text that became truncated', () => {
+    vi.useFakeTimers();
+    try {
+      setTruncated(false);
+      fixture.detectChanges();
+      const show = vi.spyOn(matTooltip, 'show');
+      const hide = vi.spyOn(matTooltip, 'hide');
+
+      setTruncated(true);
+      host.dispatchEvent(new Event('touchstart'));
+      vi.advanceTimersByTime(500);
+      host.dispatchEvent(new Event('touchend'));
+
+      expect(show).toHaveBeenCalled();
+      expect(hide).toHaveBeenCalledWith(1500);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should not open the tooltip on a short touch on a text that became truncated', () => {
+    vi.useFakeTimers();
+    try {
+      setTruncated(false);
+      fixture.detectChanges();
+      const show = vi.spyOn(matTooltip, 'show');
+
+      setTruncated(true);
+      host.dispatchEvent(new Event('touchstart'));
+      vi.advanceTimersByTime(100);
+      host.dispatchEvent(new Event('touchend'));
+      vi.advanceTimersByTime(1000);
+
+      expect(show).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should hide the tooltip on mouse leave and on click', () => {
     setTruncated(true);
     fixture.detectChanges();

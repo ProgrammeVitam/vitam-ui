@@ -80,6 +80,7 @@ export class TooltipDirective {
   /**
    * Also displays the tooltip when the keyboard focuses an element inside the host, e.g. the input of a toggle:
    * MatTooltip only follows the focus of the host itself.
+   * Once enabled, the focus inside the host stays followed: FocusMonitor shares the monitoring of the host with MatTooltip.
    */
   readonly focusWithin = input(false, { alias: 'vitamuiTooltipFocusWithin', transform: coerceBooleanProperty });
 
@@ -96,10 +97,8 @@ export class TooltipDirective {
         if (origin === 'keyboard') this.matTooltip.show();
         else if (!origin) this.matTooltip.hide(0);
       });
-      onCleanup(() => {
-        subscription.unsubscribe();
-        this.focusMonitor.stopMonitoring(host);
-      });
+      // Not stopMonitoring(): it would also stop the monitoring of MatTooltip on the same host
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 

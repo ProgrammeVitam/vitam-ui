@@ -165,6 +165,16 @@ describe('TooltipDirective with vitamuiTooltipFocusWithin', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it('should not stop the focus monitoring of the Material tooltip when it is turned off', () => {
+    fixture.detectChanges();
+    const stopMonitoring = vi.spyOn(focusMonitor, 'stopMonitoring');
+
+    fixture.componentInstance.focusWithin.set(false);
+    fixture.detectChanges();
+
+    expect(stopMonitoring).not.toHaveBeenCalled();
+  });
+
   it('should not follow the focus inside the host by default', () => {
     fixture.componentInstance.focusWithin.set(false);
     fixture.detectChanges();

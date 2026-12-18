@@ -34,9 +34,23 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { AfterViewInit, Directive, ElementRef, HostBinding, HostListener, inject, input, OnInit, Renderer2 } from '@angular/core';
+import {
+  AfterViewInit,
+  DestroyRef,
+  Directive,
+  ElementRef,
+  HostBinding,
+  HostListener,
+  inject,
+  input,
+  OnInit,
+  Renderer2,
+} from '@angular/core';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
-import { MatTooltip } from '@angular/material/tooltip';
+import { MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltip } from '@angular/material/tooltip';
+
+/** Delay of a long press before MatTooltip displays the tooltip, when its options do not give one */
+const DEFAULT_LONG_PRESS_DELAY = 500;
 import { provideTooltipFollowingOrigin } from '../../components/common-tooltip/tooltip-follow-origin';
 
 /** Truncates its text with an ellipsis, and displays the whole text in a tooltip of the design system when it is truncated. */
@@ -45,6 +59,7 @@ export class EllipsisDirective implements OnInit, AfterViewInit {
   private readonly renderer = inject(Renderer2);
   private readonly elementRef = inject(ElementRef);
   private readonly matTooltip = inject(MatTooltip, { self: true });
+  private readonly tooltipOptions = inject(MAT_TOOLTIP_DEFAULT_OPTIONS, { optional: true });
 
   vitamuiCommonEllipsisLines = input(1);
   breakAll = input(false, { transform: coerceBooleanProperty });
@@ -54,6 +69,12 @@ export class EllipsisDirective implements OnInit, AfterViewInit {
   private isTruncated = false;
   /** MatTooltip listens to the pointer events of its host once it has been enabled with a message. */
   private isTooltipListening = false;
+  private longPressTimeout: ReturnType<typeof setTimeout>;
+  private isShownByLongPress = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.longPressTimeout));
+  }
 
   ngOnInit(): void {
     this.domElement = this.elementRef.nativeElement;
@@ -85,7 +106,26 @@ export class EllipsisDirective implements OnInit, AfterViewInit {
   /** A long press opens the tooltip on touch screens, without any mouseenter: its message must be the current text */
   @HostListener('touchstart')
   onTouchStart() {
+    const wasTooltipListening = this.isTooltipListening;
     this.checkTruncation();
+    // MatTooltip does not get the current touchstart event when it starts listening while handling it: handle this long press for it
+    if (this.isTruncated && !wasTooltipListening) {
+      clearTimeout(this.longPressTimeout);
+      this.longPressTimeout = setTimeout(() => {
+        this.isShownByLongPress = true;
+        this.matTooltip.show();
+      }, this.tooltipOptions?.touchLongPressShowDelay ?? DEFAULT_LONG_PRESS_DELAY);
+    }
+  }
+
+  @HostListener('touchend')
+  @HostListener('touchcancel')
+  onTouchEnd() {
+    clearTimeout(this.longPressTimeout);
+    if (this.isShownByLongPress) {
+      this.isShownByLongPress = false;
+      this.matTooltip.hide(this.tooltipOptions?.touchendHideDelay);
+    }
   }
 
   @HostListener('mouseleave')
