@@ -42,7 +42,7 @@ Les champs non triables (`query_non_sortable_fields`) de `ui_archive_search` et 
 
 ### Mongonaut remplace mongo-express
 
-L'interface web d'administration de MongoDB, mongo-express, est remplacée par [Mongonaut](https://github.com/withzu/mongonaut). Mongonaut s'exécute dans un conteneur Docker, piloté par le service systemd `vitamui-mongonaut` : Docker est installé sur les machines concernées si besoin, et l'image `thezucompany/mongonaut` est téléchargée depuis Docker Hub (prévoir l'accès, éventuellement via le proxy `http_proxy_environnement`). Lors du déploiement, le paquet `vitamui-mongo-express` est désinstallé.
+L'interface web d'administration de MongoDB, mongo-express, est remplacée par [Mongonaut](https://github.com/withzu/mongonaut). Mongonaut s'exécute dans un conteneur Docker, piloté par le service systemd `vitamui-mongonaut` : Docker est installé sur les machines concernées si besoin, et l'image `thezucompany/mongonaut` est téléchargée depuis Docker Hub. Lors du déploiement, le paquet `vitamui-mongo-express` est désinstallé.
 
 * Inventaire : le paramètre `mongo_express_enabled` devient `mongonaut_enabled`. L'ancien nom est encore lu lorsque le nouveau est absent.
 * Variables : le fichier `mongo_express_vars.yml` est remplacé par `mongonaut_vars.yml` (variable `mongonaut`). L'URL d'accès devient `/mongonaut-<mongo_cluster_name>/`.
