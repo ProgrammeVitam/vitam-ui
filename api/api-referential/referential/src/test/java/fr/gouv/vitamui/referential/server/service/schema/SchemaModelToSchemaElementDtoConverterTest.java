@@ -33,9 +33,12 @@ import fr.gouv.vitam.common.model.administration.schema.SchemaOrigin;
 import fr.gouv.vitam.common.model.administration.schema.SchemaResponse;
 import fr.gouv.vitam.common.model.administration.schema.SchemaType;
 import fr.gouv.vitamui.referential.common.dto.SchemaElementDto;
+import fr.gouv.vitamui.referential.common.model.Collection;
 import fr.gouv.vitamui.referential.common.model.DataType;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -141,5 +144,19 @@ class SchemaModelToSchemaElementDtoConverterTest {
         final SchemaElementDto schemaElementDto = this.converter.convert(schemaResponse);
 
         Assertions.assertThat(schemaElementDto.getCollection()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "Unit, ARCHIVE_UNIT", "ObjectGroup, OBJECT_GROUP" })
+    void should_map_vitam_collection(final String vitamCollection, final Collection expectedCollection) {
+        final SchemaResponse schemaResponse = new SchemaResponse();
+        schemaResponse.setPath("Metadata.Text.Author");
+        schemaResponse.setCardinality(SchemaCardinality.ONE);
+        schemaResponse.setType(SchemaType.TEXT);
+        schemaResponse.setCollection(vitamCollection);
+
+        final SchemaElementDto schemaElementDto = this.converter.convert(schemaResponse);
+
+        Assertions.assertThat(schemaElementDto.getCollection()).isEqualTo(expectedCollection);
     }
 }

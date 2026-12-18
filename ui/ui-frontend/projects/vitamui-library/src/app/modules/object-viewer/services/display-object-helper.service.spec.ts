@@ -177,8 +177,8 @@ describe('DisplayObjectHelperService', () => {
                 Path: '',
                 component: 'group',
                 layout: {
-                  columns: 2,
-                  size: 'medium',
+                  columns: 1,
+                  size: 'small',
                 },
                 open: true,
                 display: true,
@@ -429,8 +429,8 @@ describe('DisplayObjectHelperService', () => {
                     Path: 'tags',
                     component: 'group',
                     layout: {
-                      columns: 2,
-                      size: 'medium',
+                      columns: 1,
+                      size: 'small',
                     },
                     open: true,
                     display: true,

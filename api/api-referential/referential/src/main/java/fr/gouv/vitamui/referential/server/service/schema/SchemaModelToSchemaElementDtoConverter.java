@@ -36,7 +36,6 @@ import fr.gouv.vitamui.referential.common.model.Cardinality;
 import fr.gouv.vitamui.referential.common.model.Collection;
 import fr.gouv.vitamui.referential.common.model.DataType;
 
-import java.util.Objects;
 import java.util.Optional;
 
 import static java.util.Objects.isNull;
@@ -91,9 +90,10 @@ public class SchemaModelToSchemaElementDtoConverter extends StdConverter<SchemaR
         if (isNull(schemaResponse.getCollection())) {
             return null;
         }
-        if (Objects.equals(schemaResponse.getCollection(), "Unit")) {
-            return Collection.ARCHIVE_UNIT;
-        }
-        return Collection.valueOf(schemaResponse.getCollection());
+        return switch (schemaResponse.getCollection()) {
+            case "Unit" -> Collection.ARCHIVE_UNIT;
+            case "ObjectGroup" -> Collection.OBJECT_GROUP;
+            default -> Collection.valueOf(schemaResponse.getCollection());
+        };
     }
 }
