@@ -55,7 +55,9 @@ import {
   PagedResult,
   SchemaService,
   SearchCriteriaDto,
+  SearchCriteriaService,
   SearchCriteriaStatusEnum,
+  SearchCriteriaTypeEnum,
   UnitType,
   VitamuiRoles,
   WINDOW_LOCATION,
@@ -122,6 +124,27 @@ describe('ArchiveSearchComponent', () => {
     launchComputedInheritedRulesModal: () => of(),
   };
 
+  const searchCriteriaServiceMock = {
+    ready: () => Promise.resolve(),
+    getExternalKeyLabel: jasmine.createSpy('getExternalKeyLabel').and.resolveTo(undefined),
+    toSearchCriteria: (obj: Record<string, string | string[]>) =>
+      Promise.resolve(
+        Object.entries(obj).flatMap(([key, values]) => {
+          const arr = Array.isArray(values) ? values : [values];
+          return arr.map((value) => ({
+            keyElt: key,
+            valueElt: { id: key, value },
+            labelElt: value,
+            keyTranslated: false,
+            operator: 'EQ',
+            category: SearchCriteriaTypeEnum.FIELDS,
+            valueTranslated: false,
+            dataType: 'STRING',
+          }));
+        }),
+      ),
+  };
+
   const computeActivatedRoute = (queryParams: Params = {}) => {
     return {
       params: of({ tenantIdentifier: 1 }),
@@ -169,6 +192,7 @@ describe('ArchiveSearchComponent', () => {
         { provide: MatDialog, useValue: matDialogSpy },
         { provide: Router, useValue: routerSpy },
         { provide: SchemaService, useValue: { getDescriptiveSchemaTree: () => of(), getSchema: () => of([]) } },
+        { provide: SearchCriteriaService, useValue: searchCriteriaServiceMock },
         { provide: UpdateUnitManagementRuleService, useValue: updateUnitManagementRuleServiceMock },
         { provide: environment, useValue: environment },
         { provide: WINDOW_LOCATION, useValue: window.location },
@@ -486,6 +510,43 @@ describe('ArchiveSearchComponent', () => {
 
       expect('someRealParentId').toEqual(virtualValues[0].value.virtualNodeRealParentId);
       expect('someRealParentTitle').toEqual(virtualValues[0].value.virtualNodeRealParentTitle);
+    });
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    afterEach(() => {
+      searchCriteriaServiceMock.getExternalKeyLabel.and.resolveTo(undefined);
+    });
+
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      searchCriteriaServiceMock.getExternalKeyLabel.and.resolveTo('Champ métier externe');
+      archiveSharedDataService.emitFilingHoldingNodes([]);
+
+      fixture.ngZone.run(() =>
+        component.showStoredSearchCriteria({
+          id: 'history-1',
+          name: 'saved search',
+          savingDate: new Date().toISOString(),
+          searchCriteriaList: [
+            {
+              criteria: '#management.ExternalField',
+              operator: 'EQ',
+              category: 'FIELDS',
+              keyTranslated: true,
+              valueTranslated: false,
+              dataType: 'STRING',
+              values: [{ id: '#management.ExternalField', value: 'some value' }],
+            },
+          ],
+        }),
+      );
+
+      await fixture.whenStable();
+
+      expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      expect(searchCriteriaServiceMock.getExternalKeyLabel).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
     });
   });
 });
