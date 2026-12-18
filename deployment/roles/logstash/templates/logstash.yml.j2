@@ -174,13 +174,13 @@ path.config: {{ logstash_conf_dir }}
 #
 # Bind address for the metrics REST endpoint
 #
-http.host: "{{ ip_admin }}"
+api.http.host: "{{ ip_admin }}"
 #
 # Bind port for the metrics REST endpoint, this option also accept a range
 # (9600-9700) and logstash will pick up the first available ports.
 #
-http.port: {{ logstash.rest_port }}
-# http.port: 9600-9700
+api.http.port: {{ logstash.rest_port }}
+# api.http.port: 9600-9700
 #
 # ------------ Debugging Settings --------------
 #

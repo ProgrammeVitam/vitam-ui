@@ -11,6 +11,18 @@
   delay: "{{ packages_install_retries_delay }}"
   notify: "logstash - restart service"
 
+# Legacy installations may define JAVACMD in these files (generated from startup.options by old Logstash versions),
+# which makes Logstash run on the system Java instead of its bundled JDK.
+- name: Ensure logstash uses its bundled JDK
+  lineinfile:
+    path: "{{ item }}"
+    regexp: '^\s*(export\s+)?(JAVACMD|LS_JAVA_HOME)='
+    state: absent
+  loop:
+    - /etc/default/logstash
+    - /etc/sysconfig/logstash
+  notify: "logstash - restart service"
+
 ## Logstash configuration
 - name: Ensure logstash directories exist
   file:
