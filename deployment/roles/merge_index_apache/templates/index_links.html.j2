@@ -20,11 +20,11 @@
               </p>
               {% endif %}
               <p class="row" style="vertical-align: middle">
-                <div class="col-md-3">Mongo Express</div>
+                <div class="col-md-3">Mongonaut</div>
                 <div class="col-md-9">
                   {% for host in groups['hosts_vitamui_mongod'] %}
-                  {% if hostvars[host]['mongo_express_enabled'] | default(false) | bool == true %}
-                  <a href="https://{{ vitam_reverse_external_dns }}/{{ mongo_express.baseuri }}" class="btn btn-primary btn-xs" target="_blank">{{ hostvars[host]['mongo_cluster_name'] }}</a>
+                  {% if hostvars[host]['mongonaut_enabled'] | default(hostvars[host]['mongo_express_enabled'] | default(false)) | bool == true %}
+                  <a href="https://{{ vitam_reverse_external_dns }}{{ mongonaut.baseuri }}/" class="btn btn-primary btn-xs" target="_blank">{{ hostvars[host]['mongo_cluster_name'] }}</a>
                   {% endif %}
                   {% endfor %}
                 </div>

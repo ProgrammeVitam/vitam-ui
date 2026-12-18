@@ -1,0 +1,14 @@
+---
+
+# Mongonaut, the MongoDB web UI (https://github.com/withzu/mongonaut), deployed on the
+# [hosts_vitamui_mongod] hosts with mongonaut_enabled=true.
+mongonaut:
+    vitamui_component: "mongonaut"
+    service_name: "vitamui-mongonaut"
+    image: "thezucompany/mongonaut:1.4.0"
+    baseuri: "/mongonaut-{{ mongo_cluster_name }}"
+    port: 8081
+    readonly: true # writing and deleting are disabled
+    # Public URL of the reverse proxy serving baseuri, only used when a password is set (login
+    # redirect, Secure flag of the session cookie). Default: https://<vitam_reverse_external_dns>
+    # external_url: "https://my-env.default-domain.fr"

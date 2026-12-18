@@ -40,6 +40,25 @@ Les variables `vitamui.ui_<application>` restent lues pour les paramètres propr
 
 Les champs non triables (`query_non_sortable_fields`) de `ui_archive_search` et de `ui_collect` sont fusionnés dans le `config.json` du portail : un champ non triable pour l'une des deux fonctionnalités l'est pour les deux. Si ces deux listes diffèrent sur votre plateforme, vérifiez que les tris ainsi retirés de l'une ou l'autre recherche sont acceptables.
 
+### Mongonaut remplace mongo-express
+
+L'interface web d'administration de MongoDB, mongo-express, est remplacée par [Mongonaut](https://github.com/withzu/mongonaut). Mongonaut s'exécute dans un conteneur Docker, piloté par le service systemd `vitamui-mongonaut` : Docker est installé sur les machines concernées si besoin, et l'image `thezucompany/mongonaut` est téléchargée depuis Docker Hub. Lors du déploiement, le paquet `vitamui-mongo-express` est désinstallé.
+
+* Inventaire : le paramètre `mongo_express_enabled` devient `mongonaut_enabled`. L'ancien nom est encore lu lorsque le nouveau est absent.
+* Variables : le fichier `mongo_express_vars.yml` est remplacé par `mongonaut_vars.yml` (variable `mongonaut`). L'URL d'accès devient `/mongonaut-<mongo_cluster_name>/`.
+* Lecture seule : Mongonaut est par défaut en lecture seule (`mongonaut.readonly: true`), les écritures et suppressions sont interdites.
+* Docker déjà installé : le rôle `docker`, qui configure aussi le proxy du démon Docker (`http_proxy_environnement`), n'est appliqué que si Docker est absent. Sur une machine où Docker est déjà installé, vérifier que le démon accède à Docker Hub, si besoin via ce proxy.
+* Mongonaut désactivé : sur une machine qui portait mongo-express et où Mongonaut n'est pas activé, mongo-express n'est pas désinstallé par le déploiement. Le retirer avec `ansible-vitamui-exploitation/uninstall.yml --tags mongo-express`, en limitant l'exécution à ces machines (`--limit`) : le service, son paquet et sa déclaration Consul sont supprimés.
+* Page d'accueil et *reverse proxy* : le lien « Mongonaut » et le `ProxyPass` sont déployés par `ansible-vitamui-extra/vitamui_extra.yml`, pas par le master playbook. Là où ce playbook est utilisé, hors production uniquement (il ne doit pas être appliqué en production), le relancer après la montée de version.
+* Vault : dans `vault-mongodb.yml`, le bloc `mongo_express.basicauth` est remplacé par `mongonaut.auth` : `password`, le mot de passe demandé par Mongonaut, et `secret`, qui signe les cookies de session (au moins 32 caractères). Sans mot de passe, Mongonaut ne demande pas d'authentification. Hors mode `dev`, le déploiement refuse Mongonaut sans mot de passe ou hors lecture seule.
+
+```yaml
+mongonaut:
+    auth:
+        password: <mot de passe>
+        secret: <secret aléatoire d'au moins 32 caractères>
+```
+
 ---
 
 ## Application de la montée de version

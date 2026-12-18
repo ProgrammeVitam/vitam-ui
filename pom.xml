@@ -33,7 +33,6 @@
         <module>cas</module>
         <module>deployment</module>
         <module>packaging</module>
-        <module>cots</module>
     </modules>
 
     <!-- ++++++++++++++++++++++++++++++++++++++++++++++++++++++++ -->

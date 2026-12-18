@@ -1,0 +1,12 @@
+---
+
+- name: reload consul configuration for mongonaut
+  service:
+    name: "{{ consul.service_name | default('vitam-consul') }}"
+    state: reloaded
+
+- name: restart mongonaut
+  systemd:
+    name: "{{ mongonaut.service_name | default('vitamui-mongonaut') }}"
+    state: restarted
+    daemon_reload: true

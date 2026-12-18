@@ -10,6 +10,7 @@ services:
       STUB_GATEWAY_PORT: ${STUB_GATEWAY_PORT:?}
       STUB_CAS_PORT: ${STUB_CAS_PORT:?}
       STUB_NG_SERVE_PORT: ${STUB_NG_SERVE_PORT:?}
+      STUB_MONGONAUT_PORT: ${STUB_MONGONAUT_PORT:?}
 
     volumes:
       - ./stubs/upstreams.conf:/etc/nginx/templates/upstreams.conf.template:ro

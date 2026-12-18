@@ -633,7 +633,7 @@ Le repackaging entier des COTS est la technique a priviligier pour les raisons s
 
 * consul
 * mongo*
-* mongo-express
+* mongonaut
 * syslog
 * elasticsearch
 * curator
@@ -649,17 +649,12 @@ Le repackaging entier des COTS est la technique a priviligier pour les raisons s
 * logstash
 * syslog
 * mongo*
+* mongonaut
 * nginx
 
-## Packaging des COTS VITAMUI
+## Mongonaut
 
-### vitamui-mongo-express
-
-Le package rpm vitamui-mongo-express est entierement repackage a partir de de l'installation via **npm**. Le package contient toutes les sources de mongo-express installee dans /vitamui/app/mongo-express et le ficher unit systemd de vitamui-mongo-express.
-
-#### Mise a jour de la version de mongo-express
-
-Pour modifier la version de mongo express, editez la dans le fichier `cots/vitamui-mongo-express/package.json`.
+L'interface web d'administration de la base MongoDB de VitamUI est [Mongonaut](https://github.com/withzu/mongonaut). Elle est déployée en conteneur Docker, piloté par le service systemd `vitamui-mongonaut`, sur les machines de `[hosts_vitamui_mongod]` portant `mongonaut_enabled=true`. L'image est définie par la variable `mongonaut.image` de `mongonaut_vars.yml`.
 
 ### Annuaire de services Consul
 

@@ -1,0 +1,47 @@
+---
+
+- name: Check if Mongonaut is enabled on any host in the group
+  set_fact:
+    mongonaut_enabled_on_a_host: >-
+      {%- set ns = namespace(enabled=false) -%}
+      {%- for host in groups['hosts_vitamui_mongod'] -%}
+      {%- if hostvars[host]['mongonaut_enabled'] | default(hostvars[host]['mongo_express_enabled'] | default(false)) | bool -%}
+      {%- set ns.enabled = true -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.enabled }}
+
+- name: Check Mongonaut configuration
+  fail:
+    msg: "Mongonaut should not be deployed in production without a password and the readonly mode."
+  when: >
+    mongonaut_enabled_on_a_host
+    and (
+      mongonaut.auth.password | default('') == ''
+      or mongonaut.readonly | default(true) | bool == false
+    )
+  ignore_errors: "{{ true if deployment_mode | default('prod') == 'dev' else false }}"
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"
+
+- name: Check the Mongonaut session secret
+  fail:
+    msg: "mongonaut.auth.secret must be at least 32 characters long when mongonaut.auth.password is set."
+  when: >
+    mongonaut_enabled_on_a_host
+    and mongonaut.auth.password | default('') != ''
+    and mongonaut.auth.secret | default('') | length < 32
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"
+
+- name: Fail if the Mongonaut password or secret is not properly updated for production deployment
+  fail:
+    msg: "mongonaut.auth.password or mongonaut.auth.secret is not secured for production deployement."
+  when: >
+    mongonaut_enabled_on_a_host
+    and mongonaut.auth.password | default('') != ''
+    and (
+      mongonaut.auth.password | default('') is search('^changeit')
+      or mongonaut.auth.password | default('') is search('1234$')
+      or mongonaut.auth.secret | default('') is search('^changeit')
+    )
+  ignore_errors: "{{ true if deployment_mode | default('prod') == 'dev' else false }}"
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"

@@ -1,0 +1,17 @@
+{
+  "service": {
+    "name": "mongonaut-{{ mongo_cluster_name }}",
+    "address": "{{ ip_admin }}",
+    "port": {{ mongonaut.port | default('8081') }},
+    "enable_tag_override": false,
+    "tags": ["bdd","mongo","{{ mongo_cluster_name }}","mongonaut"],
+    "checks": [
+      {
+        "name": "mongonaut-{{ mongo_cluster_name }} : TCP check",
+        "notes": "Status mongonaut-{{ mongo_cluster_name }}",
+        "tcp": "{{ ip_admin }}:{{ mongonaut.port | default('8081') }}",
+        "interval": "{{ mongonaut.check_consul | default('10') }}s"
+      }
+    ]
+  }
+}

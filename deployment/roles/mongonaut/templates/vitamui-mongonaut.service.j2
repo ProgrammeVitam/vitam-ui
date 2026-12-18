@@ -1,0 +1,26 @@
+[Unit]
+Description=Mongonaut, MongoDB web UI of {{ mongo_cluster_name }} (Docker version)
+Requires=docker.service
+After=docker.service
+
+[Service]
+ExecStartPre=-/usr/bin/docker pull {{ mongonaut.image }}
+ExecStartPre=-/usr/bin/docker rm --force vitamui-mongonaut
+# Host network: Mongonaut listens on the admin address (HOSTNAME in mongonaut.env) and reaches MongoDB
+# through the Consul DNS of the host. Consul checks the port instead of the image health check.
+ExecStart=/usr/bin/docker run --rm --net=host --name vitamui-mongonaut \
+        --env-file {{ mongonaut_conf_dir }}/mongonaut.env \
+        --no-healthcheck \
+        --cap-drop=ALL \
+        --security-opt no-new-privileges \
+        --memory={{ mongonaut.memory | default('512m') }} \
+        --cpus=1 \
+        {{ mongonaut.image }}
+ExecStop=/usr/bin/docker stop -t 30 vitamui-mongonaut
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

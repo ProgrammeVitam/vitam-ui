@@ -15,7 +15,8 @@ fi
 # Make sure mongo-entrypoint is created before being mounted by docker to prevent it to be owned by root (which would fail running ansible).
 mkdir -p mongo-entrypoint
 
-docker compose -f ./mongo_dev.yml up -d
+# --remove-orphans: removes the mongo-express container of a stack started before V10.1.
+docker compose -f ./mongo_dev.yml up -d --remove-orphans
 
 sleep 2
 
