@@ -28,12 +28,18 @@
 package fr.gouv.vitamui.referential.server.service.preservation;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientException;
 import fr.gouv.vitam.common.LocalDateUtil;
+import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.request.exception.InvalidCreateOperationException;
 import fr.gouv.vitam.common.exception.VitamClientException;
+import fr.gouv.vitam.common.model.RequestResponseOK;
+import fr.gouv.vitam.common.model.administration.preservation.PreservationScenarioModel;
+import fr.gouv.vitamui.commons.rest.client.HttpContext;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.referential.common.dto.preservation.scenario.PreservationScenario;
 import fr.gouv.vitamui.referential.server.security.TenantQueryService;
@@ -43,16 +49,19 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class PreservationScenarioServiceTest {
 
@@ -115,6 +124,56 @@ class PreservationScenarioServiceTest {
         ArgumentCaptor<List<PreservationScenario>> captor = ArgumentCaptor.forClass(List.class);
         verify(service).put(captor.capture());
         assertThat(captor.getValue()).isEmpty();
+    }
+
+    @Test
+    void delete_should_keep_the_extraction_target_of_the_other_scenarios()
+        throws VitamClientException, AccessExternalClientException, IOException, InvalidCreateOperationException {
+        // Given
+        ObjectMapper objectMapper = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        List<PreservationScenarioModel> scenariosFromVitam = objectMapper.readValue(
+            """
+            [
+                { "Identifier": "PSC-000001" },
+                {
+                    "Identifier": "PSC-000002",
+                    "GriffinByFormat": [
+                        { "ActionDetail": [ { "Type": "EXTRACT", "ExtractionTarget": "Metadata.Video" } ] }
+                    ]
+                }
+            ]
+            """,
+            new TypeReference<>() {}
+        );
+        SecurityService securityService = mock(SecurityService.class);
+        when(securityService.getVitamContext()).thenReturn(new VitamContext(1));
+        when(securityService.getHttpContext()).thenReturn(mock(HttpContext.class));
+        AdminExternalClient adminExternalClient = mock(AdminExternalClient.class);
+        when(adminExternalClient.findPreservationScenario(any(), any())).thenReturn(
+            new RequestResponseOK<PreservationScenarioModel>().addAllResults(scenariosFromVitam)
+        );
+        when(adminExternalClient.importPreservationScenario(any(), any(), any())).thenReturn(
+            new RequestResponseOK<>().setHttpCode(202)
+        );
+        service = new PreservationScenarioService(
+            securityService,
+            adminExternalClient,
+            objectMapper,
+            new TenantQueryService()
+        );
+
+        // When
+        service.delete(SCENARIO_1);
+
+        // Then
+        ArgumentCaptor<InputStream> captor = ArgumentCaptor.forClass(InputStream.class);
+        verify(adminExternalClient).importPreservationScenario(any(), captor.capture(), any());
+        JsonNode sentScenarios = objectMapper.readTree(captor.getValue());
+        assertThat(sentScenarios).hasSize(1);
+        assertThat(sentScenarios.at("/0/GriffinByFormat/0/ActionDetail/0/ExtractionTarget").asText()).isEqualTo(
+            "Metadata.Video"
+        );
     }
 
     @Test
