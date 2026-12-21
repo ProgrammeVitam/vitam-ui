@@ -41,7 +41,10 @@ import { Pipe, PipeTransform } from '@angular/core';
   standalone: false,
 })
 export class EmptyPipe implements PipeTransform {
-  transform(value: string): any {
-    return value?.trim() ? value : '— —';
+  transform(value: unknown): any {
+    if (typeof value === 'string') {
+      return value.trim() ? value : '— —';
+    }
+    return value ?? '— —';
   }
 }
