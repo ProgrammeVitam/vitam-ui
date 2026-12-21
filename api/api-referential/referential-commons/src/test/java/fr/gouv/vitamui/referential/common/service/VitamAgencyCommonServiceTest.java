@@ -41,7 +41,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.io.CharStreams;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientException;
 import fr.gouv.vitam.common.PropertiesUtils;
@@ -52,6 +51,7 @@ import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.administration.AgenciesModel;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
+import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Assertions;
@@ -79,7 +79,7 @@ class VitamAgencyCommonServiceTest {
     private AdminExternalClient adminExternalClient;
 
     @Mock
-    private AccessExternalClient accessExternalClient;
+    private LogbookService logbookService;
 
     @Mock
     private AgencyCommonService agencyCommonService;
@@ -96,7 +96,7 @@ class VitamAgencyCommonServiceTest {
             adminExternalClient,
             agencyCommonService,
             objectMapper,
-            accessExternalClient
+            logbookService
         );
     }
 
@@ -106,7 +106,7 @@ class VitamAgencyCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenReturn(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenReturn(
             new RequestResponseOK<LogbookOperation>().addResult(logbookOperation).setHttpCode(200)
         );
 
@@ -125,7 +125,7 @@ class VitamAgencyCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenReturn(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenReturn(
             new RequestResponseOK<LogbookOperation>().setHttpCode(400)
         );
 
@@ -145,7 +145,7 @@ class VitamAgencyCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenThrow(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenThrow(
             new VitamClientException("Exception thrown by vitam")
         );
 

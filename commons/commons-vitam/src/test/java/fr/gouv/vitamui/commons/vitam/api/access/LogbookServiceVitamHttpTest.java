@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -77,7 +76,6 @@ class LogbookServiceVitamHttpTest {
             new VitamClientConfiguration("localhost", server.getAddress().getPort(), false, null, null)
         );
         logbookService = new LogbookService(
-            Mockito.mock(AccessExternalClient.class),
             factory,
             Mockito.mock(IngestExternalClient.class),
             Mockito.mock(AdminExternalClient.class)

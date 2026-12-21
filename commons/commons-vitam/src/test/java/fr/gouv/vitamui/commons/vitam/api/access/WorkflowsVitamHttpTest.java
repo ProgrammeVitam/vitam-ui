@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.model.PreservationRequest;
@@ -102,9 +101,8 @@ class WorkflowsVitamHttpTest {
         transferAcknowledgmentService = new TransferAcknowledgmentService(factory);
         eliminationService = new EliminationService(factory);
         preservationService = new PreservationService(factory);
-        unitService = new UnitCommonService(Mockito.mock(AccessExternalClient.class), factory);
+        unitService = new UnitCommonService(factory);
         logbookService = new LogbookService(
-            Mockito.mock(AccessExternalClient.class),
             factory,
             Mockito.mock(IngestExternalClient.class),
             Mockito.mock(AdminExternalClient.class)

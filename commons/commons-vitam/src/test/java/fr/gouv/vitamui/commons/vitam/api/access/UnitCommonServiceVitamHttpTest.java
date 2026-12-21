@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.GlobalDataRest;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.error.VitamError;
@@ -18,7 +17,6 @@ import fr.gouv.vitamui.commons.vitam.client.VitamClientConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -71,9 +69,8 @@ class UnitCommonServiceVitamHttpTest {
         factory = new VitamAccessClientFactory(
             new VitamClientConfiguration("localhost", server.getAddress().getPort(), false, null, null)
         );
-        final AccessExternalClient javaClient = Mockito.mock(AccessExternalClient.class);
-        unitService = new UnitCommonService(javaClient, factory);
-        persistentIdentifierService = new PersistentIdentifierService(javaClient, factory);
+        unitService = new UnitCommonService(factory);
+        persistentIdentifierService = new PersistentIdentifierService(factory);
     }
 
     @AfterEach

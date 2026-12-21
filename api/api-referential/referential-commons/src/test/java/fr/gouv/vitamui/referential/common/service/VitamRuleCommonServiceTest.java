@@ -40,7 +40,6 @@ package fr.gouv.vitamui.referential.common.service;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientException;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -55,6 +54,7 @@ import fr.gouv.vitam.common.model.logbook.LogbookOperation;
 import fr.gouv.vitamui.commons.api.exception.BadRequestException;
 import fr.gouv.vitamui.commons.api.exception.ConflictException;
 import fr.gouv.vitamui.commons.rest.dto.RuleDto;
+import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class VitamRuleCommonServiceTest {
     private AdminExternalClient adminExternalClient;
 
     @Mock
-    private AccessExternalClient accessExternalClient;
+    private LogbookService logbookService;
 
     private VitamRuleCommonService vitamRuleCommonService;
 
@@ -86,7 +86,7 @@ class VitamRuleCommonServiceTest {
         MockitoAnnotations.openMocks(VitamRuleCommonServiceTest.class);
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        vitamRuleCommonService = new VitamRuleCommonService(adminExternalClient, objectMapper, accessExternalClient);
+        vitamRuleCommonService = new VitamRuleCommonService(adminExternalClient, objectMapper, logbookService);
     }
 
     @Test
@@ -177,7 +177,7 @@ class VitamRuleCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenReturn(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenReturn(
             new RequestResponseOK<LogbookOperation>().addResult(logbookOperation).setHttpCode(200)
         );
 
@@ -194,7 +194,7 @@ class VitamRuleCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenReturn(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenReturn(
             new RequestResponseOK<LogbookOperation>().setHttpCode(400)
         );
 
@@ -208,7 +208,7 @@ class VitamRuleCommonServiceTest {
         LogbookOperation logbookOperation = new LogbookOperation();
         logbookOperation.setEvId("1");
 
-        when(accessExternalClient.selectOperations(any(VitamContext.class), any(JsonNode.class))).thenThrow(
+        when(logbookService.selectOperations(any(JsonNode.class), any(VitamContext.class))).thenThrow(
             new VitamClientException("Exception thrown by vitam")
         );
 

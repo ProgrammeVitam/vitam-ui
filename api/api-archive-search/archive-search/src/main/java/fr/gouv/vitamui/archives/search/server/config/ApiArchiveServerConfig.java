@@ -27,7 +27,6 @@
 package fr.gouv.vitamui.archives.search.server.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitamui.archives.search.common.dto.converter.UpdateArchiveUnitDtoToUpdateMultiQueryConverter;
 import fr.gouv.vitamui.archives.search.common.service.ArchiveUnitService;
@@ -178,11 +177,8 @@ public class ApiArchiveServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public UnitCommonService unitCommonService(
-        final AccessExternalClient client,
-        final VitamAccessClientFactory accessClientFactory
-    ) {
-        return new UnitCommonService(client, accessClientFactory);
+    public UnitCommonService unitCommonService(final VitamAccessClientFactory accessClientFactory) {
+        return new UnitCommonService(accessClientFactory);
     }
 
     @Bean

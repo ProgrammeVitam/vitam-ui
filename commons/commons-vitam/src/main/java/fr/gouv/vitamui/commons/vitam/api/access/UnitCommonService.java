@@ -38,7 +38,6 @@ package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.database.builder.query.BooleanQuery;
 import fr.gouv.vitam.common.database.builder.query.VitamFieldsHelper;
@@ -89,15 +88,9 @@ public class UnitCommonService {
     @SuppressWarnings("unused")
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitCommonService.class);
 
-    private final AccessExternalClient accessExternalClient;
-
     private final VitamAccessClientFactory accessClientFactory;
 
-    public UnitCommonService(
-        final AccessExternalClient accessExternalClient,
-        final VitamAccessClientFactory accessClientFactory
-    ) {
-        this.accessExternalClient = accessExternalClient;
+    public UnitCommonService(final VitamAccessClientFactory accessClientFactory) {
         this.accessClientFactory = accessClientFactory;
     }
 

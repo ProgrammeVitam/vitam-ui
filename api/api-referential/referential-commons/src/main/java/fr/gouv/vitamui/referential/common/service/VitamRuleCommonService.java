@@ -44,7 +44,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 import com.fasterxml.jackson.dataformat.csv.CsvSchema;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientException;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -63,6 +62,7 @@ import fr.gouv.vitamui.commons.api.exception.PreconditionFailedException;
 import fr.gouv.vitamui.commons.api.exception.UnavailableServiceException;
 import fr.gouv.vitamui.commons.api.exception.UnexpectedDataException;
 import fr.gouv.vitamui.commons.rest.dto.RuleDto;
+import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.dto.LogbookOperationsCommonResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.dto.RuleNodeResponseDto;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
@@ -87,18 +87,18 @@ public class VitamRuleCommonService {
 
     private final AdminExternalClient adminExternalClient;
 
-    private final AccessExternalClient accessExternalClient;
+    private final LogbookService logbookService;
 
     private ObjectMapper objectMapper;
 
     public VitamRuleCommonService(
         AdminExternalClient adminExternalClient,
         ObjectMapper objectMapper,
-        AccessExternalClient accessExternalClient
+        LogbookService logbookService
     ) {
         this.adminExternalClient = adminExternalClient;
         this.objectMapper = objectMapper;
-        this.accessExternalClient = accessExternalClient;
+        this.logbookService = logbookService;
     }
 
     public RequestResponse<FileRulesModel> findRules(final VitamContext vitamContext, final JsonNode select)
@@ -355,10 +355,7 @@ public class VitamRuleCommonService {
     public Response export(VitamContext context)
         throws InvalidParseOperationException, InvalidCreateOperationException, VitamClientException {
         JsonNode query = VitamQueryHelper.getLastOperationQuery(VitamQueryHelper.RULE_IMPORT_OPERATION_TYPE);
-        RequestResponse<LogbookOperation> lastImportOperationResponse = accessExternalClient.selectOperations(
-            context,
-            query
-        );
+        RequestResponse<LogbookOperation> lastImportOperationResponse = logbookService.selectOperations(query, context);
         LogbookOperationsCommonResponseDto lastImportOperation = VitamRestUtils.responseMapping(
             lastImportOperationResponse.toJsonNode(),
             LogbookOperationsCommonResponseDto.class

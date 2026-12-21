@@ -58,12 +58,12 @@ public class VitamAccessConfig extends VitamClientConfig {
 
     @Bean
     public UnitCommonService getSearchUnitVitam() {
-        return new UnitCommonService(accessExternalClient(), vitamAccessClientFactory());
+        return new UnitCommonService(vitamAccessClientFactory());
     }
 
     @Bean
     public PersistentIdentifierService getPersistentIdentifierService() {
-        return new PersistentIdentifierService(accessExternalClient(), vitamAccessClientFactory());
+        return new PersistentIdentifierService(vitamAccessClientFactory());
     }
 
     @Bean
@@ -74,24 +74,14 @@ public class VitamAccessConfig extends VitamClientConfig {
     @Bean
     @Profile("!vitam-mock")
     public LogbookService getLogbookService() {
-        return new LogbookService(
-            accessExternalClient(),
-            vitamAccessClientFactory(),
-            ingestExternalClient(),
-            adminExternalClient()
-        );
+        return new LogbookService(vitamAccessClientFactory(), ingestExternalClient(), adminExternalClient());
     }
 
     @Bean
     @Profile("vitam-mock")
     public LogbookService getLogbookServiceClientMock() {
         final AccessExternalClientEmptyMock accessClientMock = new AccessExternalClientEmptyMock();
-        return new LogbookService(
-            accessClientMock,
-            vitamAccessClientFactory(),
-            ingestExternalClient(),
-            adminExternalClient()
-        ) {
+        return new LogbookService(vitamAccessClientFactory(), ingestExternalClient(), adminExternalClient()) {
             // The mock Vitam has no logbook: no operation, as the empty mock of the Vitam Java client returned
             @Override
             public RequestResponse<LogbookOperation> selectOperations(

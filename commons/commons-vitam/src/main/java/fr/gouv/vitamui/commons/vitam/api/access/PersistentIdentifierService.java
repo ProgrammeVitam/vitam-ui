@@ -37,7 +37,6 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponse;
@@ -53,8 +52,6 @@ public class PersistentIdentifierService {
 
     @SuppressWarnings("unused")
     private static final Logger LOGGER = LoggerFactory.getLogger(PersistentIdentifierService.class);
-
-    private final AccessExternalClient accessExternalClient;
 
     private final VitamAccessClientFactory accessClientFactory;
 

@@ -40,7 +40,6 @@ package fr.gouv.vitamui.commons.vitam.api.access;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientServerException;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -116,8 +115,6 @@ public class LogbookService {
     private static final String CAS_CONTEXT = "Contexte CAS";
 
     private static final Set<String> INGEST_ALLOWED_TYPES_PROC = Set.of("MASTERDATA", "INGEST", "INGEST_TEST");
-    private final AccessExternalClient accessExternalClient;
-
     private final VitamAccessClientFactory accessClientFactory;
 
     private final IngestExternalClient ingestExternalClient;
@@ -125,12 +122,10 @@ public class LogbookService {
     private final AdminExternalClient adminExternalClient;
 
     public LogbookService(
-        final AccessExternalClient accessExternalClient,
         final VitamAccessClientFactory accessClientFactory,
         final IngestExternalClient ingestExternalClient,
         final AdminExternalClient adminExternalClient
     ) {
-        this.accessExternalClient = accessExternalClient;
         this.accessClientFactory = accessClientFactory;
         this.ingestExternalClient = ingestExternalClient;
         this.adminExternalClient = adminExternalClient;

@@ -1,6 +1,5 @@
 package fr.gouv.vitamui.commons.vitam.api.access;
 
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
@@ -43,9 +42,6 @@ public class LogbookServiceTest {
     private LogbookService logbookService;
 
     @Mock
-    private AccessExternalClient accessExternalClient;
-
-    @Mock
     private VitamAccessClientFactory accessClientFactory;
 
     @Mock
@@ -56,12 +52,7 @@ public class LogbookServiceTest {
 
     @BeforeEach
     public void setup() {
-        logbookService = new LogbookService(
-            accessExternalClient,
-            accessClientFactory,
-            ingestExternalClient,
-            adminExternalClient
-        );
+        logbookService = new LogbookService(accessClientFactory, ingestExternalClient, adminExternalClient);
     }
 
     @Test

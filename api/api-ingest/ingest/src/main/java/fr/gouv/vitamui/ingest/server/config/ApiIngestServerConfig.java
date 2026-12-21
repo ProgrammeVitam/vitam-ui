@@ -27,7 +27,6 @@
 package fr.gouv.vitamui.ingest.server.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
@@ -188,11 +187,8 @@ public class ApiIngestServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public UnitCommonService unitCommonService(
-        final AccessExternalClient client,
-        final VitamAccessClientFactory accessClientFactory
-    ) {
-        return new UnitCommonService(client, accessClientFactory);
+    public UnitCommonService unitCommonService(final VitamAccessClientFactory accessClientFactory) {
+        return new UnitCommonService(accessClientFactory);
     }
 
     @Bean

@@ -46,6 +46,7 @@ import fr.gouv.vitamui.commons.rest.RestExceptionHandler;
 import fr.gouv.vitamui.commons.rest.config.Jackson2CompatibilityConfig;
 import fr.gouv.vitamui.commons.rest.config.Jackson2ObjectMapperFactory;
 import fr.gouv.vitamui.commons.vitam.access.client.VitamAccessClientFactory;
+import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.access.UnitCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.AgencyCommonService;
 import fr.gouv.vitamui.commons.vitam.api.administration.ConfigurationService;
@@ -189,9 +190,9 @@ public class ApiReferentialServerConfig extends AbstractContextConfiguration {
         final AdminExternalClient adminClient,
         final AgencyCommonService agencyCommonService,
         ObjectMapper objectMapper,
-        final AccessExternalClient accessClient
+        final LogbookService logbookService
     ) {
-        return new VitamAgencyCommonService(adminClient, agencyCommonService, objectMapper, accessClient);
+        return new VitamAgencyCommonService(adminClient, agencyCommonService, objectMapper, logbookService);
     }
 
     @Bean
@@ -241,9 +242,9 @@ public class ApiReferentialServerConfig extends AbstractContextConfiguration {
     public VitamRuleCommonService vitamRuleCommonService(
         final AdminExternalClient adminClient,
         ObjectMapper objectMapper,
-        final AccessExternalClient accessClient
+        final LogbookService logbookService
     ) {
-        return new VitamRuleCommonService(adminClient, objectMapper, accessClient);
+        return new VitamRuleCommonService(adminClient, objectMapper, logbookService);
     }
 
     @Bean
@@ -278,11 +279,8 @@ public class ApiReferentialServerConfig extends AbstractContextConfiguration {
     }
 
     @Bean
-    public UnitCommonService unitCommonService(
-        final AccessExternalClient client,
-        final VitamAccessClientFactory accessClientFactory
-    ) {
-        return new UnitCommonService(client, accessClientFactory);
+    public UnitCommonService unitCommonService(final VitamAccessClientFactory accessClientFactory) {
+        return new UnitCommonService(accessClientFactory);
     }
 
     @Bean
