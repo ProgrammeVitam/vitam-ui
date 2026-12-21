@@ -161,24 +161,24 @@
     <!-- ########## stepIndex 1 : workflow 1-2-3-4 , step 1/8-9 : Choix du type de projet ########## -->
     <cdk-step>
       <mat-dialog-content>
-        <mat-radio-group class="main-content gap-4" [value]="selectedWorkflow" (change)="setWorkflow($event.value)">
+        <mat-radio-group class="main-content gap-4 vitamui-radio-cards" [value]="selectedWorkflow" (change)="setWorkflow($event.value)">
           <mat-radio-button [value]="Workflow.MANUAL">
-            <div class="gap-1">
-              <div class="text bold normal">{{ 'COLLECT.MODAL.WIZARD_MANUAL_WORKFLOW' | translate }}</div>
-              <div class="text normal light">{{ 'COLLECT.MODAL.MANUAL_WORKFLOW_DESC' | translate }}</div>
-            </div>
+            <vitamui-radio-card
+              [heading]="'COLLECT.MODAL.WIZARD_MANUAL_WORKFLOW' | translate"
+              [description]="'COLLECT.MODAL.MANUAL_WORKFLOW_DESC' | translate"
+            ></vitamui-radio-card>
           </mat-radio-button>
           <mat-radio-button [value]="Workflow.MULTI_TRANSACTION">
-            <div class="gap-1">
-              <div class="text bold normal">{{ 'COLLECT.MODAL.MULTI_TRANSACTION_WORKFLOW' | translate }}</div>
-              <div class="text normal light">{{ 'COLLECT.MODAL.MULTI_TRANSACTION_WORKFLOW_DESC' | translate }}</div>
-            </div>
+            <vitamui-radio-card
+              [heading]="'COLLECT.MODAL.MULTI_TRANSACTION_WORKFLOW' | translate"
+              [description]="'COLLECT.MODAL.MULTI_TRANSACTION_WORKFLOW_DESC' | translate"
+            ></vitamui-radio-card>
           </mat-radio-button>
           <mat-radio-button [value]="Workflow.FLOW">
-            <div class="gap-1">
-              <div class="text bold normal">{{ 'COLLECT.MODAL.WIZARD_FLOW_WORKFLOW' | translate }}</div>
-              <div class="text normal light">{{ 'COLLECT.MODAL.FLOW_WORKFLOW_DESC' | translate }}</div>
-            </div>
+            <vitamui-radio-card
+              [heading]="'COLLECT.MODAL.WIZARD_FLOW_WORKFLOW' | translate"
+              [description]="'COLLECT.MODAL.FLOW_WORKFLOW_DESC' | translate"
+            ></vitamui-radio-card>
           </mat-radio-button>
         </mat-radio-group>
       </mat-dialog-content>
@@ -193,7 +193,7 @@
     <!-- ########## stepIndex 2 : workflow 1-2-3 , step 2/8 : Connexion aux référentiels ########## -->
     <cdk-step>
       <mat-dialog-content>
-        <div class="main-content">
+        <div class="main-content gap-4">
           <vitamui-slide-toggle
             class="fields-padding d-flex"
             [formField]="projectForm.connectedToArchivingSystem"
@@ -207,6 +207,7 @@
           </vitamui-slide-toggle>
           @if (connectedToArchivingSystem && easOptions().length > 1) {
             <vitamui-select
+              class="w-100"
               [formField]="projectForm.archivingSystem"
               [placeholder]="'COLLECT.PROJECT_REFERENTIAL_EAS' | translate"
               [searchBarPlaceHolder]="'COLLECT.PROJECT_REFERENTIAL_EAS' | translate"
@@ -233,7 +234,7 @@
     @if (selectedWorkflow !== Workflow.MULTI_TRANSACTION) {
       <cdk-step>
         <mat-dialog-content>
-          <div class="gap-3 align-items-stretch">
+          <div class="gap-4 align-items-stretch">
             <div class="row">
               <vitamui-input
                 class="col"
@@ -271,7 +272,7 @@
     @if (selectedWorkflow === Workflow.MULTI_TRANSACTION) {
       <cdk-step>
         <mat-dialog-content>
-          <div class="gap-3 align-items-stretch">
+          <div class="gap-4 align-items-stretch">
             <div class="row">
               <vitamui-input class="col" [formField]="projectForm.name" [placeholder]="'COLLECT.PROJECT_NAME_LABEL' | translate">
               </vitamui-input>
@@ -301,27 +302,28 @@
       <!-- ########## stepIndex 4' : workflow 2 , step 4/9 : Règles d'application des informations de description des transactions ########## -->
       <cdk-step>
         <mat-dialog-content>
-          <div class="gap-3 align-items-stretch">
-            <div class="info-message info-banner d-flex flex-row align-items-center hgap-2">
-              <i class="vitamui-icon vitamui-icon-info"></i>
-              <div class="text normal">{{ 'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULES_INFO' | translate }}</div>
+          <div class="gap-4 align-items-stretch">
+            <vitamui-information-bloc [color]="'neutral'" [icon]="'info'">{{
+              'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULES_INFO' | translate
+            }}</vitamui-information-bloc>
+            <div class="gap-2 align-items-stretch">
+              <div class="row">
+                <vitamui-input
+                  class="col"
+                  [formField]="projectForm.messageIdentifier"
+                  [placeholder]="'COLLECT.MODAL.MESSAGE_IDENTIFIER_LABEL' | translate"
+                >
+                </vitamui-input>
+              </div>
+              <mat-radio-group class="hgap-4" [formField]="projectForm.messageIdentifierRule">
+                <mat-radio-button [value]="MessageIdentifierRule.IDENTICAL">
+                  {{ 'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULE_IDENTICAL' | translate }}
+                </mat-radio-button>
+                <mat-radio-button [value]="MessageIdentifierRule.SERIAL_NUMBER">
+                  {{ 'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULE_SERIAL' | translate }}
+                </mat-radio-button>
+              </mat-radio-group>
             </div>
-            <div class="row">
-              <vitamui-input
-                class="col"
-                [formField]="projectForm.messageIdentifier"
-                [placeholder]="'COLLECT.MODAL.MESSAGE_IDENTIFIER_LABEL' | translate"
-              >
-              </vitamui-input>
-            </div>
-            <mat-radio-group class="hgap-4" [formField]="projectForm.messageIdentifierRule">
-              <mat-radio-button [value]="MessageIdentifierRule.IDENTICAL">
-                {{ 'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULE_IDENTICAL' | translate }}
-              </mat-radio-button>
-              <mat-radio-button [value]="MessageIdentifierRule.SERIAL_NUMBER">
-                {{ 'COLLECT.MODAL.MESSAGE_IDENTIFIER_RULE_SERIAL' | translate }}
-              </mat-radio-button>
-            </mat-radio-group>
             <div class="row">
               <vitamui-input
                 [textarea]="true"
@@ -346,11 +348,10 @@
 
       <!-- ########## stepIndex 5' : workflow 2 , step 5/9 : Règles d'application des informations de contexte des transactions ########## -->
       <cdk-step>
-        <mat-dialog-content>
-          <div class="info-message info-banner d-flex flex-row align-items-center hgap-2">
-            <i class="vitamui-icon vitamui-icon-info"></i>
-            <div class="text normal">{{ 'COLLECT.MODAL.CONTEXT_RULES_INFO' | translate }}</div>
-          </div>
+        <mat-dialog-content class="gap-4 align-items-stretch">
+          <vitamui-information-bloc [color]="'neutral'" [icon]="'info'">{{
+            'COLLECT.MODAL.CONTEXT_RULES_INFO' | translate
+          }}</vitamui-information-bloc>
           <ng-container *ngTemplateOutlet="agencyFields"></ng-container>
           <ng-container *ngTemplateOutlet="contextFields"></ng-container>
         </mat-dialog-content>
@@ -369,7 +370,7 @@
     <!-- ########## stepIndex 4 : workflow 1-3-4 , step 4/8 : Contexte du versement ########## -->
     @if (selectedWorkflow !== Workflow.MULTI_TRANSACTION) {
       <cdk-step>
-        <mat-dialog-content>
+        <mat-dialog-content class="gap-4 align-items-stretch">
           <ng-container *ngTemplateOutlet="contextFields"></ng-container>
         </mat-dialog-content>
         <mat-dialog-actions>
@@ -389,7 +390,7 @@
       <cdk-step>
         <mat-dialog-content>
           <div class="main-content">
-            <div class="gap-6">
+            <div class="gap-4">
               <vitamui-select
                 class="w-100"
                 [placeholder]="'COLLECT.MODAL.IMPORT_TYPE_PLACEHOLDER' | translate"
@@ -481,10 +482,9 @@
       <cdk-step>
         <mat-dialog-content>
           <div class="main-content gap-4">
-            <div class="info-message info-banner d-flex flex-row align-items-center hgap-2">
-              <i class="vitamui-icon vitamui-icon-info"></i>
-              <div class="text normal">{{ 'COLLECT.MODAL.ATTACHMENT_TYPE_CHOICE_INFO' | translate }}</div>
-            </div>
+            <vitamui-information-bloc [color]="'neutral'" [icon]="'info'">{{
+              'COLLECT.MODAL.ATTACHMENT_TYPE_CHOICE_INFO' | translate
+            }}</vitamui-information-bloc>
             <mat-button-toggle-group class="vitamui-button-toggle-group">
               <mat-button-toggle
                 [value]="FlowType.NONE"
@@ -525,7 +525,9 @@
       <cdk-step>
         <mat-dialog-content>
           <div class="main-content">
-            <div class="info-message">{{ 'COLLECT.MODAL.NO_ATTACHMENT_MESSAGE' | translate }}</div>
+            <vitamui-information-bloc [color]="'neutral'" [icon]="'info'">{{
+              'COLLECT.MODAL.NO_ATTACHMENT_MESSAGE' | translate
+            }}</vitamui-information-bloc>
           </div>
         </mat-dialog-content>
         <mat-dialog-actions>
@@ -782,12 +784,11 @@
     @if (selectedWorkflow === Workflow.FLOW || selectedWorkflow === Workflow.MULTI_TRANSACTION) {
       <cdk-step>
         <mat-dialog-content>
-          <div class="w-100">
+          <div class="gap-4 align-items-stretch">
             @if (selectedWorkflow === Workflow.MULTI_TRANSACTION) {
-              <div class="info-message info-banner d-flex flex-row align-items-center hgap-2">
-                <i class="vitamui-icon vitamui-icon-info"></i>
-                <div class="text normal">{{ 'COLLECT.MODAL.UPLOAD_CONF_FILES_INFO' | translate }}</div>
-              </div>
+              <vitamui-information-bloc [color]="'neutral'" [icon]="'info'">{{
+                'COLLECT.MODAL.UPLOAD_CONF_FILES_INFO' | translate
+              }}</vitamui-information-bloc>
             }
             <vitamui-file-selector
               [multiple]="false"
