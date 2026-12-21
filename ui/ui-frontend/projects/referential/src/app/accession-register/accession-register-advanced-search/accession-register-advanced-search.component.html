@@ -8,10 +8,8 @@
           </div>
         </div>
         <div class="row justify-content-around">
-          <div class="col-6 form-control">
-            <label for="originating-agencies">
-              <span class="pb-3">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ORIGINATING_AGENCY' | translate }}</span>
-            </label>
+          <div class="col-6 form-control gap-2 align-items-stretch">
+            <label for="originating-agencies">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ORIGINATING_AGENCY' | translate }}</label>
             <vitamui-multi-inputs
               id="originating-agencies"
               [formField]="advancedSearchForm.originatingAgencies"
@@ -20,10 +18,8 @@
               label="{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ORIGINATING_AGENCY_LABEL' | translate }}"
             ></vitamui-multi-inputs>
           </div>
-          <div class="col-6 form-control">
-            <label for="archival-agreement">
-              <span class="pb-3">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ARCHIVAL_AGREEMENT' | translate }}</span>
-            </label>
+          <div class="col-6 form-control gap-2 align-items-stretch">
+            <label for="archival-agreement">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ARCHIVAL_AGREEMENT' | translate }}</label>
             <vitamui-multi-inputs
               id="archival-agreement"
               [formField]="advancedSearchForm.archivalAgreements"
@@ -34,10 +30,8 @@
           </div>
         </div>
         <div class="row justify-content-around">
-          <div class="col-6 form-control">
-            <label for="archival-profil">
-              <span class="pb-3">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ARCHIVAL_PROFILE' | translate }}</span>
-            </label>
+          <div class="col-6 form-control gap-2 align-items-stretch">
+            <label for="archival-profil">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ARCHIVAL_PROFILE' | translate }}</label>
             <vitamui-multi-inputs
               id="archival-profil"
               [formField]="advancedSearchForm.archivalProfiles"
@@ -46,11 +40,8 @@
               label="{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ARCHIVAL_PROFILE_LABEL' | translate }}"
             ></vitamui-multi-inputs>
           </div>
-          <div class="col-6 form-control">
-            <label for="acquisition-informations">
-              <span class="pb-3">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ACQUISITION_INFORMATIONS' | translate }}</span>
-            </label>
-
+          <div class="col-6 form-control gap-2 align-items-stretch">
+            <label for="acquisition-informations">{{ 'ACCESSION_REGISTER.ADVANCED_SEARCH.ACQUISITION_INFORMATIONS' | translate }}</label>
             <vitamui-select
               [formField]="advancedSearchForm.acquisitionInformations"
               [options]="acquisitionInformations"
