@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1797863960266,
+  "timestamp": 1797864456413,
   "index": "/vitam-ui/master_10.0.x/index.html",
   "assetGroups": [
     {
@@ -11,7 +11,7 @@
         "ignoreVary": true
       },
       "urls": [
-        "/vitam-ui/master_10.0.x/main-U4HCPWYY.js",
+        "/vitam-ui/master_10.0.x/main-UQP3TNXT.js",
         "/vitam-ui/master_10.0.x/polyfills-5FDKUQTZ.js",
         "/vitam-ui/master_10.0.x/styles-UHQNGDHC.css"
       ],
@@ -86,7 +86,7 @@
     "/vitam-ui/master_10.0.x/assets/shared-i18n/fr.json": "ffd39d472675e3533440e0d6c8130f4d8ffdaf9a",
     "/vitam-ui/master_10.0.x/assets/user_icon.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
     "/vitam-ui/master_10.0.x/assets/vitam-logo.png": "0bcb4aaad694b796cf574e4f7aca90b740bcb9f2",
-    "/vitam-ui/master_10.0.x/main-U4HCPWYY.js": "f1644e79bd51ee1bf11de9d95f1a87d31487e9a6",
+    "/vitam-ui/master_10.0.x/main-UQP3TNXT.js": "7f9e6233ada9a9d45bf6706c621181cf99fb92a3",
     "/vitam-ui/master_10.0.x/polyfills-5FDKUQTZ.js": "aae1dda5ce0dc87ff4ccd4a96bfca1ae11e45f67",
     "/vitam-ui/master_10.0.x/styles-UHQNGDHC.css": "ceb60d38c69a9a6044fb38aa4a5259df992b2f24"
   },
