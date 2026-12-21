@@ -82,7 +82,7 @@ import {
 import { Injectable } from '@angular/core';
 import { SearchWithTypeSelectorValue } from '../../../../lib/components/search-with-type-selector/search-with-type-selector.component';
 import { SchemaService } from '../../schema';
-import { Collection, Schema } from '../schema';
+import { Collection, getSchemaElementLabel, Schema, SchemaElement } from '../schema';
 import { firstValueFrom } from 'rxjs';
 
 const SEPARATOR = '|';
@@ -94,6 +94,9 @@ export class SearchCriteriaService {
   private splittableValues = ['guid', 'guidopi'];
   private schemaPromise: Promise<Schema>;
   private schema: Schema;
+  // Lazily built once the schema resolves: Path -> SchemaElement, used to resolve the display
+  // label of EXTERNAL (tenant-defined vocabulary) fields, which have no static i18n translation.
+  private schemaElementsByPathPromise: Promise<Map<string, SchemaElement>>;
 
   constructor(schemaService: SchemaService) {
     this.schemaPromise = firstValueFrom(schemaService.getSchema(Collection.ARCHIVE_UNIT));
@@ -105,6 +108,23 @@ export class SearchCriteriaService {
 
   getSchema(): Schema {
     return this.schema;
+  }
+
+  private getSchemaElementsByPath(): Promise<Map<string, SchemaElement>> {
+    if (!this.schemaElementsByPathPromise) {
+      this.schemaElementsByPathPromise = this.schemaPromise.then((schema) => new Map(schema.map((element) => [element.Path, element])));
+    }
+    return this.schemaElementsByPathPromise;
+  }
+
+  async getExternalKeyLabel(key: string): Promise<string | undefined> {
+    const elementsByPath = await this.getSchemaElementsByPath();
+    const element = elementsByPath.get(key);
+    if (element?.Origin !== 'EXTERNAL' || !element.ShortName) return undefined;
+
+    const parentPath = key.split('.').slice(0, -1).join('.');
+    const parent = elementsByPath.get(parentPath);
+    return getSchemaElementLabel(element, parent);
   }
 
   async toSearchCriteria(
@@ -192,9 +212,12 @@ export class SearchCriteriaService {
           ...getSearchCriteriaConfig(fragment, key),
         } as SearchCriteriaAddAction;
 
+        const keyLabel = await this.getExternalKeyLabel(completeCriteriaConfig.keyElt).catch((): undefined => undefined);
+
         return {
           ...completeCriteriaConfig,
           valueTranslated: this.isValueTranslated(completeCriteriaConfig.keyElt),
+          ...(keyLabel ? { keyLabel } : {}),
         } as SearchCriteriaAddAction;
       }),
     );
