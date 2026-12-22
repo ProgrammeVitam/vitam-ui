@@ -190,31 +190,45 @@ describe('ImportDialogComponent', () => {
     });
   });
 
-  describe.each([ReferentialTypes.SCHEMA_UNIT, ReferentialTypes.ACCESS_CONTRACTS, ReferentialTypes.INGEST_CONTRACT])(
-    'non-regression of the %s import',
-    (referential) => {
-      beforeEach(() => createComponent(referential, { errorMessage: 'Failed' }));
+  describe.each([
+    ReferentialTypes.SCHEMA_UNIT,
+    ReferentialTypes.ONTOLOGY,
+    ReferentialTypes.ACCESS_CONTRACTS,
+    ReferentialTypes.INGEST_CONTRACT,
+  ])('non-regression of the %s import', (referential) => {
+    beforeEach(() => createComponent(referential, { errorMessage: 'Failed' }));
 
-      it('should keep the current success banner', () => {
-        component.submitFile();
+    it('should keep its CSV check setting', () => {
+      expect(component.usesCsvValidator).toBe(referential !== ReferentialTypes.ONTOLOGY);
+    });
 
-        expect(snackBarService.open).toHaveBeenCalledWith({ message: 'Success', icon: 'icon', buttons: logbookButton });
+    it('should keep the current failure banner, without link, for any other error', () => {
+      referentialImportService.importReferential.mockReturnValue(throwError(() => new Error('boom')));
+
+      component.submitFile();
+
+      expect(snackBarService.open).toHaveBeenCalledWith({ message: 'Failed', icon: 'icon' });
+    });
+
+    it('should keep the current success banner', () => {
+      component.submitFile();
+
+      expect(snackBarService.open).toHaveBeenCalledWith({ message: 'Success', icon: 'icon', buttons: logbookButton });
+    });
+
+    it.each([
+      ['with', new ReferentialImportRejectedByVitamError('detail')],
+      ['without', new ReferentialImportInvalidFileError('detail')],
+    ])('should keep the current invalid file banner for a bad request %s the VITAM rejection code', (_label, error) => {
+      referentialImportService.importReferential.mockReturnValue(throwError(() => error));
+
+      component.submitFile();
+
+      expect(snackBarService.open).toHaveBeenCalledWith({
+        message: 'SNACKBAR.IMPORT_REFERENTIAL_INVALID_FILE',
+        translateParams: { detail: 'detail' },
+        icon: 'icon',
       });
-
-      it.each([
-        ['with', new ReferentialImportRejectedByVitamError('detail')],
-        ['without', new ReferentialImportInvalidFileError('detail')],
-      ])('should keep the current invalid file banner for a bad request %s the VITAM rejection code', (_label, error) => {
-        referentialImportService.importReferential.mockReturnValue(throwError(() => error));
-
-        component.submitFile();
-
-        expect(snackBarService.open).toHaveBeenCalledWith({
-          message: 'SNACKBAR.IMPORT_REFERENTIAL_INVALID_FILE',
-          translateParams: { detail: 'detail' },
-          icon: 'icon',
-        });
-      });
-    },
-  );
+    });
+  });
 });

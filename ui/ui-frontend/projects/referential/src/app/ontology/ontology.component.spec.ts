@@ -159,6 +159,21 @@ describe('OntologyComponent', () => {
       });
     });
 
+    it('should keep the ontology import parameters unchanged', () => {
+      component.openOntologyImportDialog();
+
+      expect(openedParams()).toEqual({
+        title: 'IMPORT_DIALOG.ONTOLOGY_TITLE',
+        subtitle: 'IMPORT_DIALOG.ONTOLOGY_SUBTITLE',
+        allowedFiles: [FileTypes.JSON],
+        fileFormatDetailInfo: 'IMPORT_DIALOG.ONTOLOGY_FORMAT_JSON',
+        referential: ReferentialTypes.ONTOLOGY,
+        successMessage: 'SNACKBAR.IMPORT_REFERENTIAL_SUCCESSED',
+        errorMessage: 'SNACKBAR.IMPORT_REFERENTIAL_FAILED',
+        iconMessage: 'vitamui-icon-ontologie',
+      });
+    });
+
     it('should open the object group schema import with its own labels and banners, without icon', () => {
       component.openObjectGroupSchemaImportDialog();
 

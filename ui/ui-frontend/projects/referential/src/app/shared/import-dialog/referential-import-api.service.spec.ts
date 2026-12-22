@@ -119,6 +119,30 @@ describe('ReferentialImportService', () => {
       });
     });
 
+    it.each([ReferentialTypes.ONTOLOGY, ReferentialTypes.SCHEMA_UNIT])(
+      'should give the %s import the same error message as before for a 400, with or without the VITAM rejection code',
+      async (referential) => {
+        const service = TestBed.inject(ReferentialImportService);
+        const detail = 'Vitam Bad request error';
+
+        const result = firstValueFrom(service.importReferential(referential, file));
+        TestBed.inject(HttpTestingController)
+          .expectOne(`/fake-api/${referential}/import`)
+          .flush(
+            JSON.stringify({
+              status: 400,
+              message: detail,
+              args: [JSON.stringify({ error: 'REJECT_BY_VITAM_CHECK_LOGBOOK_OPERATION_APP' })],
+            }),
+            { status: 400, statusText: 'Bad Request' },
+          );
+
+        const error = await result.catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ReferentialImportInvalidFileError);
+        expect((error as ReferentialImportInvalidFileError).detail).toBe(detail);
+      },
+    );
+
     it('should propagate other HTTP errors unchanged', async () => {
       const service = TestBed.inject(ReferentialImportService);
 
