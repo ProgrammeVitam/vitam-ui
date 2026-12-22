@@ -266,4 +266,5 @@ public class CommonConstants {
     public static final String INTERNAL_ONTOLOGY_LIST = "/internal-ontologies";
     public static final String SCHEMAS = "/schemas";
     public static final String SCHEMAS_UNIT = "/schemas-unit";
+    public static final String SCHEMAS_OBJECT_GROUP = "/schemas-object-group";
 }

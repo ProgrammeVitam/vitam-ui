@@ -202,8 +202,26 @@ export class OntologyComponent extends SidenavPage<Ontology | SchemaElement> imp
       'IMPORT_DIALOG.SCHEMA_TITLE',
       'IMPORT_DIALOG.SCHEMA_SUBTITLE',
       [FileTypes.CSV],
-      'IMPORT_DIALOG.SCHEMA_FORMAT_CSV_SEMICOLON',
+      'IMPORT_DIALOG.SCHEMA_FORMAT_CSV',
     );
+    this.openImportDialog(params);
+  }
+
+  openObjectGroupSchemaImportDialog() {
+    const params: ImportDialogParam = {
+      ...this.getImportDialogParams(
+        ReferentialTypes.SCHEMA_OBJECT_GROUP,
+        'IMPORT_DIALOG.OBJECT_GROUP_SCHEMA_TITLE',
+        'IMPORT_DIALOG.OBJECT_GROUP_SCHEMA_SUBTITLE',
+        [FileTypes.CSV],
+        'IMPORT_DIALOG.SCHEMA_FORMAT_CSV',
+      ),
+      successMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_SUCCEEDED',
+      errorMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_FAILED',
+      rejectedMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_FAILED',
+      invalidFileMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_INVALID_FILE',
+      iconMessage: undefined,
+    };
     this.openImportDialog(params);
   }
 

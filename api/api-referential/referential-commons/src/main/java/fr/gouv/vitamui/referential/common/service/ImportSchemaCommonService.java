@@ -11,6 +11,7 @@ import fr.gouv.vitam.common.model.administration.schema.SchemaInputModel;
 import fr.gouv.vitamui.commons.vitam.api.util.VitamRestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -40,6 +41,27 @@ public class ImportSchemaCommonService {
                 byteArrayInputStream
             );
             VitamRestUtils.checkResponse(jsonResponse);
+            return jsonResponse;
+        }
+    }
+
+    /**
+     * Imports external vocabularies into the object group schema.
+     * A 400 from VITAM (paths rejected) is returned as is, so that the caller can report it: other errors are thrown.
+     */
+    public RequestResponse<Void> importObjectGroupSchema(
+        final VitamContext vitamContext,
+        final List<SchemaInputModel> importSchema
+    ) throws InvalidParseOperationException, AccessExternalClientException, IOException {
+        try (ByteArrayInputStream byteArrayInputStream = serializeImportSchema(importSchema)) {
+            LOGGER.info("Import Object Group Schema : {} ", vitamContext.getApplicationSessionId());
+            RequestResponse<Void> jsonResponse = adminExternalClient.importObjectGroupExternalSchema(
+                vitamContext,
+                byteArrayInputStream
+            );
+            if (jsonResponse == null || jsonResponse.getStatus() != HttpStatus.BAD_REQUEST.value()) {
+                VitamRestUtils.checkResponse(jsonResponse);
+            }
             return jsonResponse;
         }
     }

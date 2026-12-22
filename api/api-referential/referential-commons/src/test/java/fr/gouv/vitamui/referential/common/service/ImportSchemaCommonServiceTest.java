@@ -4,9 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.common.exception.AccessExternalClientException;
 import fr.gouv.vitam.common.client.VitamContext;
+import fr.gouv.vitam.common.error.VitamError;
 import fr.gouv.vitam.common.exception.InvalidParseOperationException;
+import fr.gouv.vitam.common.model.RequestResponse;
+import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.administration.schema.SchemaCardinality;
 import fr.gouv.vitam.common.model.administration.schema.SchemaInputModel;
+import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -186,5 +190,52 @@ class ImportSchemaCommonServiceTest {
         // Additional: Convert back to object and ensure it matches the original
         List<?> deserializedList = objectMapper.readValue(jsonString, List.class);
         assertThat(deserializedList).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Should return the VITAM response when the object group schema import succeeds")
+    void importObjectGroupSchema_ShouldReturnResponse_OnSuccess() throws Exception {
+        RequestResponse<Void> vitamResponse = new RequestResponseOK<Void>().setHttpCode(200);
+        when(adminExternalClient.importObjectGroupExternalSchema(any(), any())).thenReturn(vitamResponse);
+
+        RequestResponse<Void> result = importSchemaCommonService.importObjectGroupSchema(
+            vitamContext,
+            Collections.singletonList(new SchemaInputModel())
+        );
+
+        assertThat(result).isSameAs(vitamResponse);
+        verify(adminExternalClient, never()).importUnitExternalSchema(any(), any());
+    }
+
+    @Test
+    @DisplayName("Should return the VITAM 400 response without throwing when the object group paths are rejected")
+    void importObjectGroupSchema_ShouldReturnResponse_OnBadRequest() throws Exception {
+        RequestResponse<Void> vitamResponse = new VitamError<Void>("400").setHttpCode(400);
+        when(adminExternalClient.importObjectGroupExternalSchema(any(), any())).thenReturn(vitamResponse);
+
+        RequestResponse<Void> result = importSchemaCommonService.importObjectGroupSchema(
+            vitamContext,
+            Collections.singletonList(new SchemaInputModel())
+        );
+
+        assertThat(result).isSameAs(vitamResponse);
+        assertThat(result.getHttpCode()).isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("Should throw an InternalServerException when VITAM fails to import the object group schema")
+    void importObjectGroupSchema_ShouldThrow_OnServerError() throws Exception {
+        when(adminExternalClient.importObjectGroupExternalSchema(any(), any())).thenReturn(
+            new VitamError<Void>("500").setHttpCode(500).setMessage("Internal error")
+        );
+
+        assertThrows(
+            InternalServerException.class,
+            () ->
+                importSchemaCommonService.importObjectGroupSchema(
+                    vitamContext,
+                    Collections.singletonList(new SchemaInputModel())
+                )
+        );
     }
 }

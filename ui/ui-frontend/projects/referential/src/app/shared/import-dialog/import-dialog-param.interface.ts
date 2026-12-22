@@ -44,7 +44,11 @@ export interface ImportDialogParam {
   referential: ReferentialTypes;
   successMessage: string;
   errorMessage?: string;
-  iconMessage: string;
+  iconMessage?: string;
+  /** Message shown, with a link to the operations log, when VITAM rejected the import after logging an operation. */
+  rejectedMessage?: string;
+  /** Message shown, with the backend detail, when the file was rejected before any operation was created. */
+  invalidFileMessage?: string;
 }
 
 export enum ReferentialTypes {
@@ -54,6 +58,7 @@ export enum ReferentialTypes {
   FILE_FORMAT = 'fileformat',
   ONTOLOGY = 'ontology',
   SCHEMA_UNIT = 'schemas-unit',
+  SCHEMA_OBJECT_GROUP = 'schemas-object-group',
   RULE = 'rule',
 }
 
@@ -65,5 +70,16 @@ export class ReferentialImportInvalidFileError extends Error {
   constructor(public readonly detail: string) {
     super(detail);
     this.name = 'ReferentialImportInvalidFileError';
+  }
+}
+
+/**
+ * Raised when VITAM rejected the imported file after logging an operation: the detail is in the operations log.
+ * It extends ReferentialImportInvalidFileError so that imports which do not handle it keep their current message.
+ */
+export class ReferentialImportRejectedByVitamError extends ReferentialImportInvalidFileError {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'ReferentialImportRejectedByVitamError';
   }
 }

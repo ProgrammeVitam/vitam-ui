@@ -18,6 +18,9 @@
           <button mat-menu-item [disabled]="canImportSchema === false" (click)="openSchemaImportDialog()">
             {{ 'ONTOLOGY.HOME.IMPORT_SCHEMA' | translate }}
           </button>
+          <button mat-menu-item [disabled]="canImportSchema === false" (click)="openObjectGroupSchemaImportDialog()">
+            {{ 'ONTOLOGY.HOME.IMPORT_OBJECT_GROUP_SCHEMA' | translate }}
+          </button>
           <button mat-menu-item [disabled]="canImportOntology === false" (click)="openOntologyImportDialog()">
             {{ 'ONTOLOGY.HOME.IMPORT_ONTOLOGY' | translate }}
           </button>

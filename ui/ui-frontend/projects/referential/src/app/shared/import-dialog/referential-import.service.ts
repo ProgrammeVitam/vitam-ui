@@ -37,7 +37,11 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { BASE_URL, VitamuiHttpHeaders } from 'vitamui-library';
-import { ReferentialImportInvalidFileError, ReferentialTypes } from './import-dialog-param.interface';
+import {
+  ReferentialImportInvalidFileError,
+  ReferentialImportRejectedByVitamError,
+  ReferentialTypes,
+} from './import-dialog-param.interface';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -56,9 +60,7 @@ export class ReferentialImportService {
       .pipe(
         catchError((error: unknown) =>
           throwError(() =>
-            error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest
-              ? new ReferentialImportInvalidFileError(extractErrorMessage(error))
-              : error,
+            error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest ? toBadRequestError(error) : error,
           ),
         ),
       );
@@ -70,6 +72,28 @@ export class ReferentialImportService {
     formData.append('file', file);
 
     return this.http.post<void>(this.baseUrl + '/' + referential + '/import/check', formData, { headers });
+  }
+}
+
+const REJECTED_BY_VITAM_ERROR_CODE = 'REJECT_BY_VITAM_CHECK_LOGBOOK_OPERATION_APP';
+
+function toBadRequestError(error: HttpErrorResponse): ReferentialImportInvalidFileError {
+  return isRejectedByVitam(error)
+    ? new ReferentialImportRejectedByVitamError(extractErrorMessage(error))
+    : new ReferentialImportInvalidFileError(extractErrorMessage(error));
+}
+
+/**
+ * Tells whether the 400 body carries the code of a file rejected by VITAM after logging an operation.
+ * The body is JSON text, and each element of its `args` is itself a JSON string such as `{"error":"..."}`.
+ */
+function isRejectedByVitam(error: HttpErrorResponse): boolean {
+  try {
+    const body: unknown = typeof error.error === 'string' ? JSON.parse(error.error) : error.error;
+    const args: unknown = (body as { args?: unknown })?.args;
+    return Array.isArray(args) && args.some((arg) => typeof arg === 'string' && JSON.parse(arg)?.error === REJECTED_BY_VITAM_ERROR_CODE);
+  } catch {
+    return false;
   }
 }
 

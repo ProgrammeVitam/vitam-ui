@@ -183,6 +183,41 @@ public class SchemaService extends AbstractService {
         );
     }
 
+    public ResponseEntity<Void> importObjectGroupSchema(MultipartFile file) {
+        checkCSV(file);
+        LOGGER.debug("Object group schema file {} has been validated before parsing it", file.getOriginalFilename());
+
+        List<ImportSchemaDto> importSchemaDtos = convertCsvFileToImportDto(file);
+        LOGGER.debug("Object group schema file {} has been parsed in schema List", file.getOriginalFilename());
+
+        RequestResponse<?> result;
+        try {
+            result = importSchemaCommonService.importObjectGroupSchema(
+                buildVitamContext(),
+                converter.convertDtosToVitams(importSchemaDtos)
+            );
+        } catch (InvalidParseOperationException | AccessExternalClientException | IOException e) {
+            throw new InternalServerException("Can't create object group schema", e);
+        }
+
+        if (HttpStatus.OK.value() == result.getHttpCode()) {
+            LOGGER.debug("Object group schema file {} has been imported to VITAM", file.getOriginalFilename());
+            return new ResponseEntity<>(HttpStatus.CREATED);
+        }
+
+        throw new BadRequestException(
+            "The CSV file has been rejected by vitam",
+            null,
+            List.of(
+                ImportCSVUtils.errorToJson(
+                    ErrorImportFile.builder()
+                        .error(ErrorImportFileMessage.REJECT_BY_VITAM_CHECK_LOGBOOK_OPERATION_APP)
+                        .build()
+                )
+            )
+        );
+    }
+
     public void checkCSV(MultipartFile file) {
         if (file == null) {
             throw new IllegalArgumentException("File cannot be null");
