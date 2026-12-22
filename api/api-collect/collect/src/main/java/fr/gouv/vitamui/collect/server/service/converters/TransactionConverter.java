@@ -63,6 +63,7 @@ public class TransactionConverter {
         collectTransactionDto.setAutomaticIngest(transactionDto.getAutomaticIngest());
         collectTransactionDto.setBatches(transactionDto.getBatches());
         collectTransactionDto.setPurged(transactionDto.isPurged());
+        collectTransactionDto.setVitamOperationId(transactionDto.getVitamOperationId());
         return collectTransactionDto;
     }
 

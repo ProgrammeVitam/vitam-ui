@@ -79,6 +79,7 @@ export class IngestListComponent extends InfiniteScrollTable<any> implements OnC
   readonly ingestThatHasChanged = input<LogbookOperation>();
 
   readonly ingestClick = output<any>();
+  readonly finishedLoading = output<void>();
 
   loaded = false;
 
@@ -148,7 +149,12 @@ export class IngestListComponent extends InfiniteScrollTable<any> implements OnC
       const pageRequest = new PageRequest(0, DEFAULT_PAGE_SIZE, this.orderBy, this.direction, JSON.stringify(query));
       this.search(pageRequest);
     });
-    this.updatedData.subscribe(() => this.ingestService.logbookOperationsReloaded.next(this.dataSource()));
+    this.updatedData.subscribe(() => {
+      this.ingestService.logbookOperationsReloaded.next(this.dataSource());
+      if (!this.pending()) {
+        this.finishedLoading.emit();
+      }
+    });
   }
 
   ngOnDestroy() {

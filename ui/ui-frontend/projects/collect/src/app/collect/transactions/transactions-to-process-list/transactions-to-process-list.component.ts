@@ -34,7 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -42,7 +42,7 @@ import { MatMenuItem } from '@angular/material/menu';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { filter, of, switchMap, take } from 'rxjs';
+import { filter, of, Subject, switchMap, take } from 'rxjs';
 import {
   AgencyService,
   APP_ROUTE_PREFIX,
@@ -63,6 +63,7 @@ import {
   TableFilterDirective,
   TableFilterOptionComponent,
   TooltipDirective,
+  getTransactionIcon,
   Transaction,
   TransactionStatus,
   transactionStatusVisualColor,
@@ -72,6 +73,7 @@ import { TransactionsToProcessService } from '../transactions-to-process.service
 import { TransactionsService } from '../transactions.service';
 import { ArchiveCollectService } from '../../archive-search-collect/archive-collect.service';
 import { TransactionValidationMode } from '../../models/transaction-validation-mode.enum';
+import { ProjectsService } from '../../projects/projects.service';
 
 @Component({
   selector: 'app-transactions-to-process-list',
@@ -96,6 +98,7 @@ import { TransactionValidationMode } from '../../models/transaction-validation-m
 export class TransactionsToProcessListComponent extends InfiniteScrollTable<Transaction> implements OnInit {
   transactionsToProcessService: TransactionsToProcessService;
   private readonly transactionsService = inject(TransactionsService);
+  private readonly projectsService = inject(ProjectsService);
   private readonly archiveCollectService = inject(ArchiveCollectService);
   private readonly agencyService = inject(AgencyService);
   private readonly discussionService = inject(DiscussionService);
@@ -107,8 +110,12 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
 
   private currentQuery: string;
 
+  readonly previewTransactionDetailsPanel = output<string>();
+  selectedTransactionId$: Subject<string>;
+
   tenantIdentifier: string;
   agencyNames = signal<Map<string, string>>(new Map());
+  projectNames = signal<Map<string, string>>(new Map());
   transactionIdsWithUnreadDiscussions = signal<Set<string>>(new Set());
   totalElements = signal(0);
 
@@ -138,6 +145,7 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
     super(transactionsToProcessService);
 
     this.transactionsToProcessService = transactionsToProcessService;
+    this.selectedTransactionId$ = transactionsToProcessService.selectedTransactionId$;
   }
 
   ngOnInit(): void {
@@ -145,6 +153,9 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
     this.checkTransactionsPermissions();
     this.agencyService.getAll().subscribe((agencies) => {
       this.agencyNames.set(new Map(agencies.map((agency) => [agency.identifier, agency.name])));
+    });
+    this.projectsService.getAll().subscribe((projects) => {
+      this.projectNames.set(new Map(projects.map((project) => [project.id, project.name])));
     });
     this.updatedData.subscribe(() => {
       this.totalElements.set(this.transactionsToProcessService.getTotalElements ?? 0);
@@ -174,14 +185,16 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
     return this.agencyNames().get(identifier);
   }
 
+  getProjectName(transaction: Transaction): string {
+    return this.projectNames().get(transaction.projectId);
+  }
+
   getAgencyFullLabel(transaction: Transaction): string {
     const agencyName = this.getAgencyName(transaction.originatingAgencyIdentifier);
     return agencyName ? `${transaction.originatingAgencyIdentifier} - ${agencyName}` : transaction.originatingAgencyIdentifier;
   }
 
-  getTransactionIcon(transaction: Transaction): string {
-    return transaction.automaticIngest ? 'vitamui-icon-ic40-flux-industriel' : 'vitamui-icon-ic40-flux-manuel';
-  }
+  getTransactionIcon = getTransactionIcon;
 
   getStatusColorClass(transaction: Transaction): string {
     switch (transactionStatusVisualColor(transaction.status)) {
@@ -227,6 +240,15 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
     });
     const pageRequest = new PageRequest(0, DEFAULT_PAGE_SIZE, this.column, this.direction, criteria);
     super.search(pageRequest);
+  }
+
+  showTransactionDetails(transactionId: string) {
+    this.selectedTransactionId$.next(transactionId);
+    this.previewTransactionDetailsPanel.emit(transactionId);
+  }
+
+  stopPropagation(event: Event) {
+    event.stopPropagation();
   }
 
   searchArchiveUnitsByTransaction(transaction: Transaction) {
@@ -279,27 +301,28 @@ export class TransactionsToProcessListComponent extends InfiniteScrollTable<Tran
           this.transactionsService.validateAndNotify(transaction, validationMode, { isAutomaticIngest: !!transaction.automaticIngest }),
         ),
       )
-      .subscribe(this.refreshAfterAction());
+      .subscribe(this.refreshAfterAction(transaction.id));
   }
 
   sendTransaction(transaction: Transaction) {
-    this.transactionsService.sendTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction());
+    this.transactionsService.sendTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction(transaction.id));
   }
 
   editTransaction(transaction: Transaction) {
-    this.transactionsService.editTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction());
+    this.transactionsService.editTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction(transaction.id));
   }
 
   abortTransaction(transaction: Transaction) {
-    this.transactionsService.abortTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction());
+    this.transactionsService.abortTransactionAndNotify(transaction.id).subscribe(this.refreshAfterAction(transaction.id));
   }
 
   // Server state is the source of truth for the resulting status, whether the action succeeded or failed.
-  private refreshAfterAction(): { next: () => void; error: () => void } {
-    return {
-      next: () => this.searchTransactions(),
-      error: () => this.searchTransactions(),
+  private refreshAfterAction(transactionId: string): { next: () => void; error: () => void } {
+    const refresh = () => {
+      this.searchTransactions();
+      this.transactionsToProcessService.transactionUpdated$.next(transactionId);
     };
+    return { next: refresh, error: refresh };
   }
 
   private checkTransactionsPermissions() {

@@ -614,6 +614,34 @@ class TransactionServiceTest {
     }
 
     @Test
+    void shouldMapTheProjectNameOrderByKeyToTheVitamFieldName() throws VitamClientException, JsonProcessingException {
+        // GIVEN
+        when(externalParametersService.retrieveAccessContract()).thenReturn(
+            new AccessContractModel().setEveryOriginatingAgency(true)
+        );
+        RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
+            .setHttpCode(200)
+            .addAllResults(List.of());
+        when(collectService.searchTransactions(any(), any())).thenReturn(fakeResponse);
+
+        // WHEN
+        transactionService.searchTransactionsPaginated(
+            0,
+            10,
+            Optional.empty(),
+            Optional.of("name"),
+            Optional.of(DirectionDto.ASC),
+            vitamContext
+        );
+
+        // THEN
+        ArgumentCaptor<fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto> criteriaCaptor =
+            ArgumentCaptor.forClass(fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto.class);
+        verify(collectService).searchTransactions(any(), criteriaCaptor.capture());
+        assertEquals("Name", criteriaCaptor.getValue().getOrderBy());
+    }
+
+    @Test
     void shouldReturnEmptyPageWhenNoAccessContractIsFound() throws VitamClientException, JsonProcessingException {
         // GIVEN
         when(externalParametersService.retrieveAccessContract()).thenReturn(null);

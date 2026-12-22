@@ -153,7 +153,18 @@
       "TAB_LABEL": "{{nb}} transactions to process",
       "SINGLE_TRANSACTION": "{{nb}} transaction to process",
       "NO_TRANSACTION": "{{nb}} transactions to process",
-      "FIELD_TRANSACTION_TITLE": "Transaction title"
+      "FIELD_TRANSACTION_TITLE": "Transaction title",
+      "FILTER": {
+        "MANUAL_TRANSACTION": "Transaction of a manual project",
+        "FLOW_TRANSACTION": "Transaction of an automatic flow project"
+      },
+      "ACTIONS": {
+        "SHOW_ARCHIVE_UNITS": "View the transaction's archives",
+        "VALIDATE": "Validate the transaction",
+        "SEND": "Send the transaction",
+        "EDIT": "Edit the transaction",
+        "ABORT": "Abort the transaction"
+      }
     },
     "INGEST_LIST_TITLE": "Ingests of project",
     "CREATE_PROJECT": "Create a remittance project",
@@ -322,7 +333,19 @@
     "PROJECT_TRANSACTION_PREVIEW": {
       "ACTIONS": {
         "SHOW_TRANSACTIONS": "go to list transactions",
-        "VALIDATE": "Validate"
+        "VALIDATE": "Validate",
+        "DOWNLOAD_SIP": "Download the SIP"
+      },
+      "FIELDS": {
+        "TRANSACTION_ID": "Transaction technical identifier",
+        "MESSAGE_IDENTIFIER": "Message identifier",
+        "COMMENT": "Comment",
+        "VITAM_OPERATION_ID": "Ingest operation identifier",
+        "PROJECT_NAME": "Project name",
+        "PROJECT_DESCRIPTION": "Project description"
+      },
+      "CONFIGURATION": {
+        "JSLT_EXPORT_TOOLTIP": "Export the configuration file"
       },
       "STATUS": {
         "OPEN": "Open in edition",

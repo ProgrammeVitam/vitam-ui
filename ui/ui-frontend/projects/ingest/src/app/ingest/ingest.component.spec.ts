@@ -99,6 +99,7 @@ describe('IngestComponent test:', () => {
           provide: ActivatedRoute,
           useValue: {
             params: of({ tenantIdentifier: 1 }),
+            queryParams: of({}),
             data: of({ appId: 'INGEST_MANAGEMENT_APP' }),
             snapshot: { data: { appId: 'INGEST_MANAGEMENT_APP' } },
           },

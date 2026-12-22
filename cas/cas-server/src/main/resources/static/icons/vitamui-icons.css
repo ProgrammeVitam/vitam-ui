@@ -64,6 +64,15 @@ i.vitamui-icon {
 .vitamui-icon-ic40-flux-manuel:before {
   content: "\e979";
 }
+.vitamui-icon-ic40-transaction:before {
+  content: "\eb26";
+}
+.vitamui-icon-ic40-transaction-flux:before {
+  content: "\eb27";
+}
+.vitamui-icon-ic40-transaction-manuel:before {
+  content: "\eb28";
+}
 .vitamui-icon-anomalie-2:before {
   content: "\e975";
 }
