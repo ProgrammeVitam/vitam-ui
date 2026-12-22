@@ -64,11 +64,14 @@
 
 <div class="gap-3 align-items-stretch">
   @if (technicalObjectsGroupErrors().length || objectsGroupErrors().length) {
-    <vitamui-information-bloc
-      [withObjectsTabLink]="true"
-      [decoration]="'bordered'"
-      (openObjectsTab)="goToObjectsTab()"
-    ></vitamui-information-bloc>
+    <vitamui-information-bloc [decoration]="'bordered'">
+      {{ 'COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.SOME_OBJECTS_CONTAINS_ERRORS' | translate }}
+      <!-- No whitespace before the link: the translation already ends with the right separator ("l'" in French, a space in English) -->
+      <div>
+        {{ 'COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.SEE_DETAIL_IN' | translate
+        }}<a class="text link" (click)="goToObjectsTab()">{{ 'COLLECT.ARCHIVE_UNIT_PREVIEW.FIELDS.OBJECTS_TAB' | translate }}</a>
+      </div>
+    </vitamui-information-bloc>
   }
 
   @if (archiveUnitErrors().length) {
