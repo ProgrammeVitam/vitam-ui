@@ -32,8 +32,6 @@ package fr.gouv.vitamui.collect.server.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.gouv.vitam.collect.common.dto.BatchDto;
-import fr.gouv.vitam.collect.common.dto.BatchStatusDto;
 import fr.gouv.vitam.collect.common.dto.TransactionDto;
 import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -477,62 +475,58 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldExcludeOnlyFullyPurgedTerminatedTransactionsWhenSearchingTransactionsToProcess()
+    void shouldSendPurgedFalseCriteriaWhenSearchingTransactionsToProcess()
+        throws VitamClientException, JsonProcessingException {
+        // GIVEN: purge filtering is delegated to Vitam (vitam/vitam!11464), which excludes purged
+        // transactions itself when the criteria's Purged flag is set to false
+        when(externalParametersService.retrieveAccessContract()).thenReturn(
+            new AccessContractModel().setEveryOriginatingAgency(true)
+        );
+        RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
+            .setHttpCode(200)
+            .addAllResults(List.of());
+        when(collectService.searchTransactions(any(), any())).thenReturn(fakeResponse);
+
+        // WHEN
+        transactionService.searchTransactionsPaginated(
+            0,
+            10,
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            vitamContext
+        );
+
+        // THEN
+        ArgumentCaptor<fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto> criteriaCaptor =
+            ArgumentCaptor.forClass(fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto.class);
+        verify(collectService).searchTransactions(any(), criteriaCaptor.capture());
+        assertEquals(false, criteriaCaptor.getValue().getPurged());
+    }
+
+    @Test
+    void shouldComputeTotalElementsFromStatusesToProcessOnlyWhenSearchingTransactionsToProcess()
         throws VitamClientException, JsonProcessingException, InvalidParseOperationException {
-        // GIVEN
+        // GIVEN: Vitam already excludes purged transactions via the criteria sent (see
+        // shouldSendPurgedFalseCriteriaWhenSearchingTransactionsToProcess), so the results returned here
+        // only contain transactions still eligible to be displayed.
         when(externalParametersService.retrieveAccessContract()).thenReturn(
             new AccessContractModel().setEveryOriginatingAgency(true)
         );
 
-        TransactionDto fullyPurgedAckOk = buildTransactionDto(
-            "FULLY_PURGED_ACK_OK",
-            "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAckOk = buildTransactionDto(
-            "NOT_PURGED_ACK_OK",
-            "ACK_OK",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto ackOkWithoutBatches = buildTransactionDto("ACK_OK_WITHOUT_BATCHES", "ACK_OK", null);
-        TransactionDto fullyPurgedAckWarning = buildTransactionDto(
-            "FULLY_PURGED_ACK_WARNING",
-            "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAckWarning = buildTransactionDto(
-            "NOT_PURGED_ACK_WARNING",
-            "ACK_WARNING",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto fullyPurgedAborted = buildTransactionDto(
-            "FULLY_PURGED_ABORTED",
-            "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
-        TransactionDto notPurgedAborted = buildTransactionDto(
-            "NOT_PURGED_ABORTED",
-            "ABORTED",
-            List.of(new BatchDto("batch1", BatchStatusDto.KO, "proc1"))
-        );
-        TransactionDto openWithPurgedBatch = buildTransactionDto(
-            "OPEN_WITH_PURGED_BATCH",
-            "OPEN",
-            List.of(new BatchDto("batch1", BatchStatusDto.PURGED, "proc1"))
-        );
+        TransactionDto open = buildTransactionDto("OPEN", "OPEN", false);
+        TransactionDto ackOk = buildTransactionDto("ACK_OK", "ACK_OK", false);
+        TransactionDto ackWarning = buildTransactionDto("ACK_WARNING", "ACK_WARNING", false);
+        TransactionDto aborted = buildTransactionDto("ABORTED", "ABORTED", false);
 
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
             .setHttpCode(200)
             .addAllResults(
                 List.of(
-                    JsonHandler.toJsonNode(fullyPurgedAckOk),
-                    JsonHandler.toJsonNode(notPurgedAckOk),
-                    JsonHandler.toJsonNode(ackOkWithoutBatches),
-                    JsonHandler.toJsonNode(fullyPurgedAckWarning),
-                    JsonHandler.toJsonNode(notPurgedAckWarning),
-                    JsonHandler.toJsonNode(fullyPurgedAborted),
-                    JsonHandler.toJsonNode(notPurgedAborted),
-                    JsonHandler.toJsonNode(openWithPurgedBatch)
+                    JsonHandler.toJsonNode(open),
+                    JsonHandler.toJsonNode(ackOk),
+                    JsonHandler.toJsonNode(ackWarning),
+                    JsonHandler.toJsonNode(aborted)
                 )
             );
         when(collectService.searchTransactions(any(), any())).thenReturn(fakeResponse);
@@ -547,21 +541,10 @@ class TransactionServiceTest {
             vitamContext
         );
 
-        // THEN
-        assertEquals(5, result.getValues().size());
-        assertEquals(
-            List.of(
-                "NOT_PURGED_ACK_OK",
-                "ACK_OK_WITHOUT_BATCHES",
-                "NOT_PURGED_ACK_WARNING",
-                "NOT_PURGED_ABORTED",
-                "OPEN_WITH_PURGED_BATCH"
-            ),
-            result.getValues().stream().map(CollectTransactionDto::getId).toList()
-        );
-        // The counter must only count the statuses listed as "to process" by CA01, excluding
-        // not-yet-purged terminated transactions (ACK_OK, ACK_WARNING, ABORTED) even though they
-        // are still displayed in the list above.
+        // THEN: all 4 transactions are listed, but the counter only counts the statuses listed as "to
+        // process" by CA01, excluding terminated transactions (ACK_OK, ACK_WARNING, ABORTED) even though
+        // they are still displayed in the list above until purged.
+        assertEquals(4, result.getValues().size());
         assertEquals(1, result.getTotalElements());
     }
 
@@ -658,9 +641,9 @@ class TransactionServiceTest {
             new AccessContractModel().setEveryOriginatingAgency(true)
         );
 
-        TransactionDto automaticTransaction = buildTransactionDto("AUTOMATIC", "OPEN", null);
+        TransactionDto automaticTransaction = buildTransactionDto("AUTOMATIC", "OPEN", false);
         automaticTransaction.setAutomaticIngest(true);
-        TransactionDto manualTransaction = buildTransactionDto("MANUAL", "OPEN", null);
+        TransactionDto manualTransaction = buildTransactionDto("MANUAL", "OPEN", false);
         manualTransaction.setAutomaticIngest(false);
 
         RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
@@ -731,10 +714,12 @@ class TransactionServiceTest {
         );
     }
 
-    private static TransactionDto buildTransactionDto(String id, String status, List<BatchDto> batches) {
+    private static TransactionDto buildTransactionDto(String id, String status, Boolean purged) {
         TransactionDto transactionDto = new TransactionDto(id);
         transactionDto.setStatus(status);
-        transactionDto.setBatches(batches);
+        if (purged != null) {
+            transactionDto.setPurged(purged);
+        }
         return transactionDto;
     }
 }

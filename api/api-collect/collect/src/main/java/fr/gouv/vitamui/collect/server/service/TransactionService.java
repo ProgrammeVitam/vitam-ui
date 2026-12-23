@@ -35,8 +35,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import fr.gouv.vitam.collect.common.dto.BatchDto;
-import fr.gouv.vitam.collect.common.dto.BatchStatusDto;
 import fr.gouv.vitam.collect.common.dto.CriteriaTransactionDto;
 import fr.gouv.vitam.collect.common.dto.TransactionDto;
 import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
@@ -108,11 +106,6 @@ public class TransactionService {
 
     public static final int MAX_RESULTS = 10000;
     public static final String UNABLE_TO_RETRIEVE_TRANSACTIONS = "Unable to retrieve transactions";
-    private static final Set<String> TERMINATED_STATUSES_HIDDEN_ONCE_PURGED = Set.of(
-        "ACK_OK",
-        "ACK_WARNING",
-        "ABORTED"
-    );
     // Statuses counted as "to process" for the tab counter (CA01), excluding terminated transactions
     // (ACK_OK, ACK_WARNING, ABORTED) that are still listed only because they are not yet purged.
     private static final Set<String> STATUSES_TO_PROCESS = Set.of(
@@ -244,11 +237,13 @@ public class TransactionService {
             }
             criteriaTransactionDto.setOriginatingAgencies(originatingAgencies);
             // Vitam's transaction search (vitam/vitam!11359) now accepts offset/limit/sorting and returns
-            // a real total in $hits.total, but it still doesn't filter on automaticIngest or purge status,
-            // so that filtering - and therefore the page actually returned below - still have to happen in
-            // memory here. Beyond MAX_RESULTS (10 000) transactions, the page is silently truncated with no
-            // warning to the caller; a follow-up ticket should be opened to port these filters to Vitam so
-            // pagination can be fully delegated to it.
+            // a real total in $hits.total, and it can now filter out purged transactions itself
+            // (vitam/vitam!11464). It still doesn't filter on automaticIngest though, so that filtering -
+            // and therefore the page actually returned below - still has to happen in memory here. Beyond
+            // MAX_RESULTS (10 000) transactions, the page is silently truncated with no warning to the
+            // caller; a follow-up ticket should be opened to port this filter to Vitam so pagination can be
+            // fully delegated to it.
+            criteriaTransactionDto.setPurged(false);
             criteriaTransactionDto.setLimit(MAX_RESULTS);
             criteriaTransactionDto.setOrderBy(VITAM_ORDER_BY_FIELDS.get(orderBy.orElse("lastUpdate")));
             criteriaTransactionDto.setOrderDirection(direction.orElse(DirectionDto.DESC).getValue());
@@ -291,7 +286,6 @@ public class TransactionService {
                         finalAutomaticIngestValues.isEmpty() ||
                         finalAutomaticIngestValues.contains(Boolean.TRUE.equals(dto.getAutomaticIngest()))
                 )
-                .filter(dto -> !isTerminatedAndPurged(dto))
                 .limit(MAX_RESULTS)
                 .collect(Collectors.toList());
 
@@ -320,21 +314,6 @@ public class TransactionService {
             LOGGER.debug(UNABLE_TO_PROCESS_RESPONSE, e);
             throw new InternalServerException(UNABLE_TO_PROCESS_RESPONSE, e);
         }
-    }
-
-    /**
-     * A terminated transaction (ACK_OK, ACK_WARNING, ABORTED) is "fully purged" once Vitam has cleaned up
-     * all its ingest batches; it then has nothing left to process, so it should no longer be listed among
-     * the transactions to process (see CA01).
-     */
-    private static boolean isTerminatedAndPurged(CollectTransactionDto dto) {
-        List<BatchDto> batches = dto.getBatches();
-        return (
-            TERMINATED_STATUSES_HIDDEN_ONCE_PURGED.contains(dto.getStatus()) &&
-            batches != null &&
-            !batches.isEmpty() &&
-            batches.stream().allMatch(batch -> BatchStatusDto.PURGED.equals(batch.getBatchStatus()))
-        );
     }
 
     /**
