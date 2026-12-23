@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798036396836,
+  "timestamp": 1798039388799,
   "index": "/vitam-ui/develop/index.html",
   "assetGroups": [
     {
@@ -16,7 +16,7 @@
         "/vitam-ui/develop/chunk-OIPYFNDI.js",
         "/vitam-ui/develop/chunk-PNART4SI.js",
         "/vitam-ui/develop/chunk-VEFYXDKP.js",
-        "/vitam-ui/develop/main-DYZGESQP.js",
+        "/vitam-ui/develop/main-BKYBN2HE.js",
         "/vitam-ui/develop/styles-C22O7C3F.css"
       ],
       "patterns": []
@@ -97,7 +97,7 @@
     "/vitam-ui/develop/chunk-OIPYFNDI.js": "b9bdf19298dae439d37525d7a5b893286af057f0",
     "/vitam-ui/develop/chunk-PNART4SI.js": "dc1da20fe80dc70a77cd9ba5a25e7f2b65365ea2",
     "/vitam-ui/develop/chunk-VEFYXDKP.js": "76d005e8f200021b2b8a266ea90d230f4386899e",
-    "/vitam-ui/develop/main-DYZGESQP.js": "12fffeb9591dc6b2ab191aa3a52fe67688e82c27",
+    "/vitam-ui/develop/main-BKYBN2HE.js": "12ac52634944fb83fb810d01be04ae446ba2a5a9",
     "/vitam-ui/develop/styles-C22O7C3F.css": "e9159990eebdef959ea5d8f9aeb2e79cd2e67b0b"
   },
   "navigationUrls": [
