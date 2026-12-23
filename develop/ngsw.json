@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798039766634,
+  "timestamp": 1798043285368,
   "index": "/vitam-ui/develop/index.html",
   "assetGroups": [
     {
@@ -16,8 +16,8 @@
         "/vitam-ui/develop/chunk-TWAJFUD7.js",
         "/vitam-ui/develop/chunk-YVXBUZ2H.js",
         "/vitam-ui/develop/chunk-ZZ6LAITX.js",
-        "/vitam-ui/develop/main-2YB3CAO2.js",
-        "/vitam-ui/develop/styles-M2HFZKLF.css"
+        "/vitam-ui/develop/main-VEYB33ZD.js",
+        "/vitam-ui/develop/styles-UPYMXSOE.css"
       ],
       "patterns": []
     },
@@ -78,8 +78,8 @@
     "/vitam-ui/develop/assets/country/en.svg": "2b5148a18b90f933e47bf895c26d61a52d21d9d8",
     "/vitam-ui/develop/assets/country/fr.svg": "e3deb99b897e85df223b6d5d63628ea6d9c762c1",
     "/vitam-ui/develop/assets/footer-logo.svg": "8d54e762125574e92769c3dfe308afc2307cce3b",
-    "/vitam-ui/develop/assets/i18n/en.json": "ab69df51d8c77e3c88b40aa6944f7a5100be7f35",
-    "/vitam-ui/develop/assets/i18n/fr.json": "fe0db0dbcc078dadf3bc07d8810b27ae47c0ecd8",
+    "/vitam-ui/develop/assets/i18n/en.json": "263d1b89a3cc4dd0008638436be4c454d30f5429",
+    "/vitam-ui/develop/assets/i18n/fr.json": "fa026eeae2456122583289829d955207ba9c080d",
     "/vitam-ui/develop/assets/logo.png": "918f4351c803e4440d869b689744c3f77a263461",
     "/vitam-ui/develop/assets/logo.svg": "163806bb7a3e5505d7c2432965564eb8f851dc13",
     "/vitam-ui/develop/assets/logo_FOOTER.png": "5b8fd9e0bdc417b8ecf5d06739a1ef89b1741d1e",
@@ -97,8 +97,8 @@
     "/vitam-ui/develop/chunk-TWAJFUD7.js": "6224d454add103f56fa4b915ba7bde183d4c5cdf",
     "/vitam-ui/develop/chunk-YVXBUZ2H.js": "635661fb56821e8dd7a04a8005b221a2aa4120f1",
     "/vitam-ui/develop/chunk-ZZ6LAITX.js": "f07731a7307dc0234e20a1ba180fa362744bd8a4",
-    "/vitam-ui/develop/main-2YB3CAO2.js": "a83d30eecd7d622901164a76780c040bbe2a8144",
-    "/vitam-ui/develop/styles-M2HFZKLF.css": "0f3234e8af3185ff9ddab7cf61d72527d4d530fd"
+    "/vitam-ui/develop/main-VEYB33ZD.js": "f3450084c5c6a0cc1103b5452c9db68b2ca68460",
+    "/vitam-ui/develop/styles-UPYMXSOE.css": "5b988310a709400a26064aff83622d2afe07b7b3"
   },
   "navigationUrls": [
     {
