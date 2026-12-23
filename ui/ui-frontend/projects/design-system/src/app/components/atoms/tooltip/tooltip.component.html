@@ -3,7 +3,8 @@
 <p>Tooltips are available in different flavors.</p>
 <p>
   On this screen, all tooltips are displayed by default to make it easier to preview all declinations. Hovering on a text will make the
-  tooltip disappear after mouse leave: the tooltip will then behave as a classical tooltip.
+  tooltip disappear after mouse leave: the tooltip will then behave as a classical tooltip. Tooltips of texts out of the screen are not
+  displayed.
 </p>
 <p>
   Texts with tooltips are focusable, so you can navigate with TAB to focus those elements and check that the tooltip is displayed/hidden on
@@ -18,14 +19,14 @@
   </span>
 </p>
 <p>
-  You can customize the text (even HTML) of the tooltip here:
+  You can customize the text of the tooltip here (line breaks are kept). With a long text, the tooltips near the edges of the screen are
+  shifted to stay inside it, and their arrow still points to their text:
   <vitamui-input [textarea]="true" class="w-100" [formField]="tooltipForm.text"></vitamui-input>
 </p>
 
 @for (outline of outlineValues; track outline) {
-  <h2>{{ outline ? 'Light' : 'Dark' }}</h2>
+  <h2>{{ outline ? 'Outline' : 'Plain' }}</h2>
   @for (color of colors; track color) {
-    <h3>{{ color }}</h3>
     <div class="row">
       @for (position of positions; track position) {
         <div class="col my-6">
@@ -37,7 +38,7 @@
             [vitamuiTooltipClass]="color"
             [vitamuiTooltipDisabled]="disabled"
           >
-            {{ outline ? 'Light' : 'Dark' }} {{ color }} {{ position }}
+            {{ outline ? 'Outline' : 'Plain' }} {{ color }} {{ position }}
           </span>
         </div>
       }

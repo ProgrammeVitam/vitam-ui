@@ -40,6 +40,12 @@
   width: 100% !important;
 }
 
+// Width of the content, within the width of the parent: e.g. for a block truncated by .text-ellipsis that hosts a tooltip, which is centered on it
+.w-fit-content {
+  width: fit-content !important;
+  max-width: 100%;
+}
+
 .w-50 {
   width: 50% !important;
 }

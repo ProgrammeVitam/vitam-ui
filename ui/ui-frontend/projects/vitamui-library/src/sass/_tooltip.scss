@@ -1,3 +1,99 @@
 .tooltip-trigger:not(.btn) {
   cursor: help;
 }
+
+// Tooltip of the design system, applied to the Angular Material tooltip (`vitamuiTooltip`, `vitamuiCommonEllipsis` and `matTooltip`).
+// Colors: primary (default), secondary, red, orange; plain (default) or outline (white background, colored border and text).
+$tooltip-arrow-size: 7px; // Side of the rotated square: the arrow is 10px wide and about 4px high, as in Figma
+
+.mat-mdc-tooltip {
+  --vitamui-tooltip-color: var(--vitamui-primary);
+  --vitamui-tooltip-background-color: var(--vitamui-tooltip-color);
+  --vitamui-tooltip-text-color: var(--vitamui-white);
+
+  --mat-tooltip-container-color: var(--vitamui-tooltip-background-color);
+  --mat-tooltip-supporting-text-color: var(--vitamui-tooltip-text-color);
+  --mat-tooltip-container-shape: 5px;
+  --mat-tooltip-supporting-text-font: 'Mulish', sans-serif;
+  --mat-tooltip-supporting-text-size: 12px;
+  --mat-tooltip-supporting-text-weight: 400;
+  --mat-tooltip-supporting-text-line-height: 16px;
+  --mat-tooltip-supporting-text-tracking: 0;
+
+  white-space: pre-line; // Keeps the line breaks of the text
+
+  &.secondary {
+    --vitamui-tooltip-color: var(--vitamui-secondary);
+  }
+
+  &.red {
+    --vitamui-tooltip-color: var(--vitamui-red);
+  }
+
+  &.orange {
+    --vitamui-tooltip-color: var(--vitamui-orange);
+  }
+
+  &.outline {
+    --vitamui-tooltip-background-color: var(--vitamui-white);
+    --vitamui-tooltip-text-color: var(--vitamui-tooltip-color);
+  }
+
+  .mat-mdc-tooltip-surface {
+    min-width: 0;
+    min-height: 0;
+    max-width: 400px;
+    max-height: none;
+    padding: 4px 7px; // 5px / 8px with the border, as in Figma
+    border: 1px solid var(--vitamui-tooltip-color);
+  }
+
+  &.no-wrap .mat-mdc-tooltip-surface {
+    max-width: none;
+  }
+
+  // Arrow: a rotated square on the edge of the tooltip, bordered on its outer sides. Its inner half hides the border of the tooltip under
+  // it. It is centered, unless the tooltip was pushed to stay inside the screen: the offset set on the overlay pane by provideTooltipFollowingOrigin
+  // keeps it pointing to the origin.
+  &::after {
+    content: '';
+    position: absolute;
+    width: $tooltip-arrow-size;
+    height: $tooltip-arrow-size;
+    box-sizing: border-box;
+    background-color: var(--vitamui-tooltip-background-color);
+    border: 0 solid var(--vitamui-tooltip-color);
+  }
+
+  .mat-mdc-tooltip-panel-below &::after {
+    top: 0;
+    left: calc(50% + var(--vitamui-tooltip-arrow-offset, 0px));
+    transform: translate(-50%, -50%) rotate(45deg);
+    border-width: 1px 0 0 1px;
+    border-top-left-radius: 2px;
+  }
+
+  .mat-mdc-tooltip-panel-above &::after {
+    bottom: 0;
+    left: calc(50% + var(--vitamui-tooltip-arrow-offset, 0px));
+    transform: translate(-50%, 50%) rotate(45deg);
+    border-width: 0 1px 1px 0;
+    border-bottom-right-radius: 2px;
+  }
+
+  .mat-mdc-tooltip-panel-right &::after {
+    top: calc(50% + var(--vitamui-tooltip-arrow-offset, 0px));
+    left: 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 2px;
+  }
+
+  .mat-mdc-tooltip-panel-left &::after {
+    top: calc(50% + var(--vitamui-tooltip-arrow-offset, 0px));
+    right: 0;
+    transform: translate(50%, -50%) rotate(45deg);
+    border-width: 1px 1px 0 0;
+    border-top-right-radius: 2px;
+  }
+}

@@ -90,7 +90,11 @@
                   {{ onResolveName(element.nomDuChamp) }}
                 }
                 @if (!isSedaCardinalityConform(element.cardinalite, selectedCardinalities()[j])) {
-                  <mat-icon vitamuiTooltip="La cardinalité n'est pas conforme aux specifications du SEDA 2.1" vitamuiTooltipPosition="TOP">
+                  <mat-icon
+                    vitamuiTooltip="La cardinalité n'est pas conforme aux specifications du SEDA 2.1"
+                    vitamuiTooltipClass="red"
+                    vitamuiTooltipPosition="TOP"
+                  >
                     info
                   </mat-icon>
                 }
