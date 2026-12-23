@@ -58,6 +58,7 @@ import {
   FilingPlanMode,
   FilingPlanService,
   FlowType,
+  InformationBlocComponent,
   InputComponent,
   ItemNode,
   Logger,
@@ -86,6 +87,7 @@ import {
   Unit,
   VitamError,
   VitamErrorDetails,
+  VitamuiRadioCardComponent,
   Workflow,
   ZipFile,
   ZipFileStatus,
@@ -180,6 +182,7 @@ const emptyAttachmentNodes = (): AttachmentNodes => ({ included: [], excluded: [
     SlideToggleComponent,
     SelectComponent,
     PreviousStepComponent,
+    InformationBlocComponent,
     InputComponent,
     FileSelectorComponent,
     AccordionComponent,
@@ -197,6 +200,7 @@ const emptyAttachmentNodes = (): AttachmentNodes => ({ included: [], excluded: [
     MatRadioModule,
     MatProgressSpinnerModule,
     MatTreeModule,
+    VitamuiRadioCardComponent,
   ],
 })
 export class CreateProjectComponent implements OnInit, AfterViewChecked {
