@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798043285368,
+  "timestamp": 1798104705748,
   "index": "/vitam-ui/develop/index.html",
   "assetGroups": [
     {
@@ -11,12 +11,12 @@
         "ignoreVary": true
       },
       "urls": [
-        "/vitam-ui/develop/chunk-BLQYAKL5.js",
-        "/vitam-ui/develop/chunk-H4YIQGBN.js",
-        "/vitam-ui/develop/chunk-TWAJFUD7.js",
-        "/vitam-ui/develop/chunk-YVXBUZ2H.js",
-        "/vitam-ui/develop/chunk-ZZ6LAITX.js",
-        "/vitam-ui/develop/main-VEYB33ZD.js",
+        "/vitam-ui/develop/chunk-2VLQUGCP.js",
+        "/vitam-ui/develop/chunk-37H2GXQL.js",
+        "/vitam-ui/develop/chunk-ATLTTYO3.js",
+        "/vitam-ui/develop/chunk-BVAQPW6K.js",
+        "/vitam-ui/develop/chunk-X537ZZ7A.js",
+        "/vitam-ui/develop/main-UWOMIFFR.js",
         "/vitam-ui/develop/styles-UPYMXSOE.css"
       ],
       "patterns": []
@@ -92,12 +92,12 @@
     "/vitam-ui/develop/assets/shared-i18n/fr.json": "5b556d70b524b867b693c30273e1f985c1382582",
     "/vitam-ui/develop/assets/user_icon.png": "e80658984ef4c1a71f3d0eb007251eeb1607ed77",
     "/vitam-ui/develop/assets/vitam-logo.png": "0bcb4aaad694b796cf574e4f7aca90b740bcb9f2",
-    "/vitam-ui/develop/chunk-BLQYAKL5.js": "8b2818f8eefe1fa5da1d12c279356150767ae3df",
-    "/vitam-ui/develop/chunk-H4YIQGBN.js": "08ce24f56f0cc39ef43e6206eaf18291de20195e",
-    "/vitam-ui/develop/chunk-TWAJFUD7.js": "6224d454add103f56fa4b915ba7bde183d4c5cdf",
-    "/vitam-ui/develop/chunk-YVXBUZ2H.js": "635661fb56821e8dd7a04a8005b221a2aa4120f1",
-    "/vitam-ui/develop/chunk-ZZ6LAITX.js": "f07731a7307dc0234e20a1ba180fa362744bd8a4",
-    "/vitam-ui/develop/main-VEYB33ZD.js": "f3450084c5c6a0cc1103b5452c9db68b2ca68460",
+    "/vitam-ui/develop/chunk-2VLQUGCP.js": "f71c120ebac7484c1f5c333821e8de985bd87892",
+    "/vitam-ui/develop/chunk-37H2GXQL.js": "c290bdcfa2ef07e9cb346c69711aa4d04645d5c9",
+    "/vitam-ui/develop/chunk-ATLTTYO3.js": "6de89aff5270ca17b6a43821dbee2f77e048851f",
+    "/vitam-ui/develop/chunk-BVAQPW6K.js": "c0de1006aaa1274fb8c2184c4d7c8be76d748091",
+    "/vitam-ui/develop/chunk-X537ZZ7A.js": "11a01db0ddba7dc5e9eb6c0f942d9c882cead3e9",
+    "/vitam-ui/develop/main-UWOMIFFR.js": "ecee83a9660a7cc58fed157dafbcf4426c0fc502",
     "/vitam-ui/develop/styles-UPYMXSOE.css": "5b988310a709400a26064aff83622d2afe07b7b3"
   },
   "navigationUrls": [
