@@ -14,7 +14,7 @@
 
     - import_tasks: check_passwords.yml
 
-    - import_tasks: check_mongo_express.yml
+    - import_tasks: check_mongonaut.yml
 
   run_once: true
 

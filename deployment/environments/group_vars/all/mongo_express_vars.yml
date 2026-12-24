@@ -1,7 +1,0 @@
----
-
-mongo_express:
-    vitamui_component: "mongo-express"
-    baseuri: "/mongo-express-{{ mongo_cluster_name }}"
-    port: 8081
-    readonly: true # components of writing and deleting are not visible

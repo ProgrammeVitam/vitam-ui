@@ -5,7 +5,9 @@ frontend application (Angular project `portal`) at `https://dev.vitamui.com/`,
 with every feature as one of its routes (`/identity`, `/identity-admin`,
 `/referential`, `/ingest`, `/archive-search`, `/collect`, `/pastis`), the
 design system under `/design-system/`, the APIs under `/<app>-api/`
-(api-gateway, mTLS), CAS under `/cas/`.
+(api-gateway, mTLS), CAS under `/cas/`, and Mongonaut, the MongoDB web UI
+of `tools/docker/mongo`, under `/mongonaut-mongo-vitamui/` as on deployed
+environments.
 
 ## Prerequisites
 
@@ -81,5 +83,5 @@ scripts do (restart it with `tools/docker/mongo/restart_dev.sh` if
 Non-regression tests, to run when modifying the nginx configuration:
 
 ```bash
-./tests/run-tests.sh            # isolated stack + stub upstreams, ~94 checks
+./tests/run-tests.sh            # isolated stack + stub upstreams, ~98 checks
 ```

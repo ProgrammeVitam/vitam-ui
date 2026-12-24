@@ -1,0 +1,5 @@
+---
+
+service_at_boot: "{{ vitamui_defaults.services.at_boot | default(false) }}"
+
+mongonaut_conf_dir: "{{ vitamui_defaults.folder.root_path | default('/vitamui') }}/conf/mongonaut"

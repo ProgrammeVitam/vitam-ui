@@ -238,6 +238,7 @@ cmd_status() {
   info ""
   info "${BOLD}Services${OFF}"
   printf '  %-16s %s\n' cas "$origin/cas/login"
+  printf '  %-16s %s\n' mongonaut "$origin/mongonaut-mongo-vitamui/"
   printf '  %-16s %s\n' apis "$origin/<app>-api/..."
 }
 

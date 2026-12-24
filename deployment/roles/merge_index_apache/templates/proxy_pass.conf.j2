@@ -4,9 +4,9 @@
 {% endfor %}
 
 {% for host in groups['hosts_vitamui_mongod'] %}
-{% if hostvars[host]['mongo_express_enabled'] | default(false) | bool == true %}
-    # MONGO-EXPRESS-MONGO-VITAMUI
-    ProxyPass {{ mongo_express.baseuri }} http://{{ hostvars[host]['ip_admin'] }}:{{ mongo_express.port | default('8081') }}{{ mongo_express.baseuri }}
-    ProxyPassReverse {{ mongo_express.baseuri }} http://{{ hostvars[host]['ip_admin'] }}:{{ mongo_express.port | default('8081') }}{{ mongo_express.baseuri }}
+{% if hostvars[host]['mongonaut_enabled'] | default(hostvars[host]['mongo_express_enabled'] | default(false)) | bool == true %}
+    # MONGONAUT-MONGO-VITAMUI
+    ProxyPass {{ mongonaut.baseuri }} http://{{ hostvars[host]['ip_admin'] }}:{{ mongonaut.port | default('8081') }}{{ mongonaut.baseuri }}
+    ProxyPassReverse {{ mongonaut.baseuri }} http://{{ hostvars[host]['ip_admin'] }}:{{ mongonaut.port | default('8081') }}{{ mongonaut.baseuri }}
 {% endif %}
 {% endfor %}

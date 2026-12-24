@@ -1,0 +1,127 @@
+---
+
+# Mongonaut, the MongoDB web UI, runs as a Docker container managed by a systemd service.
+
+- name: Check whether Docker is installed
+  stat:
+    path: /usr/bin/docker
+  register: mongonaut_docker_binary
+  tags: mongonaut
+
+- name: Install Docker
+  include_role:
+    name: docker
+    apply:
+      tags: mongonaut
+  when: not mongonaut_docker_binary.stat.exists
+  tags: mongonaut
+
+# Up to V10.0, the MongoDB web UI was mongo-express, installed from a package.
+- name: Remove mongo-express
+  block:
+
+    - name: Check whether mongo-express is installed
+      stat:
+        path: /etc/systemd/system/vitamui-mongo-express.service
+      register: mongonaut_mongo_express_unit
+
+    - name: Check whether the mongo-express package is installed
+      command: "{{ 'dpkg -s' if ansible_os_family == 'Debian' else 'rpm -q' }} vitamui-mongo-express"
+      register: mongonaut_mongo_express_package
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Stop mongo-express
+      systemd:
+        name: vitamui-mongo-express
+        state: stopped
+        enabled: false
+      failed_when: false
+      when: mongonaut_mongo_express_unit.stat.exists or mongonaut_mongo_express_package.rc == 0
+
+    - name: Uninstall the mongo-express package
+      package:
+        name: vitamui-mongo-express
+        state: absent
+      when: mongonaut_mongo_express_package.rc == 0
+
+    - name: Remove the mongo-express files
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ vitamui_defaults.folder.root_path | default('/vitamui') }}/conf/mongo-express"
+        - "{{ vitamui_defaults.folder.root_path | default('/vitamui') }}/app/mongo-express"
+        - "{{ consul.conf_folder | default('/vitam/conf/consul') }}/service-mongo-express-{{ mongo_cluster_name }}.json"
+      notify: reload consul configuration for mongonaut
+
+    # mongo-express used the same port: fail with a clear message if it is still listening.
+    - name: Wait for the mongo-express port to be released
+      wait_for:
+        host: "{{ ip_admin }}"
+        port: "{{ mongonaut.port | default('8081') }}"
+        state: stopped
+        timeout: 30
+        msg: "mongo-express still listens on port {{ mongonaut.port | default('8081') }}: stop it before starting Mongonaut."
+      when: mongonaut_mongo_express_unit.stat.exists or mongonaut_mongo_express_package.rc == 0
+
+  tags: mongonaut
+
+- name: Ensure Mongonaut conf subdir exists
+  file:
+    path: "{{ mongonaut_conf_dir }}"
+    owner: root
+    group: root
+    state: directory
+    mode: 0700
+  tags: mongonaut
+
+# Holds the MongoDB credentials and the authentication secrets: readable by root only.
+- name: Push the Mongonaut configuration
+  template:
+    src: mongonaut.env.j2
+    dest: "{{ mongonaut_conf_dir }}/mongonaut.env"
+    owner: root
+    group: root
+    mode: 0600
+  notify: restart mongonaut
+  no_log: "{{ hide_passwords_during_deploy | default(true) }}"
+  tags: mongonaut
+
+- name: Push the Mongonaut systemd service
+  template:
+    src: vitamui-mongonaut.service.j2
+    dest: "/etc/systemd/system/{{ mongonaut.service_name | default('vitamui-mongonaut') }}.service"
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart mongonaut
+  tags: mongonaut
+
+#### Consul configuration ####
+- name: Deploy consul agent service declaration
+  template:
+    src: "service-componentid.json.j2"
+    dest: "{{ consul.conf_folder | default('/vitam/conf/consul') }}/service-mongonaut-{{ mongo_cluster_name }}.json"
+    owner: "{{ vitam_defaults.users.vitam }}"
+    group: "{{ vitam_defaults.users.group }}"
+    mode: "{{ '0777' if install_mode == 'container' else vitam_defaults.folder.conf_permission }}"
+  tags:
+    - consul_conf
+    - mongonaut
+  notify:
+    - reload consul configuration for mongonaut
+
+- meta: flush_handlers
+  tags:
+    - consul_conf
+    - mongonaut
+
+- name: Ensure Mongonaut is started & at boot
+  systemd:
+    name: "{{ mongonaut.service_name | default('vitamui-mongonaut') }}"
+    state: started
+    enabled: "{{ mongonaut.at_boot | default(service_at_boot) }}"
+    daemon_reload: true
+  tags: mongonaut

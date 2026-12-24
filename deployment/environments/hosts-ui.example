@@ -112,10 +112,10 @@ hosts_vitamui_mongod
 #  - mongo_shard_id=0 (default: 0)
 #  - mongod_memory=x (default: unset); this will force the wiredtiger cache size to x (unit is GB)
 #  - is_small=true (default: false); this will force the priority for this server to be lower when electing master ; hardware can be downgraded for this machine
-#  - mongo_express_enabled=true to deploy mongo_express (default: false)
+#  - mongonaut_enabled=true to deploy Mongonaut, the MongoDB web UI (default: false)
 # Recommended practice in production: use 3 instances per shard
 # Example for a PSSmin deployment:
-# vm1-mongo-ui mongo_rs_bootstrap=true mongo_express_enabled=true
+# vm1-mongo-ui mongo_rs_bootstrap=true mongonaut_enabled=true
 # vm2-mongo-ui
 # vm3-mongo-ui mongod_memory=1 is_small=true
 
