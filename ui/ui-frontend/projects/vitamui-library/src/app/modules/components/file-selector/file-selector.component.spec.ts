@@ -464,6 +464,28 @@ describe('FileSelectorComponent with signal forms', () => {
     ).toEqual(['invalidFiles']);
   });
 
+  it('should display the drop area in error state with the error details when a file is invalid', async () => {
+    const dropArea: HTMLElement = fixture.nativeElement.querySelector('.drag-and-drop-area');
+    const formErrors: HTMLElement = fixture.nativeElement.querySelector('vitamui-form-errors');
+    expect(dropArea.classList).not.toContain('error');
+    expect(formErrors.textContent.trim()).toBe('');
+
+    await host.component().handleFilesSelection([file('file1.txt')]);
+    await fixture.whenStable();
+
+    expect(host.testForm.files().touched()).toBe(true);
+    expect(dropArea.classList).toContain('error');
+    expect(formErrors.textContent.trim()).not.toBe('');
+  });
+
+  it('should not display the drop area in error state when the file is valid', async () => {
+    await host.component().handleFilesSelection([file('file1.json')]);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.drag-and-drop-area').classList).not.toContain('error');
+    expect(fixture.nativeElement.querySelector('vitamui-form-errors').textContent.trim()).toBe('');
+  });
+
   it('should make the field invalid when the files are too big', async () => {
     await host.component().handleFilesSelection([file('file1.json', 'more than 10 bytes')]);
     await fixture.whenStable();

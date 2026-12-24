@@ -202,6 +202,7 @@ export class FileSelectorComponent extends AbstractFormInputDirective implements
     // We mark the control as touched only AFTER the value has been set
     await this.updateFiles(files);
     this.control.markAsTouched();
+    this.onTouched();
     this.resetInput();
     this.cdr.markForCheck();
   }
