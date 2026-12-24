@@ -36,13 +36,14 @@
  */
 import { Component, inject, OnDestroy, OnInit, input, output, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, Subscription } from 'rxjs';
+import { filter, Subject, Subscription } from 'rxjs';
 import {
   AgencyService,
   APP_ROUTE_PREFIX,
   DEFAULT_PAGE_SIZE,
   Direction,
   getProjectIcon,
+  getProjectWorkflow,
   InfiniteScrollDirective,
   InfiniteScrollTable,
   OrderByButtonComponent,
@@ -51,8 +52,11 @@ import {
   Project,
   TooltipDirective,
   VitamuiMenuButtonComponent,
+  Workflow,
 } from 'vitamui-library';
 import { ProjectsService } from '../projects.service';
+import { CreateTransactionComponent } from '../create-transaction/create-transaction.component';
+import { MatDialog } from '@angular/material/dialog';
 import { MatMenuItem } from '@angular/material/menu';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { AsyncPipe, CommonModule } from '@angular/common';
@@ -80,12 +84,15 @@ export class ProjectListComponent extends InfiniteScrollTable<Project> implement
   private readonly router = inject(Router);
   private readonly routePrefix = inject(APP_ROUTE_PREFIX);
   private readonly agencyService = inject(AgencyService);
+  private readonly dialog = inject(MatDialog);
 
   readonly tenantIdentifier = input<string>(undefined);
   readonly previewProjectDetailsPanel = output<any>();
   selectedProjectId$: Subject<string>;
   projectUpdated: Subscription;
   getProjectIcon = getProjectIcon;
+  getProjectWorkflow = getProjectWorkflow;
+  Workflow = Workflow;
   totalElements = signal(0);
   agencyNames = signal<Map<string, string>>(new Map());
   // sort columns :
@@ -166,6 +173,17 @@ export class ProjectListComponent extends InfiniteScrollTable<Project> implement
 
   searchTransactions(project: Project) {
     this.router.navigate([`${this.routePrefix}/collect/transactions`, project.id]);
+  }
+
+  createTransaction(project: Project) {
+    this.dialog
+      .open(CreateTransactionComponent, {
+        disableClose: true,
+        data: { project },
+      })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.searchProject());
   }
 
   showProjectDetails(projectId: string) {

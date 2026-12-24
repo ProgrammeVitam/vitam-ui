@@ -36,6 +36,7 @@
  */
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { AgencyService, Project, ProjectStatus } from 'vitamui-library';
@@ -80,10 +81,15 @@ describe('ProjectListComponent', () => {
     navigate: vi.fn().mockName('Router.navigate'),
   };
 
+  const matDialogStub = {
+    open: vi.fn().mockName('MatDialog.open'),
+  };
+
   beforeEach(async () => {
     projectsServiceStub.search.mockClear();
     projectsServiceStub.loadMore.mockClear();
     agencyServiceStub.getAll.mockClear();
+    matDialogStub.open.mockClear();
 
     await TestBed.configureTestingModule({
       schemas: [NO_ERRORS_SCHEMA],
@@ -92,6 +98,7 @@ describe('ProjectListComponent', () => {
         { provide: ProjectsService, useValue: projectsServiceStub },
         { provide: AgencyService, useValue: agencyServiceStub },
         { provide: Router, useValue: routerStub },
+        { provide: MatDialog, useValue: matDialogStub },
       ],
     })
       // The template pulls in many vitamui-library components with their own heavy dependency
@@ -127,6 +134,26 @@ describe('ProjectListComponent', () => {
       component.agencyNames.set(new Map());
       const label = component.getAgencyFullLabel(buildProject({ submissionAgencyIdentifier: 'agencyId' }));
       expect(label).toBe('agencyId');
+    });
+  });
+
+  describe('createTransaction', () => {
+    it('should reload the project list once a transaction has been created', () => {
+      matDialogStub.open.mockReturnValue({ afterClosed: () => of(true) });
+      projectsServiceStub.search.mockClear();
+
+      component.createTransaction(buildProject());
+
+      expect(projectsServiceStub.search).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not reload the project list when the dialog is cancelled', () => {
+      matDialogStub.open.mockReturnValue({ afterClosed: () => of(false) });
+      projectsServiceStub.search.mockClear();
+
+      component.createTransaction(buildProject());
+
+      expect(projectsServiceStub.search).not.toHaveBeenCalled();
     });
   });
 });
