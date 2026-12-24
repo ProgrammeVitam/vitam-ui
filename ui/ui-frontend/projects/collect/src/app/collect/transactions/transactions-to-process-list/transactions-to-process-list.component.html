@@ -1,7 +1,7 @@
 <div class="vitamui-table" vitamuiCommonInfiniteScroll (vitamuiScroll)="onScroll()">
   <div class="vitamui-table-head">
     <div class="col-1 d-flex align-items-center">
-      <i class="vitamui-icon vitamui-icon-ic40-flux"></i>
+      <i class="vitamui-icon vitamui-icon-ic40-transaction"></i>
       <button
         class="vitamui-filter-button"
         [vitamuiCommonTableFilter]="automaticIngestFilterTemplate"
@@ -10,7 +10,7 @@
         <i class="material-icons vitamui-row-icon">filter_list</i>
       </button>
     </div>
-    <div class="col-3 d-flex align-items-center hgap-1">
+    <div class="col-2 d-flex align-items-center hgap-1">
       <span class="no-wrap">{{ 'COLLECT.TRANSACTIONS_TO_PROCESS.FIELD_TRANSACTION_TITLE' | translate }}</span>
       <vitamui-order-by-button
         [orderByKey]="messageIdentifier"
@@ -21,7 +21,10 @@
         (orderChange)="sortTable()"
       ></vitamui-order-by-button>
     </div>
-    <div class="col-3 d-flex align-items-center hgap-1">
+    <div class="col-2 d-flex align-items-center hgap-1">
+      <span class="no-wrap">{{ 'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.PROJECT_NAME' | translate }}</span>
+    </div>
+    <div class="col-2 d-flex align-items-center hgap-1">
       <span class="no-wrap">{{ 'COLLECT.FIELD_ORIGINATING_AGENCY_IDENTIFIER' | translate }}</span>
       <vitamui-order-by-button
         [orderByKey]="originatingAgencyIdentifier"
@@ -61,7 +64,11 @@
 
   <div class="vitamui-table-body">
     @for (transaction of dataSource(); track transaction) {
-      <div class="vitamui-table-rows">
+      <div
+        class="vitamui-table-rows clickable"
+        [class.selected]="(selectedTransactionId$ | async) === transaction.id"
+        (click)="showTransactionDetails(transaction.id)"
+      >
         <div class="vitamui-row d-flex align-items-center">
           <div class="col-1">
             <i
@@ -73,8 +80,9 @@
               "
             ></i>
           </div>
-          <div class="col-3">{{ transaction.messageIdentifier }}</div>
-          <div class="col-3">
+          <div class="col-2">{{ transaction.messageIdentifier }}</div>
+          <div class="col-2">{{ getProjectName(transaction) }}</div>
+          <div class="col-2">
             <span
               class="originating-agency-ellipsis"
               [vitamuiTooltip]="getAgencyFullLabel(transaction)"
@@ -121,29 +129,30 @@
                 [overlayPos]="'end'"
                 menuButtonSize="medium"
                 [disabled]="!transactionHasActions(transaction)"
+                (click)="stopPropagation($event)"
               >
                 <button mat-menu-item (click)="searchArchiveUnitsByTransaction(transaction)">
-                  {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ACTIONS.SHOW_PROJECT_ARCHIVE_UNITS' | translate }}
+                  {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.ACTIONS.SHOW_ARCHIVE_UNITS' | translate }}
                 </button>
                 @switch (transaction.status) {
                   @case (TransactionStatus.OPEN) {
                     <button mat-menu-item [disabled]="!hasCloseTransactionRole()" (click)="validateTransaction(transaction)">
-                      {{ 'COLLECT.VALIDATE_ACTION' | translate }}
+                      {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.ACTIONS.VALIDATE' | translate }}
                     </button>
                   }
                   @case (TransactionStatus.VALIDATED) {
                     <button mat-menu-item [disabled]="!canSendTransaction(transaction)" (click)="sendTransaction(transaction)">
-                      {{ 'COLLECT.INGEST_ACTION' | translate }}
+                      {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.ACTIONS.SEND' | translate }}
                     </button>
                   }
                   @default {
                     <button mat-menu-item [disabled]="!hasEditTransactionRole()" (click)="editTransaction(transaction)">
-                      {{ 'COLLECT.EDIT_ACTION' | translate }}
+                      {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.ACTIONS.EDIT' | translate }}
                     </button>
                   }
                 }
                 <button mat-menu-item [disabled]="!hasAbortTransactionRole()" (click)="abortTransaction(transaction)">
-                  {{ 'COLLECT.ABORT_ACTION' | translate }}
+                  {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.ACTIONS.ABORT' | translate }}
                 </button>
               </vitamui-menu-button>
             </div>
@@ -171,16 +180,10 @@
 <ng-template #automaticIngestFilterTemplate>
   <vitamui-common-table-filter [filter]="automaticIngestFilter" (filterChange)="onAutomaticIngestFilterChange($event)">
     <vitamui-common-table-filter-option [value]="false">
-      <div class="table-filter-icon">
-        <i class="vitamui-icon vitamui-icon-ic40-flux-manuel"></i>
-        <span>{{ 'COLLECT.MODAL.MANUAL_WORKFLOW' | translate }}</span>
-      </div>
+      {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.FILTER.MANUAL_TRANSACTION' | translate }}
     </vitamui-common-table-filter-option>
     <vitamui-common-table-filter-option [value]="true">
-      <div class="table-filter-icon">
-        <i class="vitamui-icon vitamui-icon-ic40-flux-industriel"></i>
-        <span>{{ 'COLLECT.MODAL.FLOW_WORKFLOW' | translate }}</span>
-      </div>
+      {{ 'COLLECT.TRANSACTIONS_TO_PROCESS.FILTER.FLOW_TRANSACTION' | translate }}
     </vitamui-common-table-filter-option>
   </vitamui-common-table-filter>
 </ng-template>

@@ -75,6 +75,10 @@ describe('ProjectsComponent', () => {
     emitClose: vi.fn().mockName('ProjectPreviewComponent.emitClose'),
   };
 
+  const transactionPreviewStub = {
+    emitClose: vi.fn().mockName('TransactionPreviewComponent.emitClose'),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       schemas: [NO_ERRORS_SCHEMA],
@@ -99,6 +103,7 @@ describe('ProjectsComponent', () => {
     (component as unknown as { transactionsToProcessListComponent: () => unknown }).transactionsToProcessListComponent = () =>
       transactionsToProcessListComponentStub;
     (component as unknown as { projectPreview: () => unknown }).projectPreview = () => projectPreviewStub;
+    (component as unknown as { transactionPreview: () => unknown }).transactionPreview = () => transactionPreviewStub;
     // CreateProjectComponent (opened as the dialog's content) pulls in MatDialogModule, which registers its own
     // MatDialog provider in a standalone-component environment injector closer than the TestBed override: assign
     // the stub directly rather than relying on DI to pick it up.
@@ -141,16 +146,55 @@ describe('ProjectsComponent', () => {
   });
 
   describe('onTabChange', () => {
-    it('should close the project preview', () => {
+    it('should close the project preview and the transaction preview', () => {
       component.onTabChange();
 
       expect(projectPreviewStub.emitClose).toHaveBeenCalled();
+      expect(transactionPreviewStub.emitClose).toHaveBeenCalled();
     });
 
     it('should not fail when the project preview is not rendered', () => {
       (component as unknown as { projectPreview: () => unknown }).projectPreview = () => undefined;
 
       expect(() => component.onTabChange()).not.toThrow();
+    });
+
+    it('should not fail when the transaction preview is not rendered', () => {
+      (component as unknown as { transactionPreview: () => unknown }).transactionPreview = () => undefined;
+
+      expect(() => component.onTabChange()).not.toThrow();
+    });
+  });
+
+  describe('openProjectDetailsPanel / openTransactionDetailsPanel', () => {
+    it('should set the project id and clear any open transaction id', () => {
+      component.transactionId = 'previousTransactionId';
+
+      component.openProjectDetailsPanel('projectId');
+
+      expect(component.projectId).toBe('projectId');
+      expect(component.transactionId).toBeNull();
+    });
+
+    it('should set the transaction id and clear any open project id', () => {
+      component.projectId = 'previousProjectId';
+
+      component.openTransactionDetailsPanel('transactionId');
+
+      expect(component.transactionId).toBe('transactionId');
+      expect(component.projectId).toBeNull();
+    });
+  });
+
+  describe('closePreviewPanel', () => {
+    it('should clear the project id and the transaction id', () => {
+      component.projectId = 'projectId';
+      component.transactionId = 'transactionId';
+
+      component.closePreviewPanel();
+
+      expect(component.projectId).toBeNull();
+      expect(component.transactionId).toBeNull();
     });
   });
 

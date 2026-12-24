@@ -64,4 +64,5 @@ public class CollectTransactionDto extends IdDto {
     private Boolean automaticIngest;
     private List<BatchDto> batches;
     private Boolean purged;
+    private String vitamOperationId;
 }

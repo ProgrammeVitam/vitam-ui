@@ -266,6 +266,13 @@ export class StartupService {
     return null;
   }
 
+  getIngestUrl(): string {
+    if (this.configurationLoaded()) {
+      return this.configurationData['INGEST_URL'];
+    }
+    return null;
+  }
+
   getPastisUrl(): string {
     if (this.configurationLoaded()) {
       return this.configurationData['PASTIS_URL'];

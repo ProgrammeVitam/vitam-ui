@@ -122,6 +122,8 @@ public class TransactionService {
     private static final Map<String, String> VITAM_ORDER_BY_FIELDS = Map.of(
         "messageIdentifier",
         "MessageIdentifier",
+        "name",
+        "Name",
         "originatingAgencyIdentifier",
         "OriginatingAgencyIdentifier",
         "status",

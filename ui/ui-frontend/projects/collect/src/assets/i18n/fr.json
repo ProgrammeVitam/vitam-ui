@@ -153,7 +153,18 @@
       "TAB_LABEL": "{{nb}} transactions à traiter",
       "SINGLE_TRANSACTION": "{{nb}} transaction à traiter",
       "NO_TRANSACTION": "{{nb}} transaction à traiter",
-      "FIELD_TRANSACTION_TITLE": "Intitulé de la transaction"
+      "FIELD_TRANSACTION_TITLE": "Intitulé de la transaction",
+      "FILTER": {
+        "MANUAL_TRANSACTION": "Transaction d'un projet manuel",
+        "FLOW_TRANSACTION": "Transaction d'un projet de flux automatique"
+      },
+      "ACTIONS": {
+        "SHOW_ARCHIVE_UNITS": "Consulter les archives de la transaction",
+        "VALIDATE": "Valider la transaction",
+        "SEND": "Verser la transaction",
+        "EDIT": "Editer la transaction",
+        "ABORT": "Abandonner la transaction"
+      }
     },
     "INGEST_LIST_TITLE": "Versements du projet",
     "CREATE_PROJECT": "Créer un projet de versement",
@@ -322,7 +333,19 @@
     "PROJECT_TRANSACTION_PREVIEW": {
       "ACTIONS": {
         "SHOW_TRANSACTIONS": "Accéder à la liste des versements du projet",
-        "VALIDATE": "Valider"
+        "VALIDATE": "Valider",
+        "DOWNLOAD_SIP": "Télécharger le SIP"
+      },
+      "FIELDS": {
+        "TRANSACTION_ID": "Identifiant technique de la transaction",
+        "MESSAGE_IDENTIFIER": "Identifiant du message",
+        "COMMENT": "Commentaire",
+        "VITAM_OPERATION_ID": "Identifiant de l'opération de versement",
+        "PROJECT_NAME": "Nom du projet",
+        "PROJECT_DESCRIPTION": "Description du projet"
+      },
+      "CONFIGURATION": {
+        "JSLT_EXPORT_TOOLTIP": "Exporter le fichier de configuration"
       },
       "STATUS": {
         "OPEN": "Ouvert en édition",

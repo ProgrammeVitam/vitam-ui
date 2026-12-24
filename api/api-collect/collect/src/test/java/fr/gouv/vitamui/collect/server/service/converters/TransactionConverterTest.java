@@ -21,6 +21,7 @@ public class TransactionConverterTest {
         assertEquals(transactionDto.getName(), collectTransactionDto.getName());
         assertEquals(transactionDto.getProjectId(), collectTransactionDto.getProjectId());
         assertEquals(transactionDto.isPurged(), collectTransactionDto.getPurged());
+        assertEquals(transactionDto.getVitamOperationId(), collectTransactionDto.getVitamOperationId());
     }
 
     @Test
@@ -63,6 +64,7 @@ public class TransactionConverterTest {
         transactionDto.setLastUpdate("2022-10-24T16:40:59.821");
         transactionDto.setProjectId("aeeaaaaaagh23tjvabz5gal6qlt6iaaaaabq");
         transactionDto.setPurged(false);
+        transactionDto.setVitamOperationId("aeeaaaaaagh23tjvabz5gal6qlt6iaaaaacq");
         return transactionDto;
     }
 

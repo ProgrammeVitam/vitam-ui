@@ -35,6 +35,7 @@
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
 import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { SearchService, Transaction } from 'vitamui-library';
 import { TransactionApiService } from '../core/api/transaction-api.service';
 
@@ -44,6 +45,11 @@ import { TransactionApiService } from '../core/api/transaction-api.service';
  */
 @Injectable()
 export class TransactionsToProcessService extends SearchService<Transaction> {
+  selectedTransactionId$: BehaviorSubject<string> = new BehaviorSubject('');
+
+  /** Emits a transaction id whenever its state may have changed as a result of an action triggered from the list. */
+  readonly transactionUpdated$ = new Subject<string>();
+
   constructor() {
     super(inject(TransactionApiService));
   }

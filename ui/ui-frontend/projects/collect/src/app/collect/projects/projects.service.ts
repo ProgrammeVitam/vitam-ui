@@ -37,7 +37,8 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { Option, Project, ProjectAttachments, SearchService } from 'vitamui-library';
+import { map } from 'rxjs/operators';
+import { DEFAULT_PAGE_SIZE, Direction, Option, PageRequest, Project, ProjectAttachments, SearchService } from 'vitamui-library';
 import { ProjectsApiService } from '../core/api/project-api.service';
 
 @Injectable()
@@ -113,6 +114,13 @@ export class ProjectsService extends SearchService<Project> {
 
   public getProjectById(projectId: string) {
     return this.projectsApiService.getById(projectId);
+  }
+
+  // The backend returns every project visible to the tenant in one response regardless of the page size requested.
+  getAll(): Observable<Project[]> {
+    return this.projectsApiService
+      .getAllPaginated(new PageRequest(0, DEFAULT_PAGE_SIZE, 'name', Direction.ASCENDANT))
+      .pipe(map((paginated) => paginated.values));
   }
 
   public deleteProjectId(projectId: string): Observable<void> {

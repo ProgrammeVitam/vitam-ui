@@ -1,0 +1,238 @@
+@if (transaction(); as currentTransaction) {
+  <vitamui-common-sidenav-header
+    [title]="currentTransaction.messageIdentifier"
+    [subtitle]="currentTransaction.id"
+    [icon]="getTransactionIcon(currentTransaction)"
+    [badge]="transactionStatusVisualColor(currentTransaction.status)"
+    (onclose)="emitClose()"
+  >
+    @if (isDownloadable(currentTransaction)) {
+      <button
+        mat-icon-button
+        class="action-icon-btn btn btn-circle outline outline-primary"
+        [disabled]="!hasDownloadTransactionRole()"
+        [vitamuiTooltip]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.ACTIONS.DOWNLOAD_SIP' | translate"
+        [outline]="true"
+        (click)="downloadSip()"
+      >
+        <i class="vitamui-icon vitamui-icon-download"></i>
+      </button>
+    }
+    @if (secondaryActionsEnabled()) {
+      <vitamui-menu-button [overlayPos]="'end'" [icon]="'vitamui-icon-more-horiz'">
+        <!-- Editing is deferred to US #17250: no (click) handler exists yet, so these stay disabled regardless of role. -->
+        <button mat-menu-item [disabled]="true">
+          {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ACTIONS.EDIT_DESCRIPTION' | translate }}
+        </button>
+        <button mat-menu-item [disabled]="true">
+          {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ACTIONS.EDIT_CONTEXT' | translate }}
+        </button>
+      </vitamui-menu-button>
+    }
+  </vitamui-common-sidenav-header>
+
+  <div class="vitamui-sidepanel-body">
+    <mat-tab-group class="preview-tab-group">
+      <!-- DESCRIPTION TAB -->
+      <mat-tab [label]="'COLLECT.PROJECT_UNIT_PREVIEW.TABS.DESCRIPTION' | translate">
+        <div class="align-items-stretch gap-2">
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.TRANSACTION_ID' | translate"
+            [value]="currentTransaction.id"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.MESSAGE_IDENTIFIER' | translate"
+            [value]="currentTransaction.messageIdentifier"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.COMMENT' | translate"
+            [value]="currentTransaction.comment"
+          ></vitamui-common-data>
+          <div>
+            <label class="text caption bold primary">{{
+              'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.VITAM_OPERATION_ID' | translate
+            }}</label>
+            <div>
+              @if (operationUrl(); as url) {
+                <a class="text medium" [href]="url" target="_self" (click)="openOperationLink($event)">{{
+                  currentTransaction.vitamOperationId
+                }}</a>
+              } @else {
+                <span class="text medium">{{ currentTransaction.vitamOperationId | empty }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- CONTEXT TAB -->
+      <mat-tab [label]="'COLLECT.PROJECT_UNIT_PREVIEW.TABS.CONTEXT' | translate">
+        <div class="align-items-stretch gap-2">
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_UNIT_PREVIEW.FIELDS.SP_LABEL' | translate"
+            [value]="getLabel$('originatingAgencyIdentifier') | async"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_UNIT_PREVIEW.FIELDS.SV_LABEL' | translate"
+            [value]="getLabel$('submissionAgencyIdentifier') | async"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGENCY' | translate"
+            [value]="getLabel$('archivalAgencyIdentifier') | async"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_TRANSFERRING_AGENCY' | translate"
+            [value]="getLabel$('transferringAgencyIdentifier') | async"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_ARCHIVAL_AGREEMENT' | translate"
+            [value]="getLabel$('archivalAgreement') | async"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_ACQUISITION_INFORMATION' | translate"
+            [value]="currentTransaction.acquisitionInformation"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_LEGAL_STATUS' | translate"
+            [value]="currentTransaction.legalStatus"
+          ></vitamui-common-data>
+          <vitamui-common-data
+            [label]="'COLLECT.PROJECT_CONTEXT_ARCHIVE_PROFILE' | translate"
+            [value]="getLabel$('archiveProfile') | async"
+          ></vitamui-common-data>
+        </div>
+      </mat-tab>
+
+      <!-- ATTACHMENT (RATTACHEMENT) TAB -->
+      <mat-tab [label]="'COLLECT.PROJECT_UNIT_PREVIEW.TABS.ATTACHEMENT' | translate">
+        @if (project(); as currentProject) {
+          <div class="gap-4">
+            @if (currentProject.unitUps?.length) {
+              <div class="text normal bold primary uppercase">
+                {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.RULES.TITLE' | translate }}
+              </div>
+              @for (unitUp of currentProject.unitUps; track unitUp; let i = $index; let isFirst = $first) {
+                <vitamui-common-accordion [opened]="isFirst">
+                  <div class="title">
+                    {{ 'COLLECT.MODAL.RULE_PARAMETER_PREFIX' | translate }} {{ i + 1 }}
+                    @if (currentProject.connectedToArchivingSystem && unitUp.unitUp) {
+                      : {{ getUnitName(unitUp.unitUp) }}
+                    }
+                  </div>
+                  <div class="content">
+                    <vitamui-common-data [label]="unitUp.metadataKey" [value]="unitUp.metadataValue"></vitamui-common-data>
+                    @if (currentProject.connectedToArchivingSystem) {
+                      <vitamui-common-data
+                        [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                        [value]="getUnitName(unitUp.unitUp)"
+                      ></vitamui-common-data>
+                    }
+                    <vitamui-common-data
+                      [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                      [value]="unitUp.unitUp"
+                    ></vitamui-common-data>
+                  </div>
+                </vitamui-common-accordion>
+              }
+              @if (currentProject.unitUp) {
+                <div class="text normal bold primary uppercase">
+                  {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.DEFAULT.TITLE' | translate }}
+                </div>
+                @if (currentProject.connectedToArchivingSystem) {
+                  <vitamui-common-data
+                    [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                    [value]="getUnitName(currentProject.unitUp)"
+                  ></vitamui-common-data>
+                }
+                <vitamui-common-data
+                  [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                  [value]="currentProject.unitUp"
+                ></vitamui-common-data>
+              }
+            } @else if (currentProject.unitUp) {
+              <div class="text normal bold primary uppercase">
+                {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.TITLE' | translate }}
+              </div>
+              @if (currentProject.connectedToArchivingSystem) {
+                <vitamui-common-data
+                  [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_NAME' | translate"
+                  [value]="getUnitName(currentProject.unitUp)"
+                ></vitamui-common-data>
+              }
+              <vitamui-common-data
+                [label]="'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.FIX.ATTACHMENT_ID' | translate"
+                [value]="currentProject.unitUp"
+              ></vitamui-common-data>
+            } @else {
+              <div class="text medium">
+                {{ 'COLLECT.PROJECT_UNIT_PREVIEW.ATTACHMENT.NO_EXISTANT_ATTACHMENT' | translate }}
+              </div>
+            }
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="loadingSpinner"></ng-container>
+        }
+      </mat-tab>
+
+      <!-- CONFIGURATION TAB -->
+      <mat-tab [label]="'COLLECT.PROJECT_UNIT_PREVIEW.TABS.CONFIGURATION' | translate">
+        @if (project(); as currentProject) {
+          <div class="align-items-stretch gap-2">
+            <vitamui-common-data
+              [label]="'COLLECT.PROJECT_UNIT_PREVIEW.FIELDS.ID' | translate"
+              [value]="currentProject.id"
+            ></vitamui-common-data>
+            <vitamui-common-data
+              [label]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.PROJECT_NAME' | translate"
+              [value]="currentProject.name"
+            ></vitamui-common-data>
+            <vitamui-common-data
+              [label]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.FIELDS.PROJECT_DESCRIPTION' | translate"
+              [value]="currentProject.description"
+            ></vitamui-common-data>
+            <vitamui-common-data
+              [label]="'COLLECT.PROJECT_UNIT_PREVIEW.CONFIGURATION.ARCHIVING_SYSTEM_CONNECTION' | translate"
+              [value]="
+                currentProject.connectedToArchivingSystem
+                  ? currentProject.archivingSystemId === LOCAL_ARCHIVING_SYSTEM_ID
+                    ? ('COLLECT.PROJECT_UNIT_PREVIEW.CONFIGURATION.ARCHIVING_SYSTEM_CONNECTION_LOCAL' | translate)
+                    : `${(getExternalSystemName$(currentProject.archivingSystemId) | async)}${TENANT_SEPARATOR}${currentProject.archivingSystemTenant}`
+                  : ('COLLECT.PROJECT_UNIT_PREVIEW.CONFIGURATION.ARCHIVING_SYSTEM_CONNECTION_NO' | translate)
+              "
+            ></vitamui-common-data>
+
+            <div class="d-flex align-items-center justify-content-between">
+              <vitamui-common-data
+                [label]="'COLLECT.PROJECT_UNIT_PREVIEW.CONFIGURATION.JSLT_CONFIGURATION_METADATA_TRANSFORM' | translate"
+                [value]="
+                  currentProject.transformationRules
+                    ? ('COLLECT.PROJECT_UNIT_PREVIEW.CONFIGURATION.TRANSFORMATION_RULES_FILE' | translate)
+                    : ' '
+                "
+              ></vitamui-common-data>
+              <button
+                type="button"
+                class="btn btn-circle primary medium"
+                [disabled]="!currentProject.transformationRules"
+                [vitamuiTooltip]="'COLLECT.PROJECT_TRANSACTION_PREVIEW.CONFIGURATION.JSLT_EXPORT_TOOLTIP' | translate"
+                (click)="downloadJSLT()"
+              >
+                <i class="vitamui-icon vitamui-icon-telecharger"></i>
+              </button>
+            </div>
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="loadingSpinner"></ng-container>
+        }
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+} @else {
+  <ng-container *ngTemplateOutlet="loadingSpinner"></ng-container>
+}
+
+<ng-template #loadingSpinner>
+  <div class="spinnerClass">
+    <mat-spinner class="vitamui-spinner large"></mat-spinner>
+  </div>
+</ng-template>

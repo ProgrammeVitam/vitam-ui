@@ -9,11 +9,13 @@
     @if (projectId) {
       <app-project-preview
         [projectId]="projectId"
-        (previewClose)="closePanel()"
+        (previewClose)="closePreviewPanel()"
         (showExtendedLateralPanel)="showExtendedLateralPanel()"
         (backToNormalLateralPanel)="backToNormalLateralPanel()"
       >
       </app-project-preview>
+    } @else if (transactionId) {
+      <app-transaction-preview [transactionId]="transactionId" (previewClose)="closePreviewPanel()"> </app-transaction-preview>
     }
   </mat-sidenav>
 
@@ -51,7 +53,9 @@
                 | translate: { nb: transactionsToProcessListComponent()?.totalElements() ?? 0 }
             "
           >
-            <app-transactions-to-process-list></app-transactions-to-process-list>
+            <app-transactions-to-process-list
+              (previewTransactionDetailsPanel)="openTransactionDetailsPanel($event)"
+            ></app-transactions-to-process-list>
           </mat-tab>
         </mat-tab-group>
       </div>

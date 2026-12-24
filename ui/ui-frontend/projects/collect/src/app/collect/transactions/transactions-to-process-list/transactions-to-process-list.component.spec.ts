@@ -38,7 +38,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import {
   AgencyService,
   APP_ROUTE_PREFIX,
@@ -50,6 +50,7 @@ import {
 } from 'vitamui-library';
 import { ArchiveCollectService } from '../../archive-search-collect/archive-collect.service';
 import { TransactionValidationMode } from '../../models/transaction-validation-mode.enum';
+import { ProjectsService } from '../../projects/projects.service';
 import { TransactionsToProcessService } from '../transactions-to-process.service';
 import { TransactionsService } from '../transactions.service';
 import { TransactionsToProcessListComponent } from './transactions-to-process-list.component';
@@ -78,6 +79,8 @@ describe('TransactionsToProcessListComponent', () => {
     search: vi.fn().mockName('TransactionsToProcessService.search').mockReturnValue(of([])),
     loadMore: vi.fn().mockName('TransactionsToProcessService.loadMore').mockReturnValue(of([])),
     getTotalElements: 0,
+    selectedTransactionId$: new BehaviorSubject<string>(''),
+    transactionUpdated$: new Subject<string>(),
   };
 
   const transactionsServiceStub = {
@@ -94,6 +97,10 @@ describe('TransactionsToProcessListComponent', () => {
 
   const agencyServiceStub = {
     getAll: vi.fn().mockName('AgencyService.getAll').mockReturnValue(of([])),
+  };
+
+  const projectsServiceStub = {
+    getAll: vi.fn().mockName('ProjectsService.getAll').mockReturnValue(of([])),
   };
 
   const discussionServiceStub = {
@@ -125,6 +132,7 @@ describe('TransactionsToProcessListComponent', () => {
         { provide: TransactionsService, useValue: transactionsServiceStub },
         { provide: ArchiveCollectService, useValue: archiveCollectServiceStub },
         { provide: AgencyService, useValue: agencyServiceStub },
+        { provide: ProjectsService, useValue: projectsServiceStub },
         { provide: DiscussionService, useValue: discussionServiceStub },
         { provide: StartupService, useValue: startupServiceStub },
         { provide: MatDialog, useValue: matDialogStub },
@@ -275,13 +283,30 @@ describe('TransactionsToProcessListComponent', () => {
     });
   });
 
-  describe('getTransactionIcon', () => {
-    it('should return the automatic flux icon for an automatic ingest', () => {
-      expect(component.getTransactionIcon(buildTransaction({ automaticIngest: true }))).toBe('vitamui-icon-ic40-flux-industriel');
+  describe('getProjectName', () => {
+    it('should return the project name resolved from the transaction projectId', () => {
+      component.projectNames.set(new Map([['projectId', 'Project Name']]));
+      expect(component.getProjectName(buildTransaction({ projectId: 'projectId' }))).toBe('Project Name');
     });
 
-    it('should return the manual flux icon otherwise', () => {
-      expect(component.getTransactionIcon(buildTransaction({ automaticIngest: false }))).toBe('vitamui-icon-ic40-flux-manuel');
+    it('should return undefined when the project name is unknown', () => {
+      component.projectNames.set(new Map());
+      expect(component.getProjectName(buildTransaction({ projectId: 'projectId' }))).toBeUndefined();
+    });
+  });
+
+  describe('getTransactionIcon', () => {
+    it('should return the flux icon for an automatic ingest', () => {
+      expect(component.getTransactionIcon(buildTransaction({ automaticIngest: true }))).toBe('vitamui-icon-ic40-transaction-flux');
+    });
+
+    // A flow project without automatic sending still has automaticIngest: false, same as getProjectWorkflow()'s rule.
+    it('should return the flux icon for a flow project without automatic sending', () => {
+      expect(component.getTransactionIcon(buildTransaction({ automaticIngest: false }))).toBe('vitamui-icon-ic40-transaction-flux');
+    });
+
+    it('should return the manual icon when automaticIngest is null', () => {
+      expect(component.getTransactionIcon(buildTransaction({ automaticIngest: null }))).toBe('vitamui-icon-ic40-transaction-manuel');
     });
   });
 
@@ -305,6 +330,28 @@ describe('TransactionsToProcessListComponent', () => {
       component.searchArchiveUnitsByTransaction(transaction);
 
       expect(routerStub.navigate).toHaveBeenCalledWith(['/collect/collect/tenant/1/units', 'projectId', 'transactionId']);
+    });
+  });
+
+  describe('showTransactionDetails', () => {
+    it('should mark the transaction as selected and emit the preview panel event', () => {
+      const previewSpy = vi.fn();
+      component.previewTransactionDetailsPanel.subscribe(previewSpy);
+
+      component.showTransactionDetails('transactionId');
+
+      expect(transactionsToProcessServiceStub.selectedTransactionId$.value).toBe('transactionId');
+      expect(previewSpy).toHaveBeenCalledWith('transactionId');
+    });
+  });
+
+  describe('stopPropagation', () => {
+    it('should stop the event from bubbling up to the row click handler', () => {
+      const event = { stopPropagation: vi.fn() } as unknown as Event;
+
+      component.stopPropagation(event);
+
+      expect(event.stopPropagation).toHaveBeenCalled();
     });
   });
 
@@ -415,6 +462,25 @@ describe('TransactionsToProcessListComponent', () => {
 
       expect(transactionsServiceStub.abortTransactionAndNotify).toHaveBeenCalledWith('transactionId');
       expect(transactionsToProcessServiceStub.search).toHaveBeenCalled();
+    });
+
+    it('should notify transactionUpdated$ with the transaction id so an open preview panel can reload', () => {
+      const notified = vi.fn();
+      transactionsToProcessServiceStub.transactionUpdated$.subscribe(notified);
+
+      component.sendTransaction(buildTransaction({ id: 'transactionId' }));
+
+      expect(notified).toHaveBeenCalledWith('transactionId');
+    });
+
+    it('should notify transactionUpdated$ even when the action fails', () => {
+      transactionsServiceStub.sendTransactionAndNotify.mockReturnValueOnce(throwError(() => new Error('failure')));
+      const notified = vi.fn();
+      transactionsToProcessServiceStub.transactionUpdated$.subscribe(notified);
+
+      component.sendTransaction(buildTransaction({ id: 'transactionId' }));
+
+      expect(notified).toHaveBeenCalledWith('transactionId');
     });
   });
 });

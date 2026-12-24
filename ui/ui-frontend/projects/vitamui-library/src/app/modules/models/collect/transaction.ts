@@ -41,6 +41,8 @@ import { TransactionStatus } from './transaction-status';
 export interface Transaction extends Id {
   status: TransactionStatus;
   projectId: string;
+  // The transaction's own name in Vitam, distinct from the owning project's name; no creation flow currently sets it
+  name?: string;
   archivalAgreement: string;
   messageIdentifier: string;
   archivalAgencyIdentifier: string;
@@ -56,4 +58,11 @@ export interface Transaction extends Id {
   automaticIngest?: boolean;
   batches?: Batch[];
   purged?: boolean;
+  // Identifier of the Vitam ingest (logbook) operation produced when the transaction's SIP is sent
+  vitamOperationId?: string;
+}
+
+export function getTransactionIcon(transaction: Transaction): string {
+  // Mirrors getProjectWorkflow(): automaticIngest is only null for a manual (non-flow) project; false still means FLOW.
+  return transaction.automaticIngest === null ? 'vitamui-icon-ic40-transaction-manuel' : 'vitamui-icon-ic40-transaction-flux';
 }

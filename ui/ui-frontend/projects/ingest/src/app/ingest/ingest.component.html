@@ -69,6 +69,7 @@
       <h5 class="mt-0 mb-4">{{ 'INGEST_LIST.TABLE_NAME' | translate }}</h5>
       <app-ingest-list
         (ingestClick)="openPanel($event)"
+        (finishedLoading)="onFinishedLoading()"
         [ingestThatHasChanged]="ingestThatHasChanged"
         [searchText]="search"
         [filters]="filters"

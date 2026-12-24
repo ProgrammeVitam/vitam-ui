@@ -110,11 +110,22 @@ export class IngestComponent extends SidenavPage<LogbookOperation> implements On
   filters: { startDate?: Date; endDate?: Date } = {};
   ingestList: IngestList = new IngestList();
   ingestThatHasChanged: LogbookOperation | null = null;
+  private openIngestDetailAfterLoading = false;
 
   ngOnInit(): void {
     this.initTenantFromRoute();
     this.initDateRangeForm();
     this.subscribeToUploadStatus();
+    this.initGuidFromRoute();
+  }
+
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    this.route.queryParams.subscribe((params) => {
+      if (params['guid']) {
+        this.searchBar().searchValue.set(params['guid']);
+      }
+    });
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -152,6 +163,25 @@ export class IngestComponent extends SidenavPage<LogbookOperation> implements On
 
   ingestChangedStatus(ingest: LogbookOperation): void {
     this.ingestThatHasChanged = ingest;
+  }
+
+  onFinishedLoading(): void {
+    if (this.openIngestDetailAfterLoading) {
+      const ingests = this.ingestListComponent().dataSource();
+      if (ingests?.length) {
+        this.openPanel(ingests[0]);
+      }
+      this.openIngestDetailAfterLoading = false;
+    }
+  }
+
+  private initGuidFromRoute(): void {
+    this.route.queryParams.subscribe((params) => {
+      if (params['guid']) {
+        this.onSearchSubmit(params['guid']);
+        this.openIngestDetailAfterLoading = true;
+      }
+    });
   }
 
   private initTenantFromRoute(): void {

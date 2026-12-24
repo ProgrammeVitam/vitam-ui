@@ -54,6 +54,7 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { I18nPluralPipe, NgClass } from '@angular/common';
 import { ProjectPreviewComponent } from './project-preview/project-preview.component';
 import { TransactionsToProcessListComponent } from '../transactions/transactions-to-process-list/transactions-to-process-list.component';
+import { TransactionPreviewComponent } from '../transactions/transaction-preview/transaction-preview.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -65,6 +66,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     MatSidenav,
     NgClass,
     ProjectPreviewComponent,
+    TransactionPreviewComponent,
     MatSidenavContent,
     VitamuiTitleBreadcrumbComponent,
     VitamuiBannerComponent,
@@ -81,6 +83,7 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
 
   tenantIdentifier: string;
   projectId: string;
+  transactionId: string;
   isLPExtended = false;
   createDialogSub: Subscription;
   selectedTabIndex = 1;
@@ -100,6 +103,7 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
   readonly projectListComponent = viewChild(ProjectListComponent);
   readonly transactionsToProcessListComponent = viewChild(TransactionsToProcessListComponent);
   readonly projectPreview = viewChild(ProjectPreviewComponent);
+  readonly transactionPreview = viewChild(TransactionPreviewComponent);
 
   constructor() {
     const projectsService = inject(ProjectsService);
@@ -132,8 +136,22 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
   }
 
   openProjectDetailsPanel(selectedProjectId: string) {
+    this.transactionId = null;
     this.projectId = selectedProjectId;
     this.openPanel(selectedProjectId);
+  }
+
+  openTransactionDetailsPanel(selectedTransactionId: string) {
+    this.projectId = null;
+    this.transactionId = selectedTransactionId;
+    this.openPanel(selectedTransactionId);
+  }
+
+  /** Clears the opened project/transaction so that reopening the same one later triggers a fresh load. */
+  closePreviewPanel() {
+    this.projectId = null;
+    this.transactionId = null;
+    this.closePanel();
   }
 
   showExtendedLateralPanel() {
@@ -146,6 +164,7 @@ export class ProjectsComponent extends SidenavPage<any> implements OnDestroy {
 
   onTabChange() {
     this.projectPreview()?.emitClose();
+    this.transactionPreview()?.emitClose();
   }
 
   onSearch(event: string) {
