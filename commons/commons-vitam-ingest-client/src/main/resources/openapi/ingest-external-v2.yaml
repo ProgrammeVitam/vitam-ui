@@ -1,0 +1,509 @@
+openapi: 3.1.0
+info:
+  contact:
+    email: contact@programmevitam.fr
+    name: Programme Vitam
+  description: |
+    API externe d'entrée (versement de SIP) de Vitam, version 2.
+
+    ## Authentification
+
+    Chaque requête est authentifiée par le certificat client TLS (authentification mutuelle). Ce
+    certificat est associé à un contexte de sécurité, qui doit être actif, autoriser le tenant demandé
+    (en-tête X-Tenant-Id) et disposer d'un contrat d'entrée sur ce tenant ; le profil de sécurité du
+    contexte doit accorder la permission de l'opération, indiquée dans l'extension x-vitam-permission.
+    Selon la configuration de la plateforme, certaines permissions exigent en plus un certificat
+    personnel (en-tête X-Personal-Certificate).
+
+    ## En-têtes communs
+
+    | En-tête | Sens | Description |
+    |---|---|---|
+    | X-Tenant-Id | requête | Tenant (entier), obligatoire. |
+    | X-Application-Id | requête | Facultatif. Identifiant de session de l'application appelante, tracé dans le journal des opérations et les journaux d'accès. |
+    | X-Personal-Certificate | requête | Certificat personnel encodé en base64, exigé seulement pour les permissions configurées comme telles. |
+    | X-Request-Id | réponse | Identifiant de la requête (pour une entrée : identifiant de l'opération d'entrée). |
+  license:
+    name: CeCILL-C
+    url: http://www.cecill.info/licences/Licence_CeCILL-C_V1-fr.html
+  title: Vitam Ingest External API
+  version: 10.1.0-SNAPSHOT
+security:
+- tenant: []
+- personalCertificate: []
+  tenant: []
+paths:
+  /ingest-external/v2/ingests:
+    post:
+      description: |-
+        Crée une opération d'entrée à partir d'un SIP (Submission Information Package) transmis en flux dans le corps de la requête.
+
+        Le SIP est une archive ZIP, TAR, TAR.GZ ou TAR.BZ2 (format identifié à la réception, quel que soit le Content-Type) contenant le bordereau de transfert SEDA (manifest.xml) et les objets binaires dans le répertoire content/.
+
+        Le traitement est asynchrone : la réponse 202 est envoyée dès la réception du SIP et le workflow se poursuit ensuite. Les erreurs détectées après la réception (format du SIP non supporté, empreinte du bordereau invalide, action inconnue...) ne changent pas la réponse HTTP : elles sont restituées dans l'accusé de réception (ATR) et le journal de l'opération.
+      operationId: uploadSip
+      parameters:
+      - description: "Identifiant du workflow d'entrée à exécuter. Workflows fournis\
+          \ par Vitam : DEFAULT_WORKFLOW (entrée de SIP), BLANK_TEST (entrée à blanc\
+          \ : contrôles du SIP sans stockage, indexation ni alimentation du registre\
+          \ des fonds), FILING_SCHEME (plan de classement), HOLDING_SCHEME (arbre\
+          \ de positionnement). D'autres workflows peuvent être ajoutés par configuration.\
+          \ Un workflow inconnu ou absent fait échouer l'entrée (503)."
+        in: header
+        name: X-Context-Id
+        required: true
+        schema:
+          type: string
+          examples:
+          - DEFAULT_WORKFLOW
+      - description: "Mode d'exécution du workflow : RESUME (exécution complète),\
+          \ NEXT (pas à pas). Valeur insensible à la casse."
+        in: header
+        name: X-ACTION
+        required: true
+        schema:
+          type: string
+          enum:
+          - RESUME
+          - NEXT
+      - description: "Algorithme de l'empreinte attendue du bordereau (manifest.xml).\
+          \ À fournir avec X-Manifest-Digest-Value : si l'un des deux est absent ou\
+          \ si l'empreinte ne correspond pas, l'entrée est en échec (KO)."
+        in: header
+        name: X-Manifest-Digest-Algo
+        schema:
+          type: string
+          enum:
+          - MD5
+          - SHA-1
+          - SHA-256
+          - SHA-384
+          - SHA-512
+      - description: "Empreinte attendue du bordereau (manifest.xml), en hexadécimal.\
+          \ À fournir avec X-Manifest-Digest-Algo."
+        in: header
+        name: X-Manifest-Digest-Value
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+        description: "SIP : archive ZIP, TAR, TAR.GZ ou TAR.BZ2"
+        required: true
+      responses:
+        "202":
+          description: "SIP reçu, workflow d'entrée lancé"
+          headers:
+            X-Global-Execution-State:
+              description: État du workflow (PAUSE à la réception)
+              schema:
+                type: string
+              style: simple
+            X-Global-Execution-Status:
+              description: Statut du workflow (UNKNOWN à la réception)
+              schema:
+                type: string
+              style: simple
+            X-Request-Id:
+              description: Identifiant (GUID) de l'opération d'entrée
+              schema:
+                type: string
+              style: simple
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Erreur interne. Corps VitamError JSON, dont le Content-Type\
+            \ n'est pas fixé par le serveur (il reprend l'en-tête Accept, application/octet-stream\
+            \ par défaut)."
+        "503":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: "Entrée en échec (FATAL), notamment si le workflow demandé\
+            \ (X-Context-Id) n'existe pas. Le corps contient l'accusé de réception\
+            \ (ATR) KO, au format XML SEDA."
+          headers:
+            X-Global-Execution-State:
+              description: État du workflow (COMPLETED)
+              schema:
+                type: string
+              style: simple
+            X-Global-Execution-Status:
+              description: Statut du workflow (FATAL)
+              schema:
+                type: string
+              style: simple
+            X-Request-Id:
+              description: Identifiant (GUID) de l'opération d'entrée
+              schema:
+                type: string
+              style: simple
+      summary: Envoyer un SIP
+      tags:
+      - Ingest
+      x-codegen-request-body-name: sip
+      x-vitam-permission: ingests:create
+  /ingest-external/v2/ingests/local:
+    post:
+      description: |-
+        Crée une opération d'entrée à partir d'un SIP préalablement déposé dans le répertoire de dépôt local du serveur (configuré par la plateforme), désigné par son chemin relatif à ce répertoire. Selon la configuration, le fichier est ensuite conservé, supprimé ou déplacé vers un répertoire de succès ou d'échec.
+
+        Le SIP est une archive ZIP, TAR, TAR.GZ ou TAR.BZ2 (format identifié à la réception, quel que soit le Content-Type) contenant le bordereau de transfert SEDA (manifest.xml) et les objets binaires dans le répertoire content/.
+
+        Le traitement est asynchrone : la réponse 202 est envoyée dès la réception du SIP et le workflow se poursuit ensuite. Les erreurs détectées après la réception (format du SIP non supporté, empreinte du bordereau invalide, action inconnue...) ne changent pas la réponse HTTP : elles sont restituées dans l'accusé de réception (ATR) et le journal de l'opération.
+      operationId: uploadLocalSip
+      parameters:
+      - description: "Identifiant du workflow d'entrée à exécuter. Workflows fournis\
+          \ par Vitam : DEFAULT_WORKFLOW (entrée de SIP), BLANK_TEST (entrée à blanc\
+          \ : contrôles du SIP sans stockage, indexation ni alimentation du registre\
+          \ des fonds), FILING_SCHEME (plan de classement), HOLDING_SCHEME (arbre\
+          \ de positionnement). D'autres workflows peuvent être ajoutés par configuration.\
+          \ Un workflow inconnu ou absent fait échouer l'entrée (503)."
+        in: header
+        name: X-Context-Id
+        required: true
+        schema:
+          type: string
+          examples:
+          - DEFAULT_WORKFLOW
+      - description: "Mode d'exécution du workflow : RESUME (exécution complète),\
+          \ NEXT (pas à pas). Valeur insensible à la casse."
+        in: header
+        name: X-ACTION
+        required: true
+        schema:
+          type: string
+          enum:
+          - RESUME
+          - NEXT
+      - description: "Algorithme de l'empreinte attendue du bordereau (manifest.xml).\
+          \ À fournir avec X-Manifest-Digest-Value : si l'un des deux est absent ou\
+          \ si l'empreinte ne correspond pas, l'entrée est en échec (KO)."
+        in: header
+        name: X-Manifest-Digest-Algo
+        schema:
+          type: string
+          enum:
+          - MD5
+          - SHA-1
+          - SHA-256
+          - SHA-384
+          - SHA-512
+      - description: "Empreinte attendue du bordereau (manifest.xml), en hexadécimal.\
+          \ À fournir avec X-Manifest-Digest-Algo."
+        in: header
+        name: X-Manifest-Digest-Value
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocalFile"
+        description: "Chemin du SIP (archive ZIP, TAR, TAR.GZ ou TAR.BZ2), relatif\
+          \ au répertoire de dépôt local"
+        required: true
+      responses:
+        "202":
+          description: "SIP lu, workflow d'entrée lancé"
+          headers:
+            X-Global-Execution-State:
+              description: État du workflow (PAUSE à la réception)
+              schema:
+                type: string
+              style: simple
+            X-Global-Execution-Status:
+              description: Statut du workflow (UNKNOWN à la réception)
+              schema:
+                type: string
+              style: simple
+            X-Request-Id:
+              description: Identifiant (GUID) de l'opération d'entrée
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Chemin hors du répertoire de dépôt autorisé. Corps VitamError\
+            \ JSON, dont le Content-Type n'est pas fixé par le serveur (il reprend\
+            \ l'en-tête Accept, application/octet-stream par défaut)."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "500":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: "Fichier introuvable ou erreur interne. Corps VitamError JSON,\
+            \ dont le Content-Type n'est pas fixé par le serveur (il reprend l'en-tê\
+            te Accept, application/octet-stream par défaut)."
+        "503":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: "Entrée en échec (FATAL), notamment si le workflow demandé\
+            \ (X-Context-Id) n'existe pas. Le corps contient l'accusé de réception\
+            \ (ATR) KO, au format XML SEDA."
+          headers:
+            X-Global-Execution-State:
+              description: État du workflow (COMPLETED)
+              schema:
+                type: string
+              style: simple
+            X-Global-Execution-Status:
+              description: Statut du workflow (FATAL)
+              schema:
+                type: string
+              style: simple
+            X-Request-Id:
+              description: Identifiant (GUID) de l'opération d'entrée
+              schema:
+                type: string
+              style: simple
+      summary: Envoyer un SIP déposé localement
+      tags:
+      - Ingest
+      x-codegen-request-body-name: localFile
+      x-vitam-permission: ingests:local:create
+  /ingest-external/v2/ingests/{operationId}/archive-transfer-reply:
+    get:
+      description: |-
+        Retourne en flux l'accusé de réception (ArchiveTransferReply SEDA, XML) d'une opération d'entrée.
+
+        Les erreurs propres à l'opération (400, 404, 412, 500) ont un corps VitamError JSON servi en application/octet-stream.
+      operationId: downloadArchiveTransferReply
+      parameters:
+      - description: "Identifiant (GUID) de l'opération d'entrée, retourné dans l'en-tê\
+          te X-Request-Id de l'envoi du SIP"
+        in: path
+        name: operationId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Accusé de réception
+        "400":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Identifiant d'opération invalide
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Opération d'entrée ou accusé de réception introuvable
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+            text/html:
+              schema:
+                type: string
+          description: "Requête refusée avant traitement (en-tête X-Tenant-Id absent\
+            \ ou non numérique : corps HTML ; contrôle de sûreté : corps VitamError\
+            \ JSON), ou requête rejetée par le service interne (corps VitamError JSON\
+            \ en application/octet-stream)"
+        "500":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne
+      summary: Télécharger l'accusé de réception (ATR)
+      tags:
+      - Ingest
+      x-vitam-permission: ingests:id:archivetransfertreply:read
+  /ingest-external/v2/ingests/{operationId}/manifest:
+    get:
+      description: |-
+        Retourne en flux le bordereau de transfert (manifest.xml SEDA) reçu dans le SIP d'une opération d'entrée.
+
+        Les erreurs propres à l'opération (400, 404, 412, 500) ont un corps VitamError JSON servi en application/octet-stream.
+      operationId: downloadManifest
+      parameters:
+      - description: "Identifiant (GUID) de l'opération d'entrée, retourné dans l'en-tê\
+          te X-Request-Id de l'envoi du SIP"
+        in: path
+        name: operationId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Bordereau de transfert
+        "400":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Identifiant d'opération invalide
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Opération d'entrée ou bordereau introuvable
+        "412":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+            text/html:
+              schema:
+                type: string
+          description: "Requête refusée avant traitement (en-tête X-Tenant-Id absent\
+            \ ou non numérique : corps HTML ; contrôle de sûreté : corps VitamError\
+            \ JSON), ou requête rejetée par le service interne (corps VitamError JSON\
+            \ en application/octet-stream)"
+        "500":
+          content:
+            application/octet-stream:
+              schema:
+                $ref: "#/components/schemas/VitamError"
+          description: Erreur interne
+      summary: Télécharger le bordereau de versement
+      tags:
+      - Ingest
+      x-vitam-permission: ingests:id:manifests:read
+components:
+  responses:
+    PreconditionFailed:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Requête refusée avant traitement : en-tête X-Tenant-Id absent ou non numérique (corps HTML), ou
+        en-têtes / paramètres rejetés par le contrôle de sûreté (corps VitamError JSON).
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/VitamError"
+        text/html:
+          schema:
+            type: string
+      description: |
+        Accès refusé. Tenant non déclaré sur la plateforme (corps HTML), ou contrôle de sécurité en
+        échec (corps VitamError JSON) : certificat inconnu ou révoqué, contexte inconnu ou inactif,
+        tenant ou contrat d'entrée non autorisé par le contexte, permission absente du profil de
+        sécurité, certificat personnel absent ou refusé.
+  schemas:
+    LocalFile:
+      type: object
+      properties:
+        path:
+          type: string
+    VitamError:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorObject"
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+    VitamErrorDetails:
+      type: object
+      properties:
+        args:
+          type: object
+          additionalProperties:
+            type: string
+        key:
+          type: string
+    VitamErrorObject:
+      type: object
+      properties:
+        code:
+          type: string
+        context:
+          type: string
+        description:
+          type: string
+        errorsDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/VitamErrorDetails"
+        httpCode:
+          type: integer
+          format: int32
+        message:
+          type: string
+        state:
+          type: string
+  securitySchemes:
+    personalCertificate:
+      description: |
+        Certificat personnel encodé en base64. Exigé uniquement si la configuration de sécurité de la
+        plateforme le requiert pour la permission de l'opération ; ignoré sinon.
+      in: header
+      name: X-Personal-Certificate
+      type: apiKey
+    tenant:
+      description: |
+        Tenant (entier). Absent ou non numérique : 412. Tenant non déclaré sur la plateforme ou non
+        autorisé par le contexte de sécurité : 401.
+      in: header
+      name: X-Tenant-Id
+      type: apiKey

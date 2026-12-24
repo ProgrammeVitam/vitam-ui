@@ -41,8 +41,8 @@ import fr.gouv.vitam.access.external.client.AccessExternalClient;
 import fr.gouv.vitam.access.external.client.AdminExternalClient;
 import fr.gouv.vitam.access.external.client.v2.AccessExternalClientV2;
 import fr.gouv.vitam.collect.external.client.CollectExternalClient;
-import fr.gouv.vitam.ingest.external.client.IngestExternalClient;
 import fr.gouv.vitamui.commons.api.application.AbstractContextConfiguration;
+import fr.gouv.vitamui.commons.vitam.ingest.client.VitamIngestClientFactory;
 import fr.gouv.vitamui.pastis.common.service.JsonFromPUA;
 import fr.gouv.vitamui.pastis.common.service.PuaFromJSON;
 import fr.gouv.vitamui.pastis.common.service.PuaPastisValidator;
@@ -68,8 +68,8 @@ class ApiPastisServerConfigTest extends AbstractContextConfiguration {
     @MockitoBean(name = "accessExternalClientV2")
     private AccessExternalClientV2 accessExternalClientV2;
 
-    @MockitoBean(name = "ingestExternalClient")
-    private IngestExternalClient ingestExternalClient;
+    @MockitoBean(name = "vitamIngestClientFactory")
+    private VitamIngestClientFactory vitamIngestClientFactory;
 
     @MockitoBean(name = "collectExternalClient")
     private CollectExternalClient collectExternalClient;

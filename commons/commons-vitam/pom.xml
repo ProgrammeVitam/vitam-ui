@@ -46,17 +46,17 @@
             <artifactId>commons-rest</artifactId>
         </dependency>
 
-        <!-- VITAM Access API -->
+        <!-- VITAM Ingest API: client generated from the Vitam OpenAPI specification -->
         <dependency>
-            <groupId>fr.gouv.vitam</groupId>
-            <artifactId>ingest-external-client</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>com.fasterxml.jackson.core</groupId>
-                    <artifactId>jackson-annotations</artifactId>
-                </exclusion>
-            </exclusions>
+            <groupId>fr.gouv.vitamui.commons</groupId>
+            <artifactId>commons-vitam-client</artifactId>
         </dependency>
+        <dependency>
+            <groupId>fr.gouv.vitamui.commons</groupId>
+            <artifactId>commons-vitam-ingest-client</artifactId>
+        </dependency>
+
+        <!-- VITAM Access API -->
         <dependency>
             <groupId>fr.gouv.vitam</groupId>
             <artifactId>access-external-client</artifactId>
