@@ -48,7 +48,12 @@ import {
 } from 'vitamui-library';
 import { firstValueFrom, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { ImportDialogParam, ReferentialImportInvalidFileError, ReferentialTypes } from './import-dialog-param.interface';
+import {
+  ImportDialogParam,
+  ReferentialImportInvalidFileError,
+  ReferentialImportRejectedByVitamError,
+  ReferentialTypes,
+} from './import-dialog-param.interface';
 import { form, FormField } from '@angular/forms/signals';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ReferentialImportService } from './referential-import.service';
@@ -101,10 +106,22 @@ export class ImportDialogComponent implements OnDestroy {
         },
         error: (error: unknown) => {
           this.isLoading.set(false);
-          if (error instanceof ReferentialImportInvalidFileError) {
+          if (error instanceof ReferentialImportRejectedByVitamError && this.dialogParams.rejectedMessage) {
+            // VITAM rejected the file after logging an operation: link to the operations log
+            this.snackBarService.open({
+              message: this.dialogParams.rejectedMessage,
+              icon: this.dialogParams.iconMessage,
+              buttons: [
+                {
+                  appId: ApplicationId.LOGBOOK_OPERATION_APP,
+                  label: 'SNACKBAR.VIEW_THE_OPERATIONS_LOG',
+                },
+              ],
+            });
+          } else if (error instanceof ReferentialImportInvalidFileError) {
             // The file was rejected before any operation was created: no link to the operations log
             this.snackBarService.open({
-              message: 'SNACKBAR.IMPORT_REFERENTIAL_INVALID_FILE',
+              message: this.dialogParams.invalidFileMessage ?? 'SNACKBAR.IMPORT_REFERENTIAL_INVALID_FILE',
               translateParams: { detail: error.detail },
               icon: this.dialogParams.iconMessage,
             });
@@ -168,9 +185,12 @@ export class ImportDialogComponent implements OnDestroy {
   }
 
   public enableCsvValidator() {
-    this.usesCsvValidator = [ReferentialTypes.ACCESS_CONTRACTS, ReferentialTypes.INGEST_CONTRACT, ReferentialTypes.SCHEMA_UNIT].includes(
-      this.dialogParams.referential,
-    );
+    this.usesCsvValidator = [
+      ReferentialTypes.ACCESS_CONTRACTS,
+      ReferentialTypes.INGEST_CONTRACT,
+      ReferentialTypes.SCHEMA_UNIT,
+      ReferentialTypes.SCHEMA_OBJECT_GROUP,
+    ].includes(this.dialogParams.referential);
   }
 
   ngOnDestroy() {

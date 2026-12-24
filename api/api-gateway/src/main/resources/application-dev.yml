@@ -179,6 +179,7 @@ spring:
                   /referential-api/ontology/**,
                   /referential-api/schemas/**,
                   /referential-api/schemas-unit/**,
+                  /referential-api/schemas-object-group/**,
                   /referential-api/profile/**,
                   /referential-api/search/**,
                   /referential-api/static/**,
@@ -225,6 +226,7 @@ spring:
                 - RewritePath=/referential-api/search/units(?<segment>.*),/units$\{segment}
                 - RewritePath=/referential-api/rule/(?<segment>.*),/referential/v1/rules/$\{segment}
                 - RewritePath=/referential-api/schemas-unit(?<segment>.*),/schemas-unit$\{segment}
+                - RewritePath=/referential-api/schemas-object-group(?<segment>.*),/schemas-object-group$\{segment}
                 - RewritePath=/referential-api/schemas(?<segment>.*),/schemas$\{segment}
                 - RewritePath=/referential-api/static(?<segment>.*),$\{segment}
                 - RewritePath=/referential-api(?<segment>.*),/referential/v1$\{segment}

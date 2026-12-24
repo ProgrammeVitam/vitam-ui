@@ -39,7 +39,11 @@ import { TestBed } from '@angular/core/testing';
 import { ENVIRONMENT, InjectorModule, LoggerModule } from 'vitamui-library';
 import { environment } from '../../../environments/environment';
 import { ReferentialImportService } from './referential-import.service';
-import { ReferentialImportInvalidFileError, ReferentialTypes } from './import-dialog-param.interface';
+import {
+  ReferentialImportInvalidFileError,
+  ReferentialImportRejectedByVitamError,
+  ReferentialTypes,
+} from './import-dialog-param.interface';
 import { firstValueFrom } from 'rxjs';
 
 describe('ReferentialImportService', () => {
@@ -71,6 +75,73 @@ describe('ReferentialImportService', () => {
 
       await expect(result).rejects.toEqual(new ReferentialImportInvalidFileError(detail));
     });
+
+    describe('rejection by VITAM', () => {
+      const schemaFile = new File(['Path;Cardinality'], 'schema.csv');
+      const badRequest = (body: string) =>
+        TestBed.inject(HttpTestingController)
+          .expectOne('/fake-api/schemas-object-group/import')
+          .flush(body, { status: 400, statusText: 'Bad Request' });
+
+      it('should map a 400 carrying the VITAM rejection code to a ReferentialImportRejectedByVitamError', async () => {
+        const service = TestBed.inject(ReferentialImportService);
+
+        const result = firstValueFrom(service.importReferential(ReferentialTypes.SCHEMA_OBJECT_GROUP, schemaFile));
+        badRequest(
+          JSON.stringify({
+            status: 400,
+            message: 'The CSV file has been rejected by vitam',
+            args: [JSON.stringify({ error: 'REJECT_BY_VITAM_CHECK_LOGBOOK_OPERATION_APP' })],
+          }),
+        );
+
+        const error = await result.catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ReferentialImportRejectedByVitamError);
+        expect(error).toBeInstanceOf(ReferentialImportInvalidFileError);
+        expect((error as ReferentialImportRejectedByVitamError).detail).toBe('The CSV file has been rejected by vitam');
+      });
+
+      it.each([
+        ['other args', JSON.stringify({ status: 400, message: 'Bad CSV', args: [JSON.stringify({ error: 'FILE_IS_EMPTY' })] })],
+        ['no args', JSON.stringify({ status: 400, message: 'Bad CSV' })],
+        ['unreadable args', JSON.stringify({ status: 400, message: 'Bad CSV', args: ['not json'] })],
+        ['an unreadable body', 'Bad CSV'],
+      ])('should keep the current ReferentialImportInvalidFileError for a 400 with %s', async (_label, body) => {
+        const service = TestBed.inject(ReferentialImportService);
+
+        const result = firstValueFrom(service.importReferential(ReferentialTypes.SCHEMA_OBJECT_GROUP, schemaFile));
+        badRequest(body);
+
+        const error = await result.catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ReferentialImportInvalidFileError);
+        expect(error).not.toBeInstanceOf(ReferentialImportRejectedByVitamError);
+        expect((error as ReferentialImportInvalidFileError).detail).toBe('Bad CSV');
+      });
+    });
+
+    it.each([ReferentialTypes.ONTOLOGY, ReferentialTypes.SCHEMA_UNIT])(
+      'should give the %s import the same error message as before for a 400, with or without the VITAM rejection code',
+      async (referential) => {
+        const service = TestBed.inject(ReferentialImportService);
+        const detail = 'Vitam Bad request error';
+
+        const result = firstValueFrom(service.importReferential(referential, file));
+        TestBed.inject(HttpTestingController)
+          .expectOne(`/fake-api/${referential}/import`)
+          .flush(
+            JSON.stringify({
+              status: 400,
+              message: detail,
+              args: [JSON.stringify({ error: 'REJECT_BY_VITAM_CHECK_LOGBOOK_OPERATION_APP' })],
+            }),
+            { status: 400, statusText: 'Bad Request' },
+          );
+
+        const error = await result.catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(ReferentialImportInvalidFileError);
+        expect((error as ReferentialImportInvalidFileError).detail).toBe(detail);
+      },
+    );
 
     it('should propagate other HTTP errors unchanged', async () => {
       const service = TestBed.inject(ReferentialImportService);

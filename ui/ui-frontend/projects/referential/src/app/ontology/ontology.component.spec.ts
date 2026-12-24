@@ -38,12 +38,14 @@ import { Component, NO_ERRORS_SCHEMA, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { InjectorModule, LoggerModule, SchemaService, SecurityService, StartupService } from 'vitamui-library';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { FileTypes, InjectorModule, LoggerModule, Role, SchemaService, SecurityService, StartupService } from 'vitamui-library';
 import { VitamUICommonTestModule } from 'vitamui-library/testing';
 
 import { OntologyComponent } from './ontology.component';
 import { OntologyService } from './ontology.service';
-import { EMPTY } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
+import { ImportDialogParam, ReferentialTypes } from '../shared/import-dialog/import-dialog-param.interface';
 
 @Component({
   selector: 'app-ontology-preview',
@@ -64,8 +66,10 @@ class OntologyListStub {}
 describe('OntologyComponent', () => {
   let component: OntologyComponent;
   let fixture: ComponentFixture<OntologyComponent>;
+  let hasRole: (_appId: string, role: string) => boolean;
 
   beforeEach(async () => {
+    hasRole = () => true;
     await TestBed.configureTestingModule({
       imports: [
         VitamUICommonTestModule,
@@ -85,7 +89,7 @@ describe('OntologyComponent', () => {
         {
           provide: SecurityService,
           useValue: {
-            hasRole: () => true,
+            hasRole: (appId: string, role: string) => hasRole(appId, role),
           },
         },
       ],
@@ -100,5 +104,91 @@ describe('OntologyComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('import menu', () => {
+    async function openMenu(): Promise<HTMLButtonElement[]> {
+      fixture.nativeElement.querySelector('vitamui-menu-button button').click();
+      await fixture.whenStable();
+      const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+      return Array.from(overlay.querySelectorAll<HTMLButtonElement>('button[mat-menu-item]:not(.menu-cancel-button)'));
+    }
+
+    it('should list the unit, object group and ontology imports in this order', async () => {
+      const items = await openMenu();
+
+      expect(items.map((item) => item.textContent.trim())).toEqual([
+        'ONTOLOGY.HOME.IMPORT_SCHEMA',
+        'ONTOLOGY.HOME.IMPORT_OBJECT_GROUP_SCHEMA',
+        'ONTOLOGY.HOME.IMPORT_ONTOLOGY',
+      ]);
+    });
+
+    it('should disable the unit and object group imports without the import schemas role', async () => {
+      hasRole = (_appId, role) => role !== Role.ROLE_IMPORT_SCHEMAS;
+      fixture = TestBed.createComponent(OntologyComponent);
+      fixture.detectChanges();
+
+      const [unitItem, objectGroupItem] = await openMenu();
+
+      expect(unitItem.disabled).toBe(true);
+      expect(objectGroupItem.disabled).toBe(true);
+    });
+  });
+
+  describe('import dialogs', () => {
+    let openedParams: () => ImportDialogParam;
+
+    beforeEach(() => {
+      const open = vi.spyOn(component.dialog, 'open').mockReturnValue({ afterClosed: () => of(undefined) } as any);
+      openedParams = () => open.mock.calls[0][1].data as ImportDialogParam;
+    });
+
+    it('should open the unit schema import with its title and drop zone message', () => {
+      component.openSchemaImportDialog();
+
+      expect(openedParams()).toEqual({
+        title: 'IMPORT_DIALOG.SCHEMA_TITLE',
+        subtitle: 'IMPORT_DIALOG.SCHEMA_SUBTITLE',
+        allowedFiles: [FileTypes.CSV],
+        fileFormatDetailInfo: 'IMPORT_DIALOG.SCHEMA_FORMAT_CSV',
+        referential: ReferentialTypes.SCHEMA_UNIT,
+        successMessage: 'SNACKBAR.IMPORT_REFERENTIAL_SUCCESSED',
+        errorMessage: 'SNACKBAR.IMPORT_REFERENTIAL_FAILED',
+        iconMessage: 'vitamui-icon-ontologie',
+      });
+    });
+
+    it('should keep the ontology import parameters unchanged', () => {
+      component.openOntologyImportDialog();
+
+      expect(openedParams()).toEqual({
+        title: 'IMPORT_DIALOG.ONTOLOGY_TITLE',
+        subtitle: 'IMPORT_DIALOG.ONTOLOGY_SUBTITLE',
+        allowedFiles: [FileTypes.JSON],
+        fileFormatDetailInfo: 'IMPORT_DIALOG.ONTOLOGY_FORMAT_JSON',
+        referential: ReferentialTypes.ONTOLOGY,
+        successMessage: 'SNACKBAR.IMPORT_REFERENTIAL_SUCCESSED',
+        errorMessage: 'SNACKBAR.IMPORT_REFERENTIAL_FAILED',
+        iconMessage: 'vitamui-icon-ontologie',
+      });
+    });
+
+    it('should open the object group schema import with its own labels and banners, without icon', () => {
+      component.openObjectGroupSchemaImportDialog();
+
+      expect(openedParams()).toEqual({
+        title: 'IMPORT_DIALOG.OBJECT_GROUP_SCHEMA_TITLE',
+        subtitle: 'IMPORT_DIALOG.OBJECT_GROUP_SCHEMA_SUBTITLE',
+        allowedFiles: [FileTypes.CSV],
+        fileFormatDetailInfo: 'IMPORT_DIALOG.SCHEMA_FORMAT_CSV',
+        referential: ReferentialTypes.SCHEMA_OBJECT_GROUP,
+        successMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_SUCCEEDED',
+        errorMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_FAILED',
+        rejectedMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_FAILED',
+        invalidFileMessage: 'SNACKBAR.IMPORT_OBJECT_GROUP_SCHEMA_INVALID_FILE',
+        iconMessage: undefined,
+      });
+    });
   });
 });
