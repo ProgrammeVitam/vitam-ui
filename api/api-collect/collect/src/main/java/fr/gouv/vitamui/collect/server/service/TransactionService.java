@@ -275,7 +275,7 @@ public class TransactionService {
             final List<JsonNode> results = okResponse.getResults();
             List<TransactionDto> transactionDtos = new ArrayList<>();
             for (JsonNode result : results) {
-                transactionDtos.add(mapper.treeToValue(result, TransactionDto.class));
+                transactionDtos.add(JsonHandler.getFromJsonNode(result, TransactionDto.class));
             }
 
             final List<Boolean> finalAutomaticIngestValues = automaticIngestValues;
@@ -310,7 +310,7 @@ public class TransactionService {
         } catch (VitamClientException e) {
             LOGGER.debug(UNABLE_TO_RETRIEVE_TRANSACTIONS, e);
             throw new InternalServerException(UNABLE_TO_RETRIEVE_TRANSACTIONS, e);
-        } catch (JsonProcessingException e) {
+        } catch (JsonProcessingException | InvalidParseOperationException e) {
             LOGGER.debug(UNABLE_TO_PROCESS_RESPONSE, e);
             throw new InternalServerException(UNABLE_TO_PROCESS_RESPONSE, e);
         }

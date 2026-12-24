@@ -32,6 +32,7 @@ package fr.gouv.vitamui.collect.server.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import fr.gouv.vitam.collect.common.dto.TransactionDto;
 import fr.gouv.vitam.collect.common.enums.TransactionValidationMode;
 import fr.gouv.vitam.common.client.VitamContext;
@@ -546,6 +547,39 @@ class TransactionServiceTest {
         // they are still displayed in the list above until purged.
         assertEquals(4, result.getValues().size());
         assertEquals(1, result.getTotalElements());
+    }
+
+    @Test
+    void shouldIgnoreUnknownFieldsWhenDeserializingTransactionsFromVitam()
+        throws VitamClientException, JsonProcessingException, InvalidParseOperationException {
+        // GIVEN: Vitam's TransactionDto evolves independently of this client (bug #17303: Vitam started
+        // returning a field this client's Vitam dependency didn't know yet, causing a 500 on every search)
+        when(externalParametersService.retrieveAccessContract()).thenReturn(
+            new AccessContractModel().setEveryOriginatingAgency(true)
+        );
+        ObjectNode transactionWithUnknownField = (ObjectNode) JsonHandler.toJsonNode(
+            buildTransactionDto("OPEN", "OPEN", false)
+        );
+        transactionWithUnknownField.put("SomeFutureVitamField", "unexpected-value");
+
+        RequestResponseOK<JsonNode> fakeResponse = new RequestResponseOK<JsonNode>()
+            .setHttpCode(200)
+            .addAllResults(List.of(transactionWithUnknownField));
+        when(collectService.searchTransactions(any(), any())).thenReturn(fakeResponse);
+
+        // WHEN
+        PaginatedValuesDto<CollectTransactionDto> result = transactionService.searchTransactionsPaginated(
+            0,
+            10,
+            Optional.empty(),
+            Optional.empty(),
+            Optional.empty(),
+            vitamContext
+        );
+
+        // THEN: the unknown field is ignored rather than causing an InternalServerException
+        assertEquals(1, result.getValues().size());
+        assertEquals("OPEN", result.getValues().iterator().next().getId());
     }
 
     @Test
