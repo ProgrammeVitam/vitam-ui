@@ -42,6 +42,7 @@ import {
   AccessContractService,
   ArchiveUnitModule,
   DescriptionLevel,
+  ObjectMetadataViewerComponent,
   PipesModule,
   qualifiersToVersionsWithQualifier,
   TenantSelectionService,
@@ -60,7 +61,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   selector: 'app-archive-unit-objects-details-tab',
   templateUrl: './archive-unit-objects-details-tab.component.html',
   styleUrls: ['./archive-unit-objects-details-tab.component.scss'],
-  imports: [ArchiveUnitModule, NgClass, TooltipDirective, PipesModule, TranslatePipe],
+  imports: [ArchiveUnitModule, ObjectMetadataViewerComponent, NgClass, TooltipDirective, PipesModule, TranslatePipe],
 })
 export class ArchiveUnitObjectsDetailsTabComponent implements OnChanges, OnInit, OnDestroy {
   private readonly archiveService = inject(ArchiveService);

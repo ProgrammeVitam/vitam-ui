@@ -57,4 +57,15 @@ describe('DisplayRuleHelperService', () => {
       expect(service.convertDataPathToSchemaPath('Signature[0].Signer[0].Activity')).toEqual('Signature.Signer.Activity');
     });
   });
+
+  describe('toDisplayRule', () => {
+    it.each([
+      ['a primitive', 'value', { columns: 1, size: 'small' }],
+      ['a primitive list', ['value1', 'value2'], { columns: 1, size: 'small' }],
+      ['a group', { key: 'value' }, { columns: 2, size: 'medium' }],
+      ['a group list', [{ key: 'value' }], { columns: 2, size: 'medium' }],
+    ])('should compute the default layout of %s', (_, data, expectedLayout) => {
+      expect(service.toDisplayRule(data).ui.layout).toEqual(expectedLayout);
+    });
+  });
 });

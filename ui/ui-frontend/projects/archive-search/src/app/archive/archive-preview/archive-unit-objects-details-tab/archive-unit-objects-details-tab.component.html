@@ -280,6 +280,9 @@
                 <div class="row-separator"></div>
               </div>
             }
+            @if (versionWithQualifier.Metadata) {
+              <vitamui-common-object-metadata-viewer [metadata]="versionWithQualifier.Metadata"></vitamui-common-object-metadata-viewer>
+            }
             <div class="object-details-group download-object">
               <button
                 class="btn primary download-btn"
