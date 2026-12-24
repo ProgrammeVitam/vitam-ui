@@ -36,7 +36,7 @@
  */
 import { HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { IngestApiService } from '../api/ingest-api.service';
 import { IngestInfo, IngestList, IngestUploadStatus } from './ingest-list';
@@ -83,7 +83,7 @@ export class UploadService {
     fileName: string,
     type: IngestType,
     callback?: (operationId: string) => any,
-  ): Observable<IngestList> {
+  ): void {
     let progressPercent = 0;
     this.addNewUploadFile(fileName, new IngestInfo(fileName, file.size, 0, IngestUploadStatus.WIP));
     this.ingestApiService.uploadStreaming(tenantIdentifier, type, 'RESUME', file, fileName).subscribe(
@@ -106,6 +106,5 @@ export class UploadService {
         console.log('ERROR: ', error);
       },
     );
-    return this.uploadStatus;
   }
 }

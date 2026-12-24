@@ -82,11 +82,7 @@
               [value]="node.item"
               (onSelectionChange)="leafItemSelectionToggle($event, node)"
             >
-              <span
-                [innerHTML]="getDisplayValue()(node.item) | highlight: searchText"
-                vitamuiCommonEllipsis
-                [isToolTipOnMouseEnter]="true"
-              ></span>
+              <span [innerHTML]="getDisplayValue()(node.item) | highlight: searchText" vitamuiCommonEllipsis></span>
             </mat-option>
             <mat-divider></mat-divider>
           }
@@ -111,11 +107,7 @@
                 class="vitamui-icon"
                 [ngClass]="treeControl.isExpanded(node) ? 'vitamui-icon-chevron-down' : 'vitamui-icon-chevron-right'"
               ></i>
-              <span
-                [innerHTML]="getDisplayValue()(node.item) | highlight: searchText"
-                vitamuiCommonEllipsis
-                [isToolTipOnMouseEnter]="true"
-              ></span>
+              <span [innerHTML]="getDisplayValue()(node.item) | highlight: searchText" vitamuiCommonEllipsis></span>
             </mat-option>
             <mat-divider></mat-divider>
           }

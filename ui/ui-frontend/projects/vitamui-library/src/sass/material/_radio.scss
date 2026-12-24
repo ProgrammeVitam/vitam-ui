@@ -82,3 +82,54 @@ mat-radio-group mat-radio-button + *:not(mat-radio-button) {
     }
   }
 }
+
+// Stacks vitamui-radio-card options full-width within a mat-radio-group (use together with gap-*),
+// and draws the card border/background around the whole mat-radio-button (radio + vitamui-radio-card),
+// driven by Material's own checked/disabled state so vitamui-radio-card doesn't need to track it itself.
+mat-radio-group.vitamui-radio-cards {
+  mat-radio-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px;
+    border: 1px solid var(--vitamui-grey-400);
+    border-radius: 10px;
+
+    // :focus-visible rather than :focus-within, so the outline only shows up for keyboard
+    // navigation, not for a mouse click (which already gets the checked card's purple border).
+    &:has(:focus-visible) {
+      outline: 2px solid var(--vitamui-primary);
+      outline-offset: 2px;
+    }
+
+    // The mat-internal-form-field wrapper (radio + label) is inline-flex, so it only takes the
+    // width of its content: stretch it to the card's full width so the label below can actually
+    // grow into the right-hand padding.
+    .mat-internal-form-field {
+      width: 100%;
+    }
+
+    // Extends the label's hit area into the card's own padding (top, right, bottom) so clicking
+    // anywhere on the card selects its radio button, not just its text. The compensating padding
+    // keeps the visible text where it was. The left side is left alone: a negative margin there
+    // would move the label's hit area over the radio dot itself.
+    .mdc-label {
+      flex: 1 1 auto;
+      margin: -20px -20px -20px 0;
+      padding: 20px 20px 20px 10px;
+    }
+
+    &.mat-mdc-radio-checked {
+      border-color: var(--vitamui-primary);
+      background-color: var(--vitamui-primary-50);
+
+      .vitamui-radio-card-title {
+        color: var(--vitamui-primary);
+      }
+    }
+
+    &.mat-mdc-radio-disabled {
+      background-color: var(--vitamui-grey-200);
+    }
+  }
+}

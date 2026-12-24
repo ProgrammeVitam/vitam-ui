@@ -13,4 +13,9 @@
   top: $header-height;
   overflow-y: scroll;
   height: calc(100% - #{$header-height});
+
+  &.full-page {
+    top: 0;
+    height: 100%;
+  }
 }

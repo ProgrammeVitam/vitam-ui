@@ -1,0 +1,30 @@
+<h2>Radio cards</h2>
+
+<p>
+  <code>vitamui-radio-card</code> renders the heading and description of a <code>mat-radio-button</code>, styled as a full-width card. Place
+  a <code>mat-radio-button</code> directly inside the <code>mat-radio-group</code> (not the card) so Material keeps tracking it, with
+  <code>vitamui-radio-card</code> as its content, and add the <code>vitamui-radio-cards</code> class on the group (combined with a
+  <code>gap-*</code> utility class) to stack the cards. The card's border and background follow the radio button's own checked/disabled
+  state.
+</p>
+
+<mat-radio-group class="gap-4 vitamui-radio-cards" [value]="value" (change)="value = $event.value">
+  <mat-radio-button [value]="1">
+    <vitamui-radio-card
+      heading="Créer directement une transaction et son projet associé (parcours simplifié)"
+      description="Charger des archives en créant directement la transaction et son projet associé"
+    ></vitamui-radio-card>
+  </mat-radio-button>
+  <mat-radio-button [value]="2">
+    <vitamui-radio-card
+      heading="Créer un projet de versement manuel multi-transactions"
+      description="Définir au sein d'un projet de versement manuel, la structure commune à appliquer sur les transactions"
+    ></vitamui-radio-card>
+  </mat-radio-button>
+  <mat-radio-button [value]="3" [disabled]="true">
+    <vitamui-radio-card
+      heading="Créer un projet de versement de flux automatique"
+      description="Configurer la structure commune à appliquer systématiquement à toutes les transactions d'un projet de versement de flux automatique"
+    ></vitamui-radio-card>
+  </mat-radio-button>
+</mat-radio-group>

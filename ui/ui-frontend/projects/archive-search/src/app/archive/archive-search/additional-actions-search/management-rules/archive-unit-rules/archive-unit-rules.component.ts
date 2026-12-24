@@ -36,9 +36,15 @@
  */
 import { Component, inject, OnDestroy, input } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
-import { ManagementRulesSharedDataService } from '../../../../../core/management-rules-shared-data.service';
-import { ActionsRules, ManagementRules, RuleAction, RuleActionsEnum, RuleCategoryAction } from '../../../../models/ruleAction.interface';
-import { Rule } from 'vitamui-library';
+import {
+  Rule,
+  ManagementRulesSharedDataService,
+  ActionsRules,
+  ManagementRules,
+  RuleAction,
+  RuleActionsEnum,
+  RuleCategoryAction,
+} from 'vitamui-library';
 import { AddManagementRulesComponent } from './add-management-rules/add-management-rules.component';
 import { DeleteUnitRulesComponent } from './delete-unit-rules/delete-unit-rules.component';
 import { AddUpdatePropertyComponent } from './add-update-property/add-update-property.component';

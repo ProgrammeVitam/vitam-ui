@@ -219,6 +219,17 @@ describe('VitamuiInputComponent', () => {
       expect(hostFixture.nativeElement.querySelectorAll('vitamui-form-error').length).toEqual(1);
     });
 
+    it('should set the ng-invalid and ng-touched classes used by the error style once touched', async () => {
+      const element: HTMLElement = hostFixture.nativeElement.querySelector('vitamui-input');
+      expect(element.classList).toContain('ng-invalid');
+      expect(element.classList).not.toContain('ng-touched');
+
+      hostFixture.nativeElement.querySelector('input').dispatchEvent(new Event('blur'));
+      await hostFixture.whenStable();
+
+      expect(element.classList).toContain('ng-touched');
+    });
+
     it('should display the value set on the field', async () => {
       host.testForm.name().value.set('xyz');
       await hostFixture.whenStable();

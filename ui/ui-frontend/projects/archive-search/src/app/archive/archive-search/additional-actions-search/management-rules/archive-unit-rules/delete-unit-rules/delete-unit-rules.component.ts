@@ -40,7 +40,6 @@ import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatDialog, MatDialogActions, MatDialogClose } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { cloneDeep } from 'lodash-es';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { Observable, Subscription } from 'rxjs';
 import { debounceTime, filter, map, skip } from 'rxjs/operators';
 import {
@@ -56,11 +55,15 @@ import {
   SelectComponent,
   VitamTenantConfigService,
   VitamuiSelectOptions,
+  ArchiveSearchConstsEnum,
+  ManagementRules,
+  RuleAction,
+  RuleActionsEnum,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
 import { ArchiveService } from '../../../../../archive.service';
 import { UpdateUnitManagementRuleService } from '../../../../../common-services/update-unit-management-rule.service';
-import { ArchiveSearchConstsEnum } from '../../../../../models/archive-search-consts-enum';
-import { ManagementRules, RuleAction, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { ManagementRulesValidatorService } from '../../../../../validators/management-rules-validator.service';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 

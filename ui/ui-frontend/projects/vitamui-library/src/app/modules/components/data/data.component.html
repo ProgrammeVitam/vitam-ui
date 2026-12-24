@@ -14,7 +14,13 @@
   </ul>
 } @else {
   <div>
-    <span class="text medium" [class]="valueCss()" [vitamuiTooltip]="valueTooltip()" [outline]="true" vitamuiTooltipClass="secondary">
+    <span
+      class="text medium w-fit-content"
+      [class]="valueCss()"
+      [vitamuiTooltip]="valueTooltip()"
+      [outline]="true"
+      vitamuiTooltipClass="secondary"
+    >
       @if (valueUrl()) {
         <a [href]="valueUrl()">{{ currentValue | empty }}</a>
       } @else {

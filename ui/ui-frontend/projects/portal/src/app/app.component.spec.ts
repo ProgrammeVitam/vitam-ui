@@ -37,8 +37,8 @@
 /* eslint-disable @angular-eslint/component-selector */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, of } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { EMPTY, of, Subject } from 'rxjs';
 import { AuthService, ENVIRONMENT, InjectorModule, LoggerModule, StartupService } from 'vitamui-library';
 import { VitamUICommonTestModule } from 'vitamui-library/testing';
 import { environment } from './../environments/environment.prod';
@@ -54,6 +54,9 @@ import { AppComponent } from './app.component';
 class RouterOutletStubComponent {}
 
 describe('AppComponent', () => {
+  const routerEvents = new Subject<unknown>();
+  const routerState: { snapshot: { root: { data: object; firstChild: object } } } = { snapshot: { root: { data: {}, firstChild: null } } };
+
   beforeEach(async () => {
     const startupServiceStub = {
       configurationLoaded: () => true,
@@ -80,7 +83,8 @@ describe('AppComponent', () => {
           provide: Router,
           useValue: {
             navigate: () => {},
-            events: of(),
+            events: routerEvents,
+            routerState,
           },
         },
         { provide: ENVIRONMENT, useValue: environment },
@@ -104,5 +108,18 @@ describe('AppComponent', () => {
     const title = fixture.componentInstance.title;
     console.log('Title App: ', title);
     expect(title).toEqual('Portal App');
+  });
+
+  it('should display a full page without the header and the footer', () => {
+    const app = TestBed.createComponent(AppComponent).componentInstance;
+    expect(app.fullPage()).toBe(false);
+
+    routerState.snapshot.root.firstChild = { data: { fullPage: true }, firstChild: null };
+    routerEvents.next(new NavigationEnd(1, '/pastis/tenant/1/sedaview', '/pastis/tenant/1/sedaview'));
+    expect(app.fullPage()).toBe(true);
+
+    routerState.snapshot.root.firstChild = { data: {}, firstChild: null };
+    routerEvents.next(new NavigationEnd(2, '/pastis/tenant/1', '/pastis/tenant/1'));
+    expect(app.fullPage()).toBe(false);
   });
 });

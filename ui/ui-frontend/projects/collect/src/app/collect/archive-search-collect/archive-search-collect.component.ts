@@ -111,12 +111,15 @@ import {
   VitamuiSupHeaderComponent,
   VitamuiTitleBreadcrumbComponent,
   WAITING_RECALCULATE,
+  SearchCriteriaSaverComponent,
+  ArchiveFacetsService,
+  ArchiveSharedDataService,
+  SearchCriteriaListComponent,
+  ArchiveSearchRulesFacetsComponent,
+  APP_ROUTE_PREFIX,
 } from 'vitamui-library';
 import { ArchiveCollectService } from './archive-collect.service';
-import { SearchCriteriaSaverComponent } from './archive-search-criteria/components/search-criteria-saver/search-criteria-saver.component';
-import { ArchiveFacetsService } from './archive-search-criteria/services/archive-facets.service';
 import { ArchiveSearchHelperService } from './archive-search-criteria/services/archive-search-helper.service';
-import { ArchiveSharedDataService } from '../core/archive-shared-data.service';
 import { UpdateUnitsMetadataComponent } from './update-units-metadata/update-units-metadata.component';
 import { AddUnitsComponent } from './add-units/add-units.component';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -130,9 +133,7 @@ import { ArchivePreviewComponent } from './archive-preview/archive-preview.compo
 import { TitleAndDescriptionCriteriaSearchCollectComponent } from './archive-search-criteria/components/title-and-description-criteria-search-collect/title-and-description-criteria-search-collect.component';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { CriteriaSearchComponent } from './archive-search-criteria/components/criteria-search/criteria-search.component';
-import { SearchCriteriaListComponent } from './archive-search-criteria/components/search-criteria-list/search-criteria-list.component';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { ArchiveSearchRulesFacetsComponent } from './archive-search-criteria/components/archive-search-rules-facets/archive-search-rules-facets.component';
 import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { SimpleCriteriaSearchComponent } from './archive-search-criteria/components/simple-criteria-search/simple-criteria-search.component';
 import {
@@ -231,6 +232,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
   private readonly vitamConfigurationService = inject(VitamTenantConfigService);
   private readonly sipImportTrackingService = inject(SipImportTrackingService);
   private readonly startupService = inject(StartupService);
+  private readonly routePrefix = inject(APP_ROUTE_PREFIX);
 
   private readonly nonSortableFields: string[] = (this.startupService.getConfigObjectValue('NON_SORTABLE_FIELDS') || {})['Unit'] || [];
 
@@ -341,7 +343,11 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
 
     this.subscriptions.add(
       this.archiveSharedDataService.getNodes().subscribe((node) => {
-        if (node && node.id && !node.checked) {
+        // No node selected yet
+        if (!node) {
+          return;
+        }
+        if (node.id && !node.checked) {
           node.count = null;
           if (node.id === ORPHANS_NODE_ID) {
             this.removeCriteria(ORPHANS_NODE_ID, { id: 'position', value: ORPHANS_NODE_ID }, true);
@@ -485,7 +491,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
                 map((project) => {
                   return {
                     label: project.messageIdentifier,
-                    redirectUrl: `collect/transactions/${projectId}`,
+                    redirectUrl: `${this.routePrefix}/collect/transactions/${projectId}`,
                   };
                 }),
               ),
@@ -980,6 +986,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       criteria.valueTranslated,
       criteria.dataType,
       false,
+      criteria.keyLabel,
     );
   }
 
@@ -1319,7 +1326,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     setTimeout(() => this.applySearchCriteriaHistory(event));
   }
 
-  private applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
+  private async applySearchCriteriaHistory(storedSearchCriteriaHistory: SearchCriteriaHistory) {
     // TODO : to uncomment when filing will be available
     // this.setFilingHoldingScheme();
     // this.checkAllNodes(false);
@@ -1327,7 +1334,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     // Collect all criteria to update URL at once
     const criteriaToAddToUrl: any[] = [];
 
-    storedSearchCriteriaHistory.searchCriteriaList.forEach((criteria: SearchCriteriaEltements) => {
+    for (const criteria of storedSearchCriteriaHistory.searchCriteriaList) {
       this.fillTreeNodeAsSearchCriteriaHistory(criteria);
 
       const categoryName = typeof criteria.category === 'string' ? criteria.category : SearchCriteriaTypeEnum[criteria.category];
@@ -1337,6 +1344,9 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       if (isRuleCategory) {
         this.addCriteriaCategory(categoryName);
       }
+
+      // Not persisted with the saved search (depends on the current UI language): recomputed on every restore.
+      const keyLabel = await this.searchCriteriaService.getExternalKeyLabel(criteria.criteria).catch((): undefined => undefined);
 
       criteria.values.forEach((value) => {
         const isWaitingRecalculateCriteria =
@@ -1358,6 +1368,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
           criteria.valueTranslated,
           criteria.dataType,
           false,
+          keyLabel,
         );
 
         criteriaToAddToUrl.push({
@@ -1369,9 +1380,10 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
           category,
           valueTranslated: criteria.valueTranslated,
           dataType: criteria.dataType,
+          keyLabel,
         });
       });
-    });
+    }
 
     // Update URL with all restored criteria at once
     if (criteriaToAddToUrl.length > 0) {
@@ -1543,6 +1555,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
     valueTranslated: boolean,
     dataType: string,
     emit: boolean,
+    keyLabel?: string,
   ) {
     this.archiveHelperService.addCriteria(
       this.searchCriterias,
@@ -1557,6 +1570,7 @@ export class ArchiveSearchCollectComponent extends SidenavPage<any> implements O
       valueTranslated,
       dataType,
       emit,
+      keyLabel,
     );
     // The helper mutates the keys array in place: publish a new reference so zoneless change detection re-renders the chips.
     this.searchCriteriaKeys.set([...this.searchCriteriaKeys()]);

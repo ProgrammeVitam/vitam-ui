@@ -38,7 +38,6 @@ import { Component, inject, OnDestroy, OnInit, signal, TemplateRef, input, outpu
 import { toObservable } from '@angular/core/rxjs-interop';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatDialog, MatDialogActions, MatDialogClose } from '@angular/material/dialog';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { Observable, Subscription } from 'rxjs';
 import { debounceTime, filter, map, skip } from 'rxjs/operators';
 import {
@@ -50,9 +49,13 @@ import {
   SearchCriteriaDto,
   SelectComponent,
   VitamuiSelectOptions,
+  ArchiveSearchConstsEnum,
+  ManagementRules,
+  RuleAction,
+  RuleActionsEnum,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSearchConstsEnum } from '../../../../../models/archive-search-consts-enum';
-import { ManagementRules, RuleAction, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { ManagementRulesValidatorService } from '../../../../../validators/management-rules-validator.service';
 import { TranslatePipe } from '@ngx-translate/core';
 

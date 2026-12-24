@@ -154,18 +154,15 @@
                         <button
                           (click)="editProfile(element)"
                           class="btn btn-circle primary mr-3"
+                          [vitamuiTooltip]="'PROFILE.LIST_PROFILE.MODIFIER_PROFIL_TOOLTIP' | translate"
+                          vitamuiTooltipPosition="TOP"
                           [disabled]="
                             ((!element.controlSchema || element.controlSchema === '{}') && element.type === 'PUA') ||
                             (!element.path && element.type === 'PA') ||
                             element.status === 'INACTIVE'
                           "
                         >
-                          <i
-                            [style.fontSize.px]="25"
-                            class="vitamui-icon vitamui-icon-edit"
-                            [vitamuiTooltip]="'PROFILE.LIST_PROFILE.MODIFIER_PROFIL_TOOLTIP' | translate"
-                            vitamuiTooltipPosition="TOP"
-                          ></i>
+                          <i [style.fontSize.px]="25" class="vitamui-icon vitamui-icon-edit"></i>
                         </button>
                         @if (!isStandalone) {
                           <button

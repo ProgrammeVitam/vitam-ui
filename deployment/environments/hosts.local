@@ -30,40 +30,10 @@ localhost
 ################################################################################
 # INFO: Multi-instanciation of hosts on [zone_vitamui_ui] are properly managed only with reverse: nginx
 [zone_vitamui_ui:children]
-hosts_ui_identity
-hosts_ui_portal
-hosts_ui_ingest
-hosts_ui_archive_search
-hosts_ui_collect
-hosts_ui_referential
-hosts_ui_pastis
+hosts_ui
 hosts_ui_design_system
 
-[hosts_ui_identity]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_ingest]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_archive_search]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_collect]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_referential]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_portal]
-# EDIT: Mandatory
-localhost
-
-[hosts_ui_pastis]
+[hosts_ui]
 # EDIT: Mandatory
 localhost
 

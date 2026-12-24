@@ -52,11 +52,11 @@ import {
   SearchCriteriaTypeEnum,
   Unit,
   UnitType,
+  ArchiveSharedDataService,
+  NodeData,
+  ClassificationTreeComponent,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
 import { ArchiveService } from '../archive.service';
-import { NodeData } from '../models/nodedata.interface';
-import { ClassificationTreeComponent } from './classification-tree/classification-tree.component';
 import { LeavesTreeComponent } from './leaves-tree/leaves-tree.component';
 import { CommonModule } from '@angular/common';
 

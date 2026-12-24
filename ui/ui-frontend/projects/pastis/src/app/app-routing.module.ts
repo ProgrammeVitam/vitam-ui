@@ -36,53 +36,25 @@
  */
 import { NgModule } from '@angular/core';
 import { PreloadAllModules, Route, RouterModule } from '@angular/router';
-import { AccountComponent, ActiveTenantGuard, AnalyticsResolver, AppGuard, AuthGuard } from 'vitamui-library';
-import { environment } from '../environments/environment';
-import { AppComponent } from './app.component';
 
-const standalone: boolean = environment.standalone;
-const routes: Route[] = standalone
-  ? [
-      {
-        path: '',
-        loadChildren: () => import('./pastis/pastis.module').then((m) => m.PastisModule),
-        resolve: { userAnalytics: AnalyticsResolver },
-        data: { appId: 'PASTIS_APP' },
-      },
-      {
-        path: 'pastis',
-        loadChildren: () => import('./pastis/pastis.module').then((m) => m.PastisModule),
-        resolve: { userAnalytics: AnalyticsResolver },
-        data: { appId: 'PASTIS_APP' },
-      },
-
-      { path: '**', redirectTo: '' },
-    ]
-  : [
-      {
-        path: '',
-        component: AppComponent,
-        canActivate: [AuthGuard, AppGuard],
-        resolve: { userAnalytics: AnalyticsResolver },
-        data: { appId: 'PORTAL_APP' },
-      },
-      {
-        path: 'account',
-        component: AccountComponent,
-        canActivate: [AuthGuard, AppGuard],
-        resolve: { userAnalytics: AnalyticsResolver },
-        data: { appId: 'ACCOUNTS_APP' },
-      },
-      {
-        path: 'pastis',
-        loadChildren: () => import('./pastis/pastis.module').then((m) => m.PastisModule),
-        canActivate: [AuthGuard, AppGuard],
-        resolve: { userAnalytics: AnalyticsResolver },
-        data: { appId: 'PASTIS_APP' },
-      },
-
-      { path: '**', redirectTo: '' },
-    ];
+/**
+ * Routes of the PASTIS standalone application, the only one bootstrapped by main.ts: in the single application, PASTIS
+ * is a feature of the portal (see pastis.routes.ts). There is no user in standalone mode, hence no analytics resolver
+ * (it would post the last used application with a null tenant header).
+ */
+const routes: Route[] = [
+  {
+    path: '',
+    loadChildren: () => import('./pastis/pastis.module').then((m) => m.PastisModule),
+    data: { appId: 'PASTIS_APP' },
+  },
+  {
+    path: 'pastis',
+    loadChildren: () => import('./pastis/pastis.module').then((m) => m.PastisModule),
+    data: { appId: 'PASTIS_APP' },
+  },
+  { path: '**', redirectTo: '' },
+];
 
 @NgModule({
   imports: [
@@ -91,6 +63,5 @@ const routes: Route[] = standalone
     }),
   ],
   exports: [RouterModule],
-  providers: [ActiveTenantGuard, AuthGuard],
 })
 export class AppRoutingModule {}

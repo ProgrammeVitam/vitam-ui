@@ -104,6 +104,23 @@ describe('FileTreeMetadataComponent', () => {
     component = fixture.componentInstance;
   });
 
+  it('should open again without error while the tree of the previous opening is replayed', () => {
+    // The editor was already opened: the file service still holds its tree
+    const child = { name: 'Title', type: 'element', children: [], sedaData: { enumeration: [] } } as any;
+    const tree = { name: 'ArchiveUnit', children: [child] } as any;
+    const fileService = TestBed.inject(FileService);
+    fileService.currentTree.next([tree]);
+    fileService.filteredNode.next(tree);
+    fileService.tabChildrenRulesChange.next([[], []]);
+
+    const fillDataTable = vi.spyOn(TestBed.inject(FileTreeMetadataService), 'fillDataTable');
+
+    fixture.detectChanges();
+
+    // Filling the table without the SEDA node of the profile used to throw
+    expect(fillDataTable).not.toHaveBeenCalledWith(null, expect.anything(), expect.anything(), expect.anything());
+  });
+
   it('should create the component', () => {
     // expected
     expect(component).toBeTruthy();

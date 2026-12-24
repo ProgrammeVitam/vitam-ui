@@ -47,8 +47,8 @@ import {
   SearchCriteriaEltDto,
   SearchCriteriaTypeEnum,
   UnitType,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../core/management-rules-shared-data.service';
 import { ArchiveSearchComponent } from '../archive-search/archive-search.component';
 import { ArchiveService } from '../archive.service';
 

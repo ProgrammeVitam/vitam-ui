@@ -57,12 +57,15 @@ import {
   SlideToggleComponent,
   VitamTenantConfigService,
   VitamuiSelectOptions,
+  ManagementRulesSharedDataService,
+  ArchiveSearchConstsEnum,
+  ManagementRules,
+  RuleAction,
+  RuleActionsEnum,
+  RuleCategoryAction,
 } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../../../../../core/management-rules-shared-data.service';
 import { ArchiveService } from '../../../../../archive.service';
 import { UpdateUnitManagementRuleService } from '../../../../../common-services/update-unit-management-rule.service';
-import { ArchiveSearchConstsEnum } from '../../../../../models/archive-search-consts-enum';
-import { ManagementRules, RuleAction, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { ManagementRulesValidatorService } from '../../../../../validators/management-rules-validator.service';
 import { MatMiniFabButton } from '@angular/material/button';
 import { NgStyle } from '@angular/common';

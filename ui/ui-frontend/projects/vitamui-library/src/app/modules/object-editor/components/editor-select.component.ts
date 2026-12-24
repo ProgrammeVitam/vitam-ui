@@ -36,7 +36,7 @@
  */
 import { Component, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { HintComponent } from '../../components/hint/hint.component';
+import { InformationBlocComponent } from '../../components/information-bloc/information-bloc.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PipesModule } from '../../pipes/pipes.module';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -60,10 +60,22 @@ import { FormErrorsComponent } from '../../../../lib/components/form-errors/form
         <i class="material-icons">keyboard_arrow_down</i>
       </div>
     </mat-form-field>
-    <vitamui-hint [control]="control()" [hint]="hint()"></vitamui-hint>
+    @if (hint() && control().valid) {
+      <vitamui-information-bloc class="mt-1" color="neutral" icon="info" decoration="small">{{
+        hint() | translate
+      }}</vitamui-information-bloc>
+    }
     <vitamui-form-errors [control]="control()"></vitamui-form-errors>
   `,
-  imports: [ReactiveFormsModule, HintComponent, TranslatePipe, PipesModule, MatFormFieldModule, MatSelectModule, FormErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    InformationBlocComponent,
+    TranslatePipe,
+    PipesModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    FormErrorsComponent,
+  ],
 })
 export class EditorSelectComponent {
   readonly control = input.required<FormControl>();

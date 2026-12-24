@@ -34,7 +34,7 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Component, inject, OnChanges, SimpleChanges, input } from '@angular/core';
+import { Component, forwardRef, inject, OnChanges, SimpleChanges, input } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FavoriteEntryService } from '../../../object-viewer/services/favorite-entry.service';
 import { DisplayObjectType } from '../../../object-viewer/types';
@@ -58,7 +58,8 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [
     NgClass,
     NgTemplateOutlet,
-    GroupEditorComponent,
+    // The group editor and the list editor import each other: forwardRef breaks the circular dependency
+    forwardRef(() => GroupEditorComponent),
     PrimitiveEditorComponent,
     InputComponent,
     FormsModule,

@@ -46,6 +46,7 @@ import fr.gouv.vitam.common.client.VitamContext;
 import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitamui.common.security.SafeFileChecker;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
+import fr.gouv.vitamui.commons.api.exception.PreconditionFailedException;
 import fr.gouv.vitamui.commons.vitam.api.administration.VitamProfileCommonService;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.pastis.common.dto.ElementProperties;
@@ -87,6 +88,7 @@ import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.Marshaller;
 import lombok.Getter;
 import lombok.Setter;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import org.slf4j.Logger;
@@ -423,17 +425,24 @@ public class PastisService {
         ProfileResponse profileResponse = new ProfileResponse();
         this.rand = SecureRandom.getInstanceStrong();
 
-        try {
-            if (fileName != null) {
-                String fileExtension = fileName.split("\\.")[1];
-                String profileName = fileName.split("\\.(?=[^\\.]+$)")[0];
-                profileResponse.setType(fileExtension.equals("rng") ? ProfileType.PA : ProfileType.PUA);
-                profileResponse.setName(profileName);
-            }
-            InputStream fileInputStream = file.getInputStream();
-            InputSource inputSource = new InputSource(file.getInputStream());
+        if (fileName == null) {
+            throw new PreconditionFailedException("The fileName is required", "The fileName is required");
+        }
+        int dotIndex = fileName.lastIndexOf('.');
+        String fileExtension = dotIndex >= 0 ? fileName.substring(dotIndex + 1) : "";
+        String profileName = dotIndex >= 0 ? fileName.substring(0, dotIndex) : fileName;
+        if (!fileExtension.equalsIgnoreCase("rng") && !fileExtension.equalsIgnoreCase("json")) {
+            throw new PreconditionFailedException(
+                "Unsupported profile file extension: " + fileExtension,
+                "Unsupported profile file extension: " + fileExtension
+            );
+        }
+        profileResponse.setType(fileExtension.equalsIgnoreCase("rng") ? ProfileType.PA : ProfileType.PUA);
+        profileResponse.setName(profileName);
 
+        try {
             if (profileResponse.getType().equals(ProfileType.PA)) {
+                InputSource inputSource = new InputSource(file.getInputStream());
                 XMLReader xmlReader = createXmlReader(handler);
                 xmlReader.parse(inputSource);
                 profileResponse.setProfile(getJson.getJsonParsedTree(handler.getElementRNGRoot()));
@@ -443,21 +452,31 @@ public class PastisService {
                 profileResponse.setSedaVersion(profileVersion);
                 LOGGER.info("Starting editing Archive Profile from file : {}", fileName);
             } else {
-                JSONTokener tokener = new JSONTokener(new InputStreamReader(fileInputStream));
-                JSONObject profileJson = new JSONObject(tokener);
-                puaPastisValidator.validatePUA(profileJson, standalone);
-                Notice uploadedNotice = NoticeUtils.getNoticeFromPUA(profileJson);
-                profileResponse.setNotice(uploadedNotice);
-                final ProfileVersion profileVersion = Optional.ofNullable(uploadedNotice.getSedaVersion()).orElse(
-                    ProfileVersion.fromVersionString(DEFAULT_SEDA_VERSION)
-                );
-                profileResponse.setSedaVersion(profileVersion);
-                SedaNode sedaTree = metaModelService.getArchiveUnitMetaModelForVersion(profileVersion, ProfileType.PUA);
-                profileResponse.setProfile(jsonFromPUA.getProfileFromPUA(sedaTree, profileJson));
-                LOGGER.info("Starting editing Archive Unit Profile with name : {}", file.getOriginalFilename());
+                try (InputStreamReader reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
+                    JSONTokener tokener = new JSONTokener(reader);
+                    JSONObject profileJson = new JSONObject(tokener);
+                    puaPastisValidator.validatePUA(profileJson, standalone);
+                    Notice uploadedNotice = NoticeUtils.getNoticeFromPUA(profileJson);
+                    profileResponse.setNotice(uploadedNotice);
+                    final ProfileVersion profileVersion = Optional.ofNullable(uploadedNotice.getSedaVersion()).orElse(
+                        ProfileVersion.fromVersionString(DEFAULT_SEDA_VERSION)
+                    );
+                    profileResponse.setSedaVersion(profileVersion);
+                    SedaNode sedaTree = metaModelService.getArchiveUnitMetaModelForVersion(
+                        profileVersion,
+                        ProfileType.PUA
+                    );
+                    profileResponse.setProfile(jsonFromPUA.getProfileFromPUA(sedaTree, profileJson));
+                    LOGGER.info("Starting editing Archive Unit Profile with name : {}", fileName);
+                }
             }
         } catch (SAXException | IOException e) {
             throw new TechnicalException("Failed to load profile " + fileName, e);
+        } catch (JSONException e) {
+            throw new PreconditionFailedException(
+                "Invalid JSON profile file " + fileName + ": " + e.getMessage(),
+                "Invalid JSON profile file " + fileName + ": " + e.getMessage()
+            );
         } catch (AssertionError ae) {
             throw new TechnicalException("Failed to load pua ", ae);
         }

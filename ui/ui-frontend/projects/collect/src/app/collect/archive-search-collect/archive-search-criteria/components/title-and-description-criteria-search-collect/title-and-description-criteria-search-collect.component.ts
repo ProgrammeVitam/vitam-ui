@@ -39,9 +39,16 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { debounceTime, filter, map, skip } from 'rxjs/operators';
-import { CriteriaDataType, CriteriaOperator, CriteriaValue, diff, EditableInputComponent, SearchCriteriaTypeEnum } from 'vitamui-library';
-import { ArchiveSearchConstsEnum } from '../../models/archive-search-consts-enum';
-import { ArchiveSharedDataService } from '../../../../core/archive-shared-data.service';
+import {
+  CriteriaDataType,
+  CriteriaOperator,
+  CriteriaValue,
+  diff,
+  EditableInputComponent,
+  SearchCriteriaTypeEnum,
+  ArchiveSearchConstsEnum,
+  ArchiveSharedDataService,
+} from 'vitamui-library';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';

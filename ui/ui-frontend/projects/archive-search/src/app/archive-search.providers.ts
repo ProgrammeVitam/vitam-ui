@@ -34,16 +34,15 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Provider } from '@angular/core';
+import { inject, Provider } from '@angular/core';
+import { ARCHIVE_UNIT_INHERITED_RULES_LOADER, ArchiveUnitInheritedRulesLoader, provideArchiveSearchSharedServices } from 'vitamui-library';
 import { ArchiveUnitApiService } from './archive/archive-preview/archive-unit-description-tab/archive-unit-api.service';
 import { ArchiveUnitService } from './archive/archive-preview/archive-unit-description-tab/archive-unit.service';
-import { SearchCriteriaSaverService } from './archive/archive-search/search-criteria-saver/search-criteria-saver.service';
 import { ArchiveSearchHelperService } from './archive/common-services/archive-search-helper.service';
 import { ArchiveUnitLifecycleHistoryService } from './archive/archive-preview/archive-unit-history-tab/archive-unit-lifecycle-history.service';
 import { EntryOperationValidatorService } from './archive/archive-search/additional-actions-search/originating-agency-reassignment-dialog/entry-operation-validator.service';
 import { ReassignmentDialogService } from './archive/archive-search/additional-actions-search/originating-agency-reassignment-dialog/reassignment-dialog.service';
 import { PreservationDialogService } from './archive/archive-search/additional-actions-search/preservation-dialog/preservation-dialog.service';
-import { SearchCriteriaListService } from './archive/archive-search/search-criteria-list/search-criteria-list.service';
 import { ArchiveService } from './archive/archive.service';
 import { ArchiveUnitDipService } from './archive/common-services/archive-unit-dip.service';
 import { ArchiveUnitEliminationService } from './archive/common-services/archive-unit-elimination.service';
@@ -55,14 +54,14 @@ import { ArchiveApiService } from './core/api/archive-api.service';
 import { PersistentIdentifierApiService } from './core/api/persistent-identifier-api.service';
 
 /**
- * Services of the archive-search feature whose HTTP calls depend on BASE_URL, directly or through another service.
+ * Services of the archive-search feature whose HTTP calls depend on BASE_URL, directly or through another service, or holding
+ * the state of the feature.
  * They are not provided in root: they must be provided with the feature's BASE_URL (see provideVitamuiFeature).
  */
 export function provideArchiveSearchServices(): Provider[] {
   return [
     ArchiveUnitApiService,
     ArchiveUnitService,
-    SearchCriteriaSaverService,
     ArchiveSearchHelperService,
     ArchiveApiService,
     ArchiveService,
@@ -76,7 +75,13 @@ export function provideArchiveSearchServices(): Provider[] {
     PersistentIdentifierService,
     PreservationDialogService,
     ReassignmentDialogService,
-    SearchCriteriaListService,
     UpdateUnitManagementRuleService,
+    provideArchiveSearchSharedServices({ searchCriteriaHistoryApi: ArchiveApiService }),
+    {
+      provide: ARCHIVE_UNIT_INHERITED_RULES_LOADER,
+      useFactory: (archiveService = inject(ArchiveService)): ArchiveUnitInheritedRulesLoader => ({
+        load: (_archiveUnit, criteriaDto) => archiveService.selectUnitWithInheritedRules(criteriaDto),
+      }),
+    },
   ];
 }

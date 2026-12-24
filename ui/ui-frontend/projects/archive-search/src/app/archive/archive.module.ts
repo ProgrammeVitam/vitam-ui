@@ -58,8 +58,6 @@ import { ArchiveUnitHistoryTabComponent } from './archive-preview/archive-unit-h
 import { LifecycleEventNodeComponent } from './archive-preview/archive-unit-history-tab/lifecycle-event-node/lifecycle-event-node.component';
 import { ArchiveUnitInformationTabComponent } from './archive-preview/archive-unit-information-tab/archive-unit-information-tab.component';
 import { ArchiveUnitObjectsDetailsTabComponent } from './archive-preview/archive-unit-objects-details-tab/archive-unit-objects-details-tab.component';
-import { ArchiveUnitRulesDetailsTabComponent } from './archive-preview/archive-unit-rules-details-tab/archive-unit-rules-details-tab.component';
-import { ArchiveUnitRulesInformationsTabComponent } from './archive-preview/archive-unit-rules-details-tab/archive-unit-rules-informations-tab/archive-unit-rules-informations-tab.component';
 import { ArchiveRoutingModule } from './archive-routing.module';
 import { DipRequestCreateComponent } from './archive-search/additional-actions-search/dip-request-create/dip-request-create.component';
 import { AddManagementRulesComponent } from './archive-search/additional-actions-search/management-rules/archive-unit-rules/add-management-rules/add-management-rules.component';
@@ -73,20 +71,11 @@ import { UnlockRulesInheritanceComponent } from './archive-search/additional-act
 import { UpdateUnitRulesComponent } from './archive-search/additional-actions-search/management-rules/archive-unit-rules/update-unit-rules/update-unit-rules.component';
 import { ManagementRulesComponent } from './archive-search/additional-actions-search/management-rules/management-rules.component';
 import { TransferRequestModalComponent } from './archive-search/additional-actions-search/transfer-request-modal/transfer-request-modal.component';
-import { ArchiveSearchRulesFacetsComponent } from './archive-search/archive-search-rules-facets/archive-search-rules-facets.component';
-import { SearchAccessRulesFacetsComponent } from './archive-search/archive-search-rules-facets/search-access-rules-facets/search-access-rules-facets.component';
-import { SearchAppraisalRulesFacetsComponent } from './archive-search/archive-search-rules-facets/search-appraisal-rules-facets/search-appraisal-rules-facets.component';
-import { SearchDisseminationRulesFacetsComponent } from './archive-search/archive-search-rules-facets/search-dissemination-rules-facets/search-dissemination-rules-facets.component';
-import { SearchReuseRulesFacetsComponent } from './archive-search/archive-search-rules-facets/search-reuse-rules-facets/search-reuse-rules-facets.component';
-import { SearchStorageRulesFacetsComponent } from './archive-search/archive-search-rules-facets/search-storage-rules-facets/search-storage-rules-facets.component';
 import { ArchiveSearchComponent } from './archive-search/archive-search.component';
-import { SearchCriteriaListComponent } from './archive-search/search-criteria-list/search-criteria-list.component';
-import { SearchCriteriaSaverComponent } from './archive-search/search-criteria-saver/search-criteria-saver.component';
 import { SimpleCriteriaSearchComponent } from './archive-search/simple-criteria-search/simple-criteria-search.component';
 import { TitleAndDescriptionCriteriaSearchComponent } from './archive-search/title-and-description-criteria-search/title-and-description-criteria-search.component';
 import { ArchiveComponent } from './archive.component';
 import { CriteriaSearchComponent } from './criteria-search/criteria-search.component';
-import { ClassificationTreeComponent } from './filing-holding-scheme/classification-tree/classification-tree.component';
 import { FilingHoldingSchemeComponent } from './filing-holding-scheme/filing-holding-scheme.component';
 import { LeavesTreeComponent } from './filing-holding-scheme/leaves-tree/leaves-tree.component';
 import { MatTableModule } from '@angular/material/table';
@@ -123,17 +112,13 @@ import { TranslatePipe } from '@ngx-translate/core';
     ArchiveComponent,
     ArchivePreviewComponent,
     ArchiveSearchComponent,
-    ArchiveSearchRulesFacetsComponent,
     ArchiveUnitDescriptionTabComponent,
     ArchiveUnitHistoryTabComponent,
     ArchiveUnitInformationTabComponent,
     ArchiveUnitObjectsDetailsTabComponent,
     ArchiveUnitRulesComponent,
-    ArchiveUnitRulesDetailsTabComponent,
-    ArchiveUnitRulesInformationsTabComponent,
     BlockCategoryInheritanceComponent,
     BlockRulesInheritanceComponent,
-    ClassificationTreeComponent,
     CriteriaSearchComponent,
     DeleteUnitRulesComponent,
     DipRequestCreateComponent,
@@ -141,13 +126,6 @@ import { TranslatePipe } from '@ngx-translate/core';
     LeavesTreeComponent,
     LifecycleEventNodeComponent,
     ManagementRulesComponent,
-    SearchAccessRulesFacetsComponent,
-    SearchAppraisalRulesFacetsComponent,
-    SearchCriteriaListComponent,
-    SearchCriteriaSaverComponent,
-    SearchDisseminationRulesFacetsComponent,
-    SearchReuseRulesFacetsComponent,
-    SearchStorageRulesFacetsComponent,
     SimpleCriteriaSearchComponent,
     TitleAndDescriptionCriteriaSearchComponent,
     TransferRequestModalComponent,

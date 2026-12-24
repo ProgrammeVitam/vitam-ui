@@ -1,11 +1,15 @@
-<div class="portal-app">
-  <vitamui-common-header [hasLangSelection]="hasLangSelection"></vitamui-common-header>
+<div class="portal-app" [class.full-page]="fullPage()">
+  @if (!fullPage()) {
+    <vitamui-common-header [hasLangSelection]="hasLangSelection"></vitamui-common-header>
+  }
 
   <vitamui-common-body>
     <router-outlet></router-outlet>
   </vitamui-common-body>
 
-  <vitamui-common-footer></vitamui-common-footer>
+  @if (!fullPage()) {
+    <vitamui-common-footer></vitamui-common-footer>
 
-  <vitamui-common-subrogation-banner></vitamui-common-subrogation-banner>
+    <vitamui-common-subrogation-banner></vitamui-common-subrogation-banner>
+  }
 </div>

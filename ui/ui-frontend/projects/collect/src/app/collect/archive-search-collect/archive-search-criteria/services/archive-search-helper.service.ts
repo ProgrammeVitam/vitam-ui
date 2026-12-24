@@ -47,8 +47,8 @@ import {
   SearchCriteriaStatusEnum,
   SearchCriteriaTypeEnum,
   SearchCriteriaValue,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 
 const ALL_ARCHIVE_UNIT_TYPES = 'ALL_ARCHIVE_UNIT_TYPES';
 const ERRORS = 'ERRORS';
@@ -57,9 +57,8 @@ const ORIGIN_WAITING_RECALCULATE = 'ORIGIN_WAITING_RECALCULATE';
 
 const fieldKeys = [ALL_ARCHIVE_UNIT_TYPES, ERRORS, SearchCriteriaTypeEnum.FIELDS, SearchCriteriaTypeEnum.NODES];
 
-@Injectable({
-  providedIn: 'root',
-})
+/** Not provided in root: it uses the state of the feature (ArchiveSharedDataService). */
+@Injectable()
 export class ArchiveSearchHelperService {
   private readonly archiveExchangeDataService = inject(ArchiveSharedDataService);
 
@@ -76,6 +75,7 @@ export class ArchiveSearchHelperService {
     valueTranslated: boolean,
     dataType: string,
     emit: boolean,
+    keyLabel?: string,
   ) {
     if (!keyElt) {
       return;
@@ -123,6 +123,9 @@ export class ArchiveSearchHelperService {
     let criteria: CriteriaSearchCriteria;
     if (searchCriterias.has(keyElt)) {
       criteria = searchCriterias.get(keyElt);
+      if (keyLabel && !criteria.keyLabel) {
+        criteria.keyLabel = keyLabel;
+      }
       let values = criteria.values;
       if (!values || values.length === 0) {
         values = [];
@@ -176,6 +179,7 @@ export class ArchiveSearchHelperService {
       });
       const criteriaToAdd = {
         key: keyElt,
+        keyLabel,
         values,
         operator,
         category,
@@ -498,20 +502,7 @@ export class ArchiveSearchHelperService {
 
   buildNodesListForQUery(searchCriterias: Map<string, CriteriaSearchCriteria>, criteriaSearchList: SearchCriteriaEltDto[]) {
     searchCriterias.forEach((criteria: CriteriaSearchCriteria) => {
-      if (criteria.key === 'VIRTUAL') {
-        const virtualNodeRealNodeValues: CriteriaValue[] = criteria.values.map((c) => ({
-          ...c.value,
-          id: c.value.virtualNodeRealParentId,
-          value: c.value.virtualNodeRealParentId,
-        }));
-        criteriaSearchList.push({
-          criteria: 'NODE',
-          values: virtualNodeRealNodeValues,
-          operator: criteria.operator,
-          category: SearchCriteriaTypeEnum[SearchCriteriaTypeEnum.NODES],
-          dataType: criteria.dataType,
-        });
-      } else if (criteria.category === SearchCriteriaTypeEnum.NODES) {
+      if (criteria.category === SearchCriteriaTypeEnum.NODES) {
         const strValues: CriteriaValue[] = [];
         criteria.values.forEach((elt) => {
           strValues.push(elt.value);

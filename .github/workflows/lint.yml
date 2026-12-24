@@ -1,6 +1,11 @@
 name: Lint
 run-name: Linting branch ${{ github.ref }}
-on: [push]
+on:
+  pull_request: # run on every pull request, including those opened by workflows (automatic backports), whose pushes trigger no workflow
+  push:
+    branches: # run only on protected branches (develop & master_*)
+      - develop
+      - master_*
 jobs:
   lint-frontend:
     name: Lint Frontend

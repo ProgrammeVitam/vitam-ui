@@ -64,11 +64,11 @@ import {
   Unit,
   VitamuiHttpHeaders,
   SnackBarService,
+  RuleSearchCriteriaDto,
 } from 'vitamui-library';
 import { ArchiveApiService } from '../core/api/archive-api.service';
 import { ExportDIPRequestDto, TransferRequestDto } from './models/dip.interface';
 import { ReclassificationCriteriaDto } from './models/reclassification-request.interface';
-import { RuleSearchCriteriaDto } from './models/ruleAction.interface';
 import { RuleTypeEnum } from './models/rule-type-enum';
 import { ReassignRequestDto } from './models/reassign-request.interface';
 import { PreservationRequestDto } from './models/preservation-request.interface';

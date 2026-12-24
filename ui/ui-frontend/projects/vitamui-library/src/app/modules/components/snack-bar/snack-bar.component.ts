@@ -36,6 +36,8 @@
  */
 import { Component, inject } from '@angular/core';
 import { MAT_SNACK_BAR_DATA, MatSnackBarRef } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
+import { StartupService } from '../../startup.service';
 import { SnackBarData, SnackBarUrlButton } from './snack-bar.interface';
 import { PipesModule } from '../../pipes/pipes.module';
 
@@ -47,6 +49,20 @@ import { PipesModule } from '../../pipes/pipes.module';
 export class SnackBarComponent {
   data = inject<SnackBarData<SnackBarUrlButton>>(MAT_SNACK_BAR_DATA);
   private readonly matSnackBarRef = inject<MatSnackBarRef<SnackBarComponent>>(MatSnackBarRef);
+  private readonly router = inject(Router);
+  private readonly startupService = inject(StartupService);
+
+  /** Opens the URL of the button with the router when it is served by this (single) application, to avoid reloading the page. */
+  public open(event: MouseEvent, button: SnackBarUrlButton): void {
+    const routerPath = this.startupService.getRouterPath(button.url);
+    const opensInNewTab =
+      button.target === '_blank' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+    if (routerPath !== undefined && !opensInNewTab) {
+      event.preventDefault();
+      this.router.navigateByUrl(routerPath);
+      this.close();
+    }
+  }
 
   public close(): void {
     this.matSnackBarRef.dismiss();

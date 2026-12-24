@@ -55,17 +55,15 @@ import {
   SnackBarService,
   VitamTenantConfigService,
   VitamuiTitleBreadcrumbComponent,
-} from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../../../core/management-rules-shared-data.service';
-import { ArchiveService } from '../../../archive.service';
-import { RuleTypeEnum } from '../../../models/rule-type-enum';
-import {
+  ManagementRulesSharedDataService,
   ActionsRules,
   RuleActions,
   RuleActionsEnum,
   RuleCategoryAction,
   RuleSearchCriteriaDto,
-} from '../../../models/ruleAction.interface';
+} from 'vitamui-library';
+import { ArchiveService } from '../../../archive.service';
+import { RuleTypeEnum } from '../../../models/rule-type-enum';
 import { Location } from '@angular/common';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { MatRadioButton } from '@angular/material/radio';

@@ -46,8 +46,10 @@ import {
   FlowType,
   InjectorModule,
   LoggerModule,
+  MessageIdentifierRule,
   Project,
   ProjectStatus,
+  SchemaElement,
   TenantSelectionService,
   Transaction,
   TransactionStatus,
@@ -58,7 +60,7 @@ import { CollectZippedUploadFile } from '../../shared/collect-upload/collect-upl
 import { CollectUploadService } from '../../shared/collect-upload/collect-upload.service';
 import { ProjectsService } from '../projects.service';
 import { TransactionsService } from '../transactions.service';
-import { CreateProjectComponent } from './create-project.component';
+import { AttachmentMode, CreateProjectComponent } from './create-project.component';
 
 @Pipe({ name: 'fileSize' })
 export class MockFileSizePipe implements PipeTransform {
@@ -220,7 +222,7 @@ describe('CreateProjectComponent', () => {
       },
     };
 
-    component.selectedWorkflow = Workflow.MANUAL;
+    component.setWorkflow(Workflow.MANUAL);
     component.selectedFlowType = FlowType.FIX;
     component.projectForm().value.update((value) => ({ ...value, ...form }));
 
@@ -251,7 +253,7 @@ describe('CreateProjectComponent', () => {
       automaticIngest: true,
     };
 
-    component.selectedWorkflow = Workflow.FLOW;
+    component.setWorkflow(Workflow.FLOW);
     component.selectedFlowType = FlowType.RULES;
     component.projectForm().value.update((value) => ({ ...value, ...form }));
 
@@ -265,6 +267,227 @@ describe('CreateProjectComponent', () => {
     expect(arg.messageIdentifier).toBe(form.messageIdentifier);
     expect(arg.unitUp).toBeUndefined();
     expect(arg.automaticIngest).toBeTruthy();
+  });
+
+  describe('multi-transactions workflow', () => {
+    it('should have no workflow selected by default', () => {
+      expect(component.selectedWorkflow).toBeFalsy();
+    });
+
+    it('should require the project name but not the context metadata', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      fixture.detectChanges();
+
+      expect(component.stepProjectNameIsInvalid()).toBe(true);
+      expect(component.projectForm.originatingAgencyIdentifier().invalid()).toBe(false);
+      expect(component.projectForm.archivalAgencyIdentifier().invalid()).toBe(false);
+
+      component.projectForm().value.update((value) => ({ ...value, name: 'My project' }));
+      fixture.detectChanges();
+
+      expect(component.stepProjectNameIsInvalid()).toBe(false);
+    });
+
+    it('should create a project using name, description and messageIdentifierRule instead of messageIdentifier as name', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.NONE);
+      component.projectForm().value.update((value) => ({
+        ...value,
+        name: 'My project',
+        description: 'My description',
+        messageIdentifier: 'abcd',
+        messageIdentifierRule: MessageIdentifierRule.IDENTICAL,
+      }));
+
+      component.validateAndCreateProject();
+
+      const arg = vi.mocked(projectsServiceMock.create).mock.lastCall[0] as Project;
+      expect(arg.name).toBe('My project');
+      expect(arg.description).toBe('My description');
+      expect(arg.messageIdentifier).toBe('abcd');
+      expect(arg.messageIdentifierRule).toBe(MessageIdentifierRule.IDENTICAL);
+      expect(arg.unitUp).toBeUndefined();
+      expect(arg.unitUps).toBeUndefined();
+    });
+
+    it('should not send automaticIngest, specific to the flow workflow', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.NONE);
+      component.projectForm().value.update((value) => ({ ...value, name: 'My project', messageIdentifier: 'abcd' }));
+
+      component.validateAndCreateProject();
+
+      const arg = vi.mocked(projectsServiceMock.create).mock.lastCall[0] as Project;
+      expect(arg.automaticIngest).toBeNull();
+    });
+
+    it('should create a project using unitUp for a fixed attachment', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.FIX);
+      component.projectForm().value.update((value) => ({
+        ...value,
+        name: 'My project',
+        messageIdentifier: 'abcd',
+        unitUp: 'unit-guid',
+      }));
+
+      component.validateAndCreateProject();
+
+      const arg = vi.mocked(projectsServiceMock.create).mock.lastCall[0] as Project;
+      expect(arg.unitUp).toBe('unit-guid');
+      expect(arg.unitUps).toBeUndefined();
+    });
+
+    it('should create a project using unitUps for a rules attachment', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.RULES);
+      component.projectForm().value.update((value) => ({
+        ...value,
+        name: 'My project',
+        messageIdentifier: 'abcd',
+        rulesParams: [
+          {
+            ontologyList: { ApiField: 'Field1' } as SchemaElement,
+            metadataValue: 'val1',
+            attachmentMode: AttachmentMode.GUID,
+            unitUp: 'unit-guid',
+          },
+        ],
+      }));
+
+      component.validateAndCreateProject();
+
+      const arg = vi.mocked(projectsServiceMock.create).mock.lastCall[0] as Project;
+      expect(arg.unitUps).toEqual([{ metadataKey: 'Field1', metadataValue: 'val1', unitUp: 'unit-guid' }]);
+      expect(arg.unitUp).toBeUndefined();
+    });
+
+    it('should not create a transaction, unlike the manual workflow', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.NONE);
+      component.projectForm().value.update((value) => ({ ...value, name: 'My project', messageIdentifier: 'abcd' }));
+
+      component.validateAndCreateProject();
+
+      expect(projectsServiceMock.create).toHaveBeenCalled();
+      expect(transactionServiceMock.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setWorkflow', () => {
+    it('should realign selectedFlowType with the FLOW workflow when leaving multi-transactions with "rules" selected', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.RULES);
+
+      component.setWorkflow(Workflow.FLOW);
+
+      expect(component.selectedFlowType).toBe(FlowType.FIX);
+    });
+
+    it('should realign selectedFlowType with the FLOW workflow when leaving multi-transactions without attachment', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.NONE);
+
+      component.setWorkflow(Workflow.FLOW);
+
+      expect(component.selectedFlowType).toBe(FlowType.FIX);
+    });
+
+    it('should not send unitUps instead of unitUp after switching from multi-transactions "rules" back to flow', () => {
+      component.setWorkflow(Workflow.MULTI_TRANSACTION);
+      component.setFlowType(FlowType.RULES);
+
+      component.setWorkflow(Workflow.FLOW);
+      component.projectForm().value.update((value) => ({
+        ...value,
+        messageIdentifier: 'abcd',
+        unitUp: 'unit-guid',
+        linkParentId: { included: ['inc'], excluded: [] as string[] },
+      }));
+
+      component.validateAndCreateProject();
+
+      const arg = vi.mocked(projectsServiceMock.create).mock.lastCall[0] as Project;
+      expect(arg.unitUp).toBe('unit-guid');
+      expect(arg.unitUps).toBeUndefined();
+    });
+  });
+
+  describe('getStepTitle', () => {
+    it.each`
+      workflow                      | flowType          | stepIndex | hasError | expectedKey
+      ${undefined}                  | ${undefined}      | ${0}      | ${false} | ${'COLLECT.MODAL.WORKFLOW_CHOICE'}
+      ${undefined}                  | ${undefined}      | ${1}      | ${false} | ${'COLLECT.PROJECT_REFERENTIAL_CONNECTION_SUB_TITLE'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${2}      | ${false} | ${'COLLECT.PROJECT_DESCRIPTION_SUB_TITLE'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${3}      | ${false} | ${'COLLECT.PROJECT_CONTEXT_SUB_TITLE'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${4}      | ${false} | ${'COLLECT.MODAL.UPLOAD_SUB_TITLE'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${5}      | ${false} | ${'COLLECT.MODAL.ARCHIVE_POSITION_SUB_TITLE'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${6}      | ${false} | ${'COLLECT.MODAL.UPLOAD_FILES'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${7}      | ${false} | ${'COLLECT.MODAL.PROJECT_CREATED'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${7}      | ${true}  | ${'COLLECT.MODAL.PROJECT_CREATION_ERROR'}
+      ${Workflow.MANUAL}            | ${undefined}      | ${8}      | ${false} | ${'COLLECT.MODAL.TITLE'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${2}      | ${false} | ${'COLLECT.PROJECT_DESCRIPTION_SUB_TITLE'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${3}      | ${false} | ${'COLLECT.PROJECT_CONTEXT_SUB_TITLE'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${4}      | ${false} | ${'COLLECT.MODAL.FLOW_WORKFLOW_TYPE_CHOICE'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${5}      | ${false} | ${'COLLECT.MODAL.ARCHIVE_POSITION_SUB_TITLE'}
+      ${Workflow.FLOW}              | ${FlowType.RULES} | ${5}      | ${false} | ${'COLLECT.MODAL.RULES_TITLE'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${6}      | ${false} | ${'COLLECT.MODAL.UPLOAD_CONF_FILES'}
+      ${Workflow.FLOW}              | ${FlowType.FIX}   | ${7}      | ${false} | ${'COLLECT.MODAL.PROJECT_CREATED'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${2}      | ${false} | ${'COLLECT.MODAL.MULTI_TRANSACTION_PROJECT_DESCRIPTION_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${3}      | ${false} | ${'COLLECT.MODAL.MULTI_TRANSACTION_MESSAGE_IDENTIFIER_RULES_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${4}      | ${false} | ${'COLLECT.MODAL.MULTI_TRANSACTION_CONTEXT_RULES_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${5}      | ${false} | ${'COLLECT.MODAL.MULTI_TRANSACTION_ATTACHMENT_TYPE_CHOICE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${6}      | ${false} | ${'COLLECT.MODAL.NO_ATTACHMENT_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.FIX}   | ${6}      | ${false} | ${'COLLECT.MODAL.ARCHIVE_POSITION_SUB_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.RULES} | ${6}      | ${false} | ${'COLLECT.MODAL.RULES_TITLE'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${7}      | ${false} | ${'COLLECT.MODAL.UPLOAD_CONF_FILES'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${8}      | ${false} | ${'COLLECT.MODAL.PROJECT_CREATED'}
+      ${Workflow.MULTI_TRANSACTION} | ${FlowType.NONE}  | ${8}      | ${true}  | ${'COLLECT.MODAL.PROJECT_CREATION_ERROR'}
+    `(
+      'workflow=$workflow flowType=$flowType stepIndex=$stepIndex hasError=$hasError -> $expectedKey',
+      ({ workflow, flowType, stepIndex, hasError, expectedKey }) => {
+        if (workflow) {
+          component.setWorkflow(workflow);
+        }
+        if (flowType) {
+          component.setFlowType(flowType);
+        }
+        component.stepIndex = stepIndex;
+        component.hasError = hasError;
+
+        expect(component.getStepTitle()).toBe(expectedKey);
+      },
+    );
+  });
+
+  describe('FLOW attachment type toggle', () => {
+    const flowToggleLabels = () =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('mat-button-toggle'))
+        .filter((toggle) => toggle.classList.contains('mat-button-toggle-checked'))
+        .map((toggle) => toggle.textContent.trim());
+
+    it('should display "rules" as selected after switching from flow "rules" to manual and back to flow', () => {
+      component.setWorkflow(Workflow.FLOW);
+      component.setFlowType(FlowType.RULES);
+      fixture.detectChanges();
+
+      component.setWorkflow(Workflow.MANUAL);
+      fixture.detectChanges();
+      component.setWorkflow(Workflow.FLOW);
+      fixture.detectChanges();
+
+      expect(component.selectedFlowType).toBe(FlowType.RULES);
+      expect(flowToggleLabels()).toContain('COLLECT.MODAL.RULES_FLOW_WORKFLOW');
+      expect(flowToggleLabels()).not.toContain('COLLECT.MODAL.FIX_FLOW_WORKFLOW');
+    });
+
+    it('should display "fix" as selected by default in the flow workflow', () => {
+      component.setWorkflow(Workflow.FLOW);
+      fixture.detectChanges();
+
+      expect(flowToggleLabels()).toContain('COLLECT.MODAL.FIX_FLOW_WORKFLOW');
+      expect(flowToggleLabels()).not.toContain('COLLECT.MODAL.RULES_FLOW_WORKFLOW');
+    });
   });
 
   describe('DOM', () => {

@@ -54,11 +54,11 @@ import {
   SearchCriteriaHistory,
   SearchResponse,
   Unit,
+  RuleSearchCriteriaDto,
 } from 'vitamui-library';
 import { ExportDIPRequestDto, TransferRequestDto } from '../../archive/models/dip.interface';
 import { PreservationRequestDto } from '../../archive/models/preservation-request.interface';
 import { ReclassificationCriteriaDto } from '../../archive/models/reclassification-request.interface';
-import { RuleSearchCriteriaDto } from '../../archive/models/ruleAction.interface';
 import { ReassignRequestDto } from '../../archive/models/reassign-request.interface';
 
 @Injectable()

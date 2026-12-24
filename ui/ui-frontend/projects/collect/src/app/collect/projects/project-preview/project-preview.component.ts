@@ -473,15 +473,21 @@ export class ProjectPreviewComponent implements OnChanges, OnInit, AfterViewInit
     this.router.navigate([`${this.routePrefix}/collect/tenant/${this.tenantIdentifier}/units`, this.project().id]);
   }
 
-  emitClose() {
+  async emitClose() {
     if (this.isModified()) {
-      this.openCancelDialog();
+      if (await this.openCancelDialog()) {
+        this.closePanel();
+      }
     } else {
-      this.showNormalPanel();
-      this.previewClose.emit();
-      this.tabGroup().selectedIndex = 0;
-      this.projectService.selectedProjectId$.next(null);
+      this.closePanel();
     }
+  }
+
+  private closePanel() {
+    this.showNormalPanel();
+    this.previewClose.emit();
+    this.tabGroup().selectedIndex = 0;
+    this.projectService.selectedProjectId$.next(null);
   }
 
   showNormalPanel() {
@@ -680,7 +686,11 @@ export class ProjectPreviewComponent implements OnChanges, OnInit, AfterViewInit
       id: this.project().id,
       createdOn: this.project().createdOn,
       status: this.project().status,
-      name: this.form.messageIdentifier().value(),
+      // Multi-transactions projects aren't distinguishable here (no workflow is persisted server-side) once
+      // created, but their name is set independently from messageIdentifier at creation time, unlike
+      // manual/flow projects where both start equal: use that to decide whether name should keep following
+      // the (possibly just edited) messageIdentifier value, or stay frozen to its own, independent value.
+      name: this.project().name === this.project().messageIdentifier ? this.form.messageIdentifier().value() : this.project().name,
       archivingSystemId: this.project().archivingSystemId,
       archivingSystemTenant: this.project().archivingSystemTenant,
       connectedToArchivingSystem: this.project().connectedToArchivingSystem,
@@ -768,19 +778,22 @@ export class ProjectPreviewComponent implements OnChanges, OnInit, AfterViewInit
     this.dialogRefToClose?.close(true);
   }
 
-  openCancelDialog = async (): Promise<void> => {
+  /** Resolves to true once the modifications are settled (saved or discarded), false while still in edition mode. */
+  openCancelDialog = async (): Promise<boolean> => {
     if (!this.isModified()) {
       await this.onCancel();
-      return;
+      return true;
     }
 
     const result = await firstValueFrom(this.dialog.open(this.cancelDialog(), this.dialogConfig).afterClosed());
     if (result === true) {
-      await this.update();
+      return !!(await this.update());
     } else if (result === false) {
       await this.onCancel();
+      return true;
     } else {
       // Back to form in edition mode
+      return false;
     }
   };
 

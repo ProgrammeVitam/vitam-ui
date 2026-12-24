@@ -58,13 +58,13 @@ import {
   unitToVitamuiIcon,
   VitamuiMenuButtonComponent,
   VitamuiSidenavHeaderComponent,
+  ArchiveSharedDataService,
+  ArchiveUnitRulesDetailsTabComponent,
 } from 'vitamui-library';
 import { ArchiveUnitDescriptionTabComponent } from './archive-unit-description-tab/archive-unit-description-tab.component';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
 import { MatMenuItem } from '@angular/material/menu';
 import { CommonModule, NgClass } from '@angular/common';
 import { ArchiveUnitInformationTabComponent } from './archive-unit-information-tab/archive-unit-information-tab.component';
-import { ArchiveUnitRulesDetailsTabComponent } from './archive-unit-rules-details-tab/archive-unit-rules-details-tab.component';
 import { CollectObjectGroupDetailsTabComponent } from './collect-object-group-details-tab/collect-object-group-details-tab.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 

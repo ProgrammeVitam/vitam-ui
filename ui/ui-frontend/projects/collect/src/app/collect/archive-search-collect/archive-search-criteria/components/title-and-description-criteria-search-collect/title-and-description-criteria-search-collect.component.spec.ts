@@ -37,11 +37,9 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { InjectorModule, LoggerModule } from 'vitamui-library';
+import { InjectorModule, LoggerModule, ArchiveSharedDataService, ArchiveSearchConstsEnum } from 'vitamui-library';
 
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { ArchiveSharedDataService } from '../../../../core/archive-shared-data.service';
-import { ArchiveSearchConstsEnum } from '../../models/archive-search-consts-enum';
 import { TitleAndDescriptionCriteriaSearchCollectComponent } from './title-and-description-criteria-search-collect.component';
 
 describe('TitleAndDescriptionCriteriaSearchCollectComponent', () => {

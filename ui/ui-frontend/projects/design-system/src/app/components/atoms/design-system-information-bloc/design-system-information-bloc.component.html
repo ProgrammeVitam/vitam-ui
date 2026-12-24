@@ -1,15 +1,13 @@
-@for (decoration of decorations; track decoration) {
-  @for (color of colors; track color) {
-    <div class="flex-row gap-5 mb-3">
-      @for (icon of icons; track icon) {
-        <vitamui-information-bloc [color]="color" [icon]="icon" [decoration]="decoration"></vitamui-information-bloc>
-        <vitamui-information-bloc
-          [color]="color"
-          [icon]="icon"
-          [withObjectsTabLink]="true"
-          [decoration]="decoration"
-        ></vitamui-information-bloc>
-      }
-    </div>
-  }
+@for (variant of variants; track variant.decoration) {
+  <div class="d-flex flex-column gap-3">
+    <h5>{{ variant.label }}</h5>
+    @for (color of colors; track color; let i = $index) {
+      <vitamui-information-bloc [color]="color" [icon]="variant.icons[i]" [decoration]="variant.decoration">
+        {{ variant.messages?.[color] ?? defaultMessage }}
+        @if (i < (variant.withLink ?? 0)) {
+          <div>Voir le détail en suivant <a class="text link">ce lien</a></div>
+        }
+      </vitamui-information-bloc>
+    }
+  </div>
 }

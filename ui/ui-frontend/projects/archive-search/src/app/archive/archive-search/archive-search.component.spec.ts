@@ -62,9 +62,10 @@ import {
   VitamuiRoles,
   VitamTenantConfigService,
   WINDOW_LOCATION,
+  ArchiveSharedDataService,
+  NodeData,
 } from 'vitamui-library';
 import { tenantConfigServiceMock } from 'vitamui-library/testing';
-import { ArchiveSharedDataService } from '../../core/archive-shared-data.service';
 import { ArchiveService } from '../archive.service';
 import { ArchiveSearchHelperService } from '../common-services/archive-search-helper.service';
 import { ArchiveUnitDipService } from '../common-services/archive-unit-dip.service';
@@ -74,7 +75,6 @@ import { UpdateUnitManagementRuleService } from '../common-services/update-unit-
 import { ArchiveSearchComponent } from './archive-search.component';
 import { TransferAcknowledgmentComponent } from './transfer-acknowledgment/transfer-acknowledgment.component';
 import { SimpleCriteriaSearchComponent } from './simple-criteria-search/simple-criteria-search.component';
-import { NodeData } from '../models/nodedata.interface';
 
 const arrayWithExactContents = <T>(arr: T[]) => expect.arrayContaining(arr as any);
 
@@ -136,6 +136,7 @@ describe('ArchiveSearchComponent', () => {
 
   const searchCriteriaServiceMock = {
     ready: vi.fn().mockResolvedValue(undefined),
+    getExternalKeyLabel: vi.fn().mockResolvedValue(undefined),
     toSearchCriteria: vi.fn().mockImplementation(async (obj: Record<string, string | string[]>) =>
       Object.entries(obj).flatMap(([key, values]) => {
         const arr = Array.isArray(values) ? values : [values];
@@ -579,6 +580,42 @@ describe('ArchiveSearchComponent', () => {
 
       expect('someRealParentId').toEqual(virtualValues[0].value.virtualNodeRealParentId);
       expect('someRealParentTitle').toEqual(virtualValues[0].value.virtualNodeRealParentTitle);
+    });
+  });
+
+  describe('showStoredSearchCriteria', () => {
+    afterEach(() => {
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockReset().mockResolvedValue(undefined);
+    });
+
+    it('should recompute the external key label from the schema instead of restoring a stale one (the UI language may have changed since the search was saved)', async () => {
+      await setupTest({});
+      vi.mocked(searchCriteriaServiceMock.getExternalKeyLabel).mockResolvedValue('Champ métier externe');
+      archiveSharedDataService.emitFilingHoldingNodes([]);
+
+      component.showStoredSearchCriteria({
+        id: 'history-1',
+        name: 'saved search',
+        savingDate: new Date().toISOString(),
+        searchCriteriaList: [
+          {
+            criteria: '#management.ExternalField',
+            operator: 'EQ',
+            category: 'FIELDS',
+            keyTranslated: true,
+            valueTranslated: false,
+            dataType: 'STRING',
+            values: [{ id: '#management.ExternalField', value: 'some value' }],
+          },
+        ],
+      });
+
+      await vi.waitFor(() => {
+        expect(component.searchCriterias.has('#management.ExternalField')).toBe(true);
+      });
+
+      expect(searchCriteriaServiceMock.getExternalKeyLabel).toHaveBeenCalledWith('#management.ExternalField');
+      expect(component.searchCriterias.get('#management.ExternalField').keyLabel).toBe('Champ métier externe');
     });
   });
 });

@@ -53,6 +53,7 @@ import {
   CriteriaValue,
   DatepickerComponent,
   EditableInputComponent,
+  getSchemaElementLabel,
   ItemNode,
   Option,
   SchemaElement,
@@ -66,10 +67,10 @@ import {
   SelectWithTreeComponent,
   TooltipDirective,
   VitamuiSelectOptions,
+  ArchiveSearchConstsEnum,
+  ArchiveSharedDataService,
+  ManagementRulesSharedDataService,
 } from 'vitamui-library';
-import { ArchiveSearchConstsEnum } from '../../models/archive-search-consts-enum';
-import { ArchiveSharedDataService } from '../../../../core/archive-shared-data.service';
-import { ManagementRulesSharedDataService } from '../../services/management-rules-shared-data.service';
 import { ActivatedRoute, Params } from '@angular/router';
 import { ArchiveSearchHelperService } from '../../services/archive-search-helper.service';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
@@ -399,7 +400,7 @@ export class SimpleCriteriaSearchComponent implements OnInit {
     const parent = path.reduce((acc, p) => acc.children.find((o) => o.item.FieldName === p), {
       children: this.otherCriteriaOptions(),
     } as ItemNode<SchemaElement>);
-    return `${criteria.ShortName}${parent?.item ? ` (${parent.item.ShortName})` : ''}`;
+    return getSchemaElementLabel(criteria, parent?.item);
   }
 
   toggleArchiveUnitCriteria(archiveUnitType: ArchiveUnitType, event: MatCheckboxChange) {

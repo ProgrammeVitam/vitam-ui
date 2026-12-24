@@ -36,13 +36,22 @@
  */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { ManagementRulesSharedDataService } from 'projects/archive-search/src/app/core/management-rules-shared-data.service';
 import { of } from 'rxjs';
-import { InjectorModule, LoggerModule, PagedResult, SearchCriteriaDto, WINDOW_LOCATION } from 'vitamui-library';
+import {
+  InjectorModule,
+  LoggerModule,
+  PagedResult,
+  SearchCriteriaDto,
+  WINDOW_LOCATION,
+  ActionsRules,
+  ManagementRules,
+  RuleActionsEnum,
+  RuleCategoryAction,
+  ManagementRulesSharedDataService,
+} from 'vitamui-library';
 import { VitamUICommonTestModule } from 'vitamui-library/testing';
 import { UpdateUnitManagementRuleService } from '../../../../../common-services/update-unit-management-rule.service';
 import { RuleTypeEnum } from '../../../../../models/rule-type-enum';
-import { ActionsRules, ManagementRules, RuleActionsEnum, RuleCategoryAction } from '../../../../../models/ruleAction.interface';
 import { UnlockCategoryInheritanceComponent } from './unlock-category-inheritance.component';
 
 const accessContract = 'AccessContract';

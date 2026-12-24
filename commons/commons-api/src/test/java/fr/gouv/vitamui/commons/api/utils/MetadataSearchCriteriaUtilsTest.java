@@ -38,6 +38,7 @@ import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaDto;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaEltDto;
 import fr.gouv.vitamui.commons.api.dtos.SearchCriteriaSort;
 import fr.gouv.vitamui.commons.api.dtos.TermsFacet;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static fr.gouv.vitam.common.database.builder.query.QueryHelper.and;
 import static fr.gouv.vitamui.commons.api.utils.MetadataSearchCriteriaUtils.fillQueryFromMgtRulesCriteriaList;
@@ -387,6 +389,95 @@ public class MetadataSearchCriteriaUtilsTest {
     }
 
     @Test
+    void shouldFilterOnMissingUnitUpsWithOnlyOrphansNode() throws Exception {
+        SelectMultiQuery selectMultiQuery = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(orphansCriteria())
+        );
+
+        Assertions.assertTrue(selectMultiQuery.getRoots().isEmpty());
+        Assertions.assertTrue(
+            selectMultiQuery.getFinalSelect().get("$query").toString().contains("{\"$missing\":\"#unitups\"}")
+        );
+    }
+
+    @Test
+    void shouldUseRootsAndDepthLimitWithOnlyNode() throws Exception {
+        SelectMultiQuery selectMultiQuery = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(nodeCriteria("node1"))
+        );
+
+        Assertions.assertEquals(Set.of("node1"), selectMultiQuery.getRoots());
+    }
+
+    @Test
+    void shouldCombineNodeAndOrphansNodeWithOr() throws Exception {
+        SelectMultiQuery selectMultiQuery = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(nodeCriteria("node1"), orphansCriteria())
+        );
+
+        // Roots/depthLimit must not be used: they would AND-restrict the whole request to the
+        // selected subtree, which would make the orphans criteria unsatisfiable.
+        Assertions.assertTrue(selectMultiQuery.getRoots().isEmpty());
+
+        String queryString = selectMultiQuery.getFinalSelect().get("$query").toString();
+        Assertions.assertTrue(
+            queryString.contains("{\"$or\":[{\"$in\":{\"#allunitups\":[\"node1\"]}},{\"$missing\":\"#unitups\"}]}"),
+            queryString
+        );
+        Assertions.assertEquals(1, StringUtils.countMatches(queryString, "$missing"), queryString);
+    }
+
+    @Test
+    void shouldCombineOrphansNodeAndVirtualPositionUnderRealParentWithOr() throws Exception {
+        // "Sans rattachement" combined with a virtual position bound to a real parent, with no plain
+        // real node checked: both must stay OR-combined, not ANDed (which would be unsatisfiable).
+        String queryString = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(orphansCriteria(), virtualCriteria(virtualValue("/A", "parent-1")))
+        )
+            .getFinalSelect()
+            .get("$query")
+            .toString();
+
+        Assertions.assertTrue(
+            queryString.contains(
+                "{\"$or\":[" +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/A\"}},{\"$in\":{\"#allunitups\":[\"parent-1\"]}}]}," +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/A\"}},{\"$missing\":\"#unitups\"}]}" +
+                "]}"
+            ),
+            queryString
+        );
+        Assertions.assertEquals(1, StringUtils.countMatches(queryString, "$missing"), queryString);
+    }
+
+    @Test
+    void shouldKeepOrphansNodeAndRealNodeAsAlternativeParentsOfVirtualPosition() throws Exception {
+        // "Sans rattachement" + a real node + a virtual position bound to a *different* real parent:
+        // orphan units and units under node-1 matching the virtual path must still be returned, as
+        // alternative parents of the virtual position — exactly as for a real node alone (see
+        // shouldKeepCheckedRealNodesAsAlternativeParentsOfVirtualPositions) — not excluded by an
+        // implicit AND with a separate, global node/orphans filter.
+        String queryString = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(nodeCriteria("node-1"), orphansCriteria(), virtualCriteria(virtualValue("/A", "parent-2")))
+        )
+            .getFinalSelect()
+            .get("$query")
+            .toString();
+
+        Assertions.assertTrue(
+            queryString.contains(
+                "{\"$or\":[" +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/A\"}},{\"$in\":{\"#allunitups\":[\"parent-2\"]}}]}," +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/A\"}}," +
+                "{\"$or\":[{\"$in\":{\"#allunitups\":[\"node-1\"]}},{\"$missing\":\"#unitups\"}]}]}" +
+                "]}"
+            ),
+            queryString
+        );
+        Assertions.assertEquals(1, StringUtils.countMatches(queryString, "$missing"), queryString);
+    }
+
+    @Test
     void mergeValidComputedInheritenceCriteriaWithMgtRulesCriteria_shouldNotFailOnImmutableValuesList() {
         // Given: an existing origin criterion with an immutable values list, as built by facet computations
         // (e.g. List.of(ORIGIN_HAS_NO_ONE)).
@@ -409,5 +500,91 @@ public class MetadataSearchCriteriaUtilsTest {
                 )
         );
         Assertions.assertEquals(2, originCriteria.getValues().size());
+    }
+
+    @Test
+    void shouldOrVirtualPositionsEachBoundToItsOwnParentWithoutRoots() throws Exception {
+        JsonNode dsl = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(virtualCriteria(virtualValue("/A", "ORPHANS_NODE"), virtualValue("/B", "parent-1")))
+        ).getFinalSelect();
+
+        String query = dsl.get("$query").toString();
+        Assertions.assertTrue(dsl.path("$roots").isEmpty(), dsl.toString());
+        Assertions.assertTrue(
+            query.contains(
+                "{\"$or\":[" +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/A\"}},{\"$missing\":\"#unitups\"}]}," +
+                "{\"$and\":[{\"$eq\":{\"#vups\":\"/B\"}},{\"$in\":{\"#allunitups\":[\"parent-1\"]}}]}" +
+                "]}"
+            ),
+            query
+        );
+        Assertions.assertFalse(query.contains("ORPHANS_NODE"), query);
+    }
+
+    @Test
+    void shouldKeepCheckedRealNodesAsAlternativeParentsOfVirtualPositions() throws Exception {
+        SearchCriteriaEltDto node = new SearchCriteriaEltDto();
+        node.setCriteria("NODE");
+        node.setCategory(ArchiveSearchConsts.CriteriaCategory.NODES);
+        node.setValues(List.of(new CriteriaValue("node-1")));
+
+        JsonNode dsl = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(node, virtualCriteria(virtualValue("/A", "parent-1")))
+        ).getFinalSelect();
+
+        Assertions.assertTrue(dsl.path("$roots").isEmpty(), dsl.toString());
+        Assertions.assertTrue(dsl.toString().contains("\"#allunitups\":[\"node-1\"]"), dsl.toString());
+    }
+
+    @Test
+    void shouldRestrictVirtualValueWithoutParentToCheckedRealNodes() throws Exception {
+        String dsl = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(nodeCriteria("node-1"), virtualCriteria(virtualValue("/A", "parent-1"), new CriteriaValue("/B")))
+        )
+            .getFinalSelect()
+            .toString();
+
+        Assertions.assertTrue(
+            dsl.contains("{\"$eq\":{\"#vups\":\"/B\"}},{\"$in\":{\"#allunitups\":[\"node-1\"]}}"),
+            dsl
+        );
+    }
+
+    @Test
+    void shouldKeepRootsWhenNoVirtualPositionCarriesAParent() throws Exception {
+        JsonNode dsl = MetadataSearchCriteriaUtils.createSelectMultiQuery(
+            List.of(nodeCriteria("node-1"), virtualCriteria(new CriteriaValue("/A")))
+        ).getFinalSelect();
+
+        Assertions.assertEquals("node-1", dsl.get("$roots").get(0).asText(), dsl.toString());
+    }
+
+    private static SearchCriteriaEltDto nodeCriteria(String nodeId) {
+        SearchCriteriaEltDto criteria = new SearchCriteriaEltDto();
+        criteria.setCriteria("NODE");
+        criteria.setCategory(ArchiveSearchConsts.CriteriaCategory.NODES);
+        criteria.setValues(List.of(new CriteriaValue(nodeId)));
+        return criteria;
+    }
+
+    private static SearchCriteriaEltDto orphansCriteria() {
+        return new SearchCriteriaEltDto()
+            .setCriteria(ArchiveSearchConsts.ORPHANS_NODE_CRITERIA)
+            .setCategory(ArchiveSearchConsts.CriteriaCategory.FIELDS)
+            .setValues(List.of());
+    }
+
+    private static CriteriaValue virtualValue(String path, String parentId) {
+        return new CriteriaValue(path).setVirtualNodeRealParentId(parentId);
+    }
+
+    private static SearchCriteriaEltDto virtualCriteria(CriteriaValue... values) {
+        SearchCriteriaEltDto criteria = new SearchCriteriaEltDto();
+        criteria.setCriteria("VIRTUAL");
+        criteria.setCategory(ArchiveSearchConsts.CriteriaCategory.FIELDS);
+        criteria.setOperator("EQ");
+        criteria.setValues(List.of(values));
+        return criteria;
     }
 }

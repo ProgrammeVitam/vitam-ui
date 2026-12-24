@@ -362,7 +362,9 @@ export class FileTreeMetadataComponent implements OnInit, OnDestroy {
             this.fileService.nodeChange.next(this.clickedNode());
             const filteredData = this.fileService.filteredNode.getValue();
             // Initial data for metadata table based on rules defined by tabChildrenRulesChange
-            if (filteredData) {
+            // The tree of the previous opening of the editor is replayed (currentTree is a BehaviorSubject) before the
+            // SEDA node of this one is known: the table is filled once the tree of this profile is loaded
+            if (filteredData && this.selectedSedaNode()) {
               const dataTable = this.fileMetadataService.fillDataTable(
                 this.selectedSedaNode(),
                 filteredData,
@@ -423,7 +425,11 @@ export class FileTreeMetadataComponent implements OnInit, OnDestroy {
   }
 
   navigate(d: BreadcrumbDataTop) {
-    if (d.external) {
+    // The portal is opened with the router when PASTIS is a feature of the single application (not in standalone mode)
+    const portalPath = d.external && d.url === this.startupService.getPortalUrl() ? this.startupService.getPortalRouterPath?.() : undefined;
+    if (portalPath !== undefined) {
+      this.router.navigateByUrl(portalPath);
+    } else if (d.external) {
       window.location.assign(d.url);
     } else {
       this.router.navigate([d.url], { skipLocationChange: false });

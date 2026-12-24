@@ -37,8 +37,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
-import { CriteriaOperator, CriteriaValue, InjectorModule } from 'vitamui-library';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
+import { CriteriaOperator, CriteriaValue, InjectorModule, ArchiveSharedDataService } from 'vitamui-library';
 import { TitleAndDescriptionCriteriaSearchComponent } from './title-and-description-criteria-search.component';
 
 describe('TitleAndDescriptionCriteriaSearchComponent', () => {

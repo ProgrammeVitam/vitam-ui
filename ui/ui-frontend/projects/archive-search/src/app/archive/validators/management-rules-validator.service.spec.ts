@@ -38,9 +38,7 @@ import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { form, SchemaFn } from '@angular/forms/signals';
 import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
-import { RuleService } from 'vitamui-library';
-import { ManagementRulesSharedDataService } from '../../core/management-rules-shared-data.service';
-import { ManagementRules, RuleAction, RuleCategoryAction } from '../models/ruleAction.interface';
+import { RuleService, ManagementRulesSharedDataService, ManagementRules, RuleAction, RuleCategoryAction } from 'vitamui-library';
 import { ManagementRulesValidatorService } from './management-rules-validator.service';
 
 const rules: RuleAction[] = [

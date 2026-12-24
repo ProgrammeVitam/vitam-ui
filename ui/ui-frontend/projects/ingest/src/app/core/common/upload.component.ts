@@ -75,45 +75,42 @@ export class UploadComponent implements OnInit {
     this.contextId = this.data.givenContextId;
   }
 
-  upload() {
-    this.uploadService
-      .uploadIngest(
-        this.data.tenantIdentifier,
-        this.sipField().value()[0],
-        this.sipField().value()[0].name,
-        this.contextId,
-        async (operationId) => {
-          this.snackbarRef?.dismiss();
-          if (
-            this.contextId === IngestType.HOLDING_SCHEME ||
-            this.contextId === IngestType.FILING_SCHEME ||
-            this.contextId === IngestType.BLANK_TEST
-          ) {
-            this.snackbarRef = await this.snackBarService.open({
-              icon: 'vitamui-icon-archive-ingest',
-              message:
-                this.contextId === IngestType.BLANK_TEST
-                  ? 'INGEST_UPLOAD.BLANK_UPLOAD_COMPLETE_MESSAGE'
-                  : 'INGEST_UPLOAD.UPLOAD_COMPLETE_MESSAGE',
-              translate: true,
-              buttons: [
-                {
-                  url: `${this.startupService.getReferentialUrl()}/logbook-operation/tenant/${this.data.tenantIdentifier}?guid=${operationId}`,
-                  label: this.translateService.instant('SNACK_BAR.TO_OPERATION_APP'),
-                },
-              ],
-            });
-          }
-        },
-      )
-      .subscribe(async () => {
-        this.dialogRef.close();
-        this.snackbarRef = await this.snackBarService.open({
-          icon: 'vitamui-icon-archive-ingest',
-          message: 'INGEST_UPLOAD.ALERTE_MESSAGE',
-          translate: true,
-        });
-      });
+  async upload() {
+    this.uploadService.uploadIngest(
+      this.data.tenantIdentifier,
+      this.sipField().value()[0],
+      this.sipField().value()[0].name,
+      this.contextId,
+      async (operationId) => {
+        this.snackbarRef?.dismiss();
+        if (
+          this.contextId === IngestType.HOLDING_SCHEME ||
+          this.contextId === IngestType.FILING_SCHEME ||
+          this.contextId === IngestType.BLANK_TEST
+        ) {
+          this.snackbarRef = await this.snackBarService.open({
+            icon: 'vitamui-icon-archive-ingest',
+            message:
+              this.contextId === IngestType.BLANK_TEST
+                ? 'INGEST_UPLOAD.BLANK_UPLOAD_COMPLETE_MESSAGE'
+                : 'INGEST_UPLOAD.UPLOAD_COMPLETE_MESSAGE',
+            translate: true,
+            buttons: [
+              {
+                url: `${this.startupService.getReferentialUrl()}/logbook-operation/tenant/${this.data.tenantIdentifier}?guid=${operationId}`,
+                label: this.translateService.instant('SNACK_BAR.TO_OPERATION_APP'),
+              },
+            ],
+          });
+        }
+      },
+    );
+    this.dialogRef.close();
+    this.snackbarRef = await this.snackBarService.open({
+      icon: 'vitamui-icon-archive-ingest',
+      message: 'INGEST_UPLOAD.ALERTE_MESSAGE',
+      translate: true,
+    });
   }
 
   onCancel() {

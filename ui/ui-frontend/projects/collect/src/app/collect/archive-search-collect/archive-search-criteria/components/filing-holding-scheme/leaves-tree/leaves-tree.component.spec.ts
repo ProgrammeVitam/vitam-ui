@@ -46,10 +46,10 @@ import {
   ResultFacet,
   SearchCriteriaDto,
   UnitType,
+  ArchiveFacetsService,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
 import { ArchiveCollectService } from '../../../../archive-collect.service';
-import { ArchiveFacetsService } from '../../../services/archive-facets.service';
-import { ArchiveSharedDataService } from '../../../../../core/archive-shared-data.service';
 import { LeavesTreeComponent } from './leaves-tree.component';
 
 export function newNode(

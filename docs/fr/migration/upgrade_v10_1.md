@@ -1,0 +1,71 @@
+# Procédure de Montée de version VitamUI V10.1
+
+> Attention: Veuillez appliquer les procédures spécifiques à chacune des versions précédentes en fonction de la version de départ selon la suite suivante: V7.1 -> V8.0 -> V8.1 -> V9.0 -> V9.1 -> V10.1.
+
+## Une seule application frontend
+
+À partir de la V10.1, les applications frontend (identity, referential, ingest, archive-search, collect, pastis) sont des fonctionnalités du portail, qui devient l'unique application frontend :
+
+* un seul paquet, `vitamui-ui-portal-rsc`, remplace les paquets `vitamui-ui-<application>-rsc` (il les déclare obsolètes) ;
+* un seul vhost nginx sert toutes les pages et relaie l'API de chaque fonctionnalité (`/<application>-api`) avec le certificat client de son application. Les certificats et les contextes de sécurité sont donc inchangés ;
+* les URL ne changent pas (`/identity/user/...`, `/referential/...`) : les favoris restent valides ;
+* la zone admin (`[hosts_ui_identity_admin]`) ne fait plus que relayer `/identity-admin-api` avec son certificat.
+
+## Adaptation des sources de déploiement ansible
+
+### Inventaire
+
+Les groupes `[hosts_ui_<application>]` sont remplacés par un seul groupe `[hosts_ui]` :
+
+```ini
+[zone_vitamui_ui:children]
+hosts_ui
+hosts_ui_design_system
+
+[hosts_ui]
+# Les machines de l'ancien groupe [hosts_ui_portal]
+
+[hosts_ui_design_system]
+```
+
+> Un inventaire qui déclare encore `[hosts_ui_portal]` reste utilisable : ses machines sont prises comme celles de `[hosts_ui]`. Les groupes `[hosts_ui_identity]`, `[hosts_ui_referential]`, `[hosts_ui_ingest]`, `[hosts_ui_archive_search]`, `[hosts_ui_collect]` et `[hosts_ui_pastis]` ne sont plus lus.
+
+Lors de la montée de version, les certificats de la collection `security.certificates` sont réinsérés à partir de cet inventaire, une seule fois : il doit donc déclarer `[hosts_ui]` (ou `[hosts_ui_portal]`).
+
+Conservez une copie de l'inventaire de la version précédente : elle sert à la procédure de nettoyage après la montée de version.
+
+### Variables
+
+Les variables `vitamui.ui_<application>` restent lues pour les paramètres propres à chaque fonctionnalité (`base_url`, `reassignment_enabled`, `offline_services`…), qui sont regroupés dans le `config.json` du portail. Leur `port_service` n'est plus utilisé, sauf pour `ui_portal`, `ui_identity_admin` et `ui_design_system`.
+
+Les champs non triables (`query_non_sortable_fields`) de `ui_archive_search` et de `ui_collect` sont fusionnés dans le `config.json` du portail : un champ non triable pour l'une des deux fonctionnalités l'est pour les deux. Si ces deux listes diffèrent sur votre plateforme, vérifiez que les tris ainsi retirés de l'une ou l'autre recherche sont acceptables.
+
+---
+
+## Application de la montée de version
+
+### Lancement du master playbook VitamUI
+
+> Cette opération doit être effectuée avec les sources de déploiement de la V10.1 et le nouvel inventaire.
+
+```sh
+ansible-playbook -i environments/<inventaire> ansible-vitamui/vitamui.yml --ask-vault-pass
+```
+
+---
+
+## Procédures à exécuter APRÈS la montée de version
+
+### Suppression des anciennes applications frontend
+
+> Cette opération doit être effectuée avec les sources de déploiement de la V10.1 et l'inventaire de la version précédente.
+
+Le playbook suivant supprime, sur les machines des zones UI et admin, les paquets, les vhosts nginx et les ressources statiques des anciennes applications, puis recharge nginx. Les certificats clients sont conservés, car le portail les utilise.
+
+```sh
+ansible-playbook -i environments/<inventaire_precedent> ansible-vitamui-migration/migration_vitamui_101.yml --ask-vault-pass
+```
+
+### Service workers des navigateurs
+
+Les anciennes applications enregistraient leur propre service worker (portée `/<application>/`). Le vhost du portail leur substitue le « safety worker » d'Angular, qui se désinscrit. Il vide aussi tous les caches de service worker Angular du domaine, y compris celui du portail, qui sont reconstitués au chargement suivant. Aucune action n'est nécessaire de la part des utilisateurs : au plus tard au deuxième chargement d'une page, elle est servie par le portail.

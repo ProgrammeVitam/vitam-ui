@@ -1,15 +1,16 @@
 <div class="vitamui-sidepanel-header">
-  <app-classification-tree
+  <vitamui-classification-tree
     [hasMatchesInSearch]="true"
     [loadingHolding]="loadingHolding()"
     [nestedDataSourceFull]="nestedDataSourceFull"
     [nestedTreeControlFull]="nestedTreeControlFull"
     [showEveryNodes]="true"
+    [canSwitchView]="false"
     [loadingNodeUnit]="loadingArchiveUnit['TREE']"
     (closePanel)="emitClose()"
-    (showNodeDetail)="fetchUaFromNodeAndShowDetails($event, 'TREE')"
+    (showNodeDetail)="fetchUaFromNodeAndShowDetails(vitamUnit($event), 'TREE')"
     (switchView)="switchViewAllNodes()"
-  ></app-classification-tree>
+  ></vitamui-classification-tree>
 </div>
 
 @if (searchHasMatches()) {

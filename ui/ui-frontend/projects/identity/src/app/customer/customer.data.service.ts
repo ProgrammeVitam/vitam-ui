@@ -39,9 +39,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 
 import { Tenant } from 'vitamui-library';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable()
 export class CustomerDataService {
   private readonly tenantsUpdatedSource = new BehaviorSubject<Tenant[]>([]);
 

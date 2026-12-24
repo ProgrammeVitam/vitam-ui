@@ -34,22 +34,24 @@
  * The fact that you are presently reading this means that you have had
  * knowledge of the CeCILL-C license and that you accept its terms.
  */
-import { Provider } from '@angular/core';
+import { inject, Provider } from '@angular/core';
+import { ARCHIVE_UNIT_INHERITED_RULES_LOADER, ArchiveUnitInheritedRulesLoader, provideArchiveSearchSharedServices } from 'vitamui-library';
+import { ArchiveSearchHelperService } from './collect/archive-search-collect/archive-search-criteria/services/archive-search-helper.service';
 import { TransactionsService as CollectTransactionsService } from './collect/projects/transactions.service';
 import { ArchiveCollectService } from './collect/archive-search-collect/archive-collect.service';
 import { ArchiveUnitApiService } from './collect/archive-search-collect/archive-preview/archive-unit-description-tab/archive-unit-api.service';
 import { ArchiveUnitService } from './collect/archive-search-collect/archive-preview/archive-unit-description-tab/archive-unit.service';
-import { ManagementRulesSharedDataService } from './collect/archive-search-collect/archive-search-criteria/services/management-rules-shared-data.service';
-import { SearchCriteriaSaverService } from './collect/archive-search-collect/archive-search-criteria/services/search-criteria-saver.service';
 import { ProjectsApiService } from './collect/core/api/project-api.service';
 import { TransactionApiService } from './collect/core/api/transaction-api.service';
 import { ProjectsService } from './collect/projects/projects.service';
 import { SipImportTrackingService } from './collect/shared/sip-import-tracking.service';
 import { TransactionResolver } from './collect/transactions/transaction-resolver.service';
+import { TransactionsToProcessService } from './collect/transactions/transactions-to-process.service';
 import { TransactionsService } from './collect/transactions/transactions.service';
 
 /**
- * Services of the collect feature whose HTTP calls depend on BASE_URL, directly or through another service.
+ * Services of the collect feature whose HTTP calls depend on BASE_URL, directly or through another service, or holding
+ * the state of the feature.
  * They are not provided in root: they must be provided with the feature's BASE_URL (see provideVitamuiFeature).
  */
 export function provideCollectServices(): Provider[] {
@@ -58,13 +60,22 @@ export function provideCollectServices(): Provider[] {
     ArchiveCollectService,
     ArchiveUnitApiService,
     ArchiveUnitService,
-    ManagementRulesSharedDataService,
+    ArchiveSearchHelperService,
     ProjectsApiService,
     ProjectsService,
-    SearchCriteriaSaverService,
     SipImportTrackingService,
     TransactionApiService,
     TransactionResolver,
     TransactionsService,
+    TransactionsToProcessService,
+    provideArchiveSearchSharedServices({ searchCriteriaHistoryApi: ProjectsApiService }),
+    {
+      provide: ARCHIVE_UNIT_INHERITED_RULES_LOADER,
+      useFactory: (archiveCollectService = inject(ArchiveCollectService)): ArchiveUnitInheritedRulesLoader => ({
+        // The inherited rules of an archive unit are computed in its transaction
+        canLoad: (archiveUnit) => !!archiveUnit['#opi'],
+        load: (archiveUnit, criteriaDto) => archiveCollectService.selectUnitWithInheritedRules(archiveUnit['#opi'], criteriaDto),
+      }),
+    },
   ];
 }

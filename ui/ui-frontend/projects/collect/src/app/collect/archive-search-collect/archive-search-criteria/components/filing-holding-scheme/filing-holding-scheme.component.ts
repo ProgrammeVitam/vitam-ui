@@ -52,14 +52,14 @@ import {
   SearchCriteriaTypeEnum,
   Unit,
   UnitType,
+  NodeData,
+  ArchiveSharedDataService,
+  ClassificationTreeComponent,
 } from 'vitamui-library';
 import { isEmpty } from 'underscore';
 import { ArchiveCollectService } from '../../../archive-collect.service';
-import { NodeData } from '../../models/nodedata.interface';
 import { Pair } from '../../models/utils';
-import { ArchiveSharedDataService } from '../../../../core/archive-shared-data.service';
 import { tap } from 'rxjs/operators';
-import { ClassificationTreeComponent } from './classification-tree/classification-tree.component';
 import { LeavesTreeComponent } from './leaves-tree/leaves-tree.component';
 import { CommonModule } from '@angular/common';
 
@@ -272,6 +272,11 @@ export class FilingHoldingSchemeComponent implements OnInit, OnDestroy {
 
   emitClose() {
     this.archiveSharedDataService.emitToggle(false);
+  }
+
+  /** Archive unit of the classification tree, which is a Vitam unit (not a collect unit). */
+  vitamUnit(archiveUnitId: string): Pair {
+    return new Pair(archiveUnitId, false);
   }
 
   /**

@@ -42,9 +42,7 @@ import { TransactionApiService } from '../core/api/transaction-api.service';
  * Search transactions to process, for every project of the tenant (home page "Transactions to process" tab).
  * Reuses the generic transactions paginated endpoint, scoped by the `statuses` search criteria.
  */
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable()
 export class TransactionsToProcessService extends SearchService<Transaction> {
   constructor() {
     super(inject(TransactionApiService));

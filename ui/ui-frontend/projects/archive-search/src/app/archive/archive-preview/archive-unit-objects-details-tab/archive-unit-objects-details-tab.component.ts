@@ -49,10 +49,10 @@ import {
   Unit,
   VersionWithQualifierDto,
   VitamuiHttpHeaders,
+  ArchiveSharedDataService,
 } from 'vitamui-library';
 import { ArchiveService } from '../../archive.service';
 import { Subscription } from 'rxjs';
-import { ArchiveSharedDataService } from '../../../core/archive-shared-data.service';
 import { NgClass } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
