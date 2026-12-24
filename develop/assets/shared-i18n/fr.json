@@ -4116,6 +4116,11 @@
         "USAGE": "Usage",
         "USAGE_VERSION": "Version d'usage",
         "PHYSICAL_ID": "Identifiant de l'objet physique",
+        "METADATA_TEXT": "Métadonnées texte",
+        "METADATA_DOCUMENT": "Métadonnées document",
+        "METADATA_IMAGE": "Métadonnées image",
+        "METADATA_AUDIO": "Métadonnées audio",
+        "METADATA_VIDEO": "Métadonnées vidéo",
         "PhysicalDimensions": "CARACTÉRISTIQUES PHYSIQUES",
         "SHOW_HIDE_DETAIL": "Voir/Masquer le détail"
       },
