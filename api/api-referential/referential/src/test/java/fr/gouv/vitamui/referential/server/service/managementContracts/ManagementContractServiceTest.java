@@ -38,24 +38,35 @@ import fr.gouv.vitam.common.exception.VitamClientException;
 import fr.gouv.vitam.common.model.RequestResponseOK;
 import fr.gouv.vitam.common.model.administration.ManagementContractModel;
 import fr.gouv.vitam.common.model.logbook.LogbookOperation;
+import fr.gouv.vitamui.commons.api.domain.ManagementContractDto;
+import fr.gouv.vitamui.commons.api.domain.PersistentIdentifierPolicyMgtContractDto;
 import fr.gouv.vitamui.commons.api.exception.InternalServerException;
 import fr.gouv.vitamui.commons.vitam.api.access.LogbookService;
 import fr.gouv.vitamui.commons.vitam.api.administration.ManagementContractCommonService;
 import fr.gouv.vitamui.iam.security.service.SecurityService;
 import fr.gouv.vitamui.referential.common.service.VitamUIManagementContractCommonService;
+import fr.gouv.vitamui.referential.server.service.managementcontract.ManagementContractDtoToModelConverter;
+import fr.gouv.vitamui.referential.server.service.managementcontract.ManagementContractModelToDtoConverter;
 import fr.gouv.vitamui.referential.server.service.managementcontract.converter.ManagementContractConverter;
 import fr.gouv.vitamui.referential.server.service.managementcontract.service.ManagementContractService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.util.Collections;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -90,6 +101,8 @@ class ManagementContractServiceTest {
             logbookService,
             securityService
         );
+        managementContractService.setManagementContractDtoToModelConverter(new ManagementContractDtoToModelConverter());
+        managementContractService.setManagementContractModelToDtoConverter(new ManagementContractModelToDtoConverter());
     }
 
     @Test
@@ -164,5 +177,91 @@ class ManagementContractServiceTest {
         ).thenReturn(new RequestResponseOK<ManagementContractModel>().setHttpCode(400));
 
         assertThatCode(() -> managementContractService.findAll(vitamContext, jsonQuery)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void patch_should_unset_persistent_identifier_policy_given_empty_list() throws Exception {
+        ManagementContractDto managementContractDto = buildManagementContractDto(Collections.emptyList());
+
+        JsonNode query = patchAndCaptureQuery(managementContractDto);
+
+        assertThat(query.get("$action")).hasSize(2);
+        assertThat(query.get("$action").get(0).get("$set").get("Name").asText()).isEqualTo("name");
+        assertThat(query.get("$action").get(0).get("$set").has("PersistentIdentifierPolicy")).isFalse();
+        assertThat(query.get("$action").get(1).get("$unset")).hasSize(1);
+        assertThat(query.get("$action").get(1).get("$unset").get(0).asText()).isEqualTo("PersistentIdentifierPolicy");
+    }
+
+    @Test
+    void patch_should_only_unset_persistent_identifier_policy_given_empty_list_and_no_other_field() throws Exception {
+        ManagementContractDto managementContractDto = buildManagementContractDto(Collections.emptyList());
+        managementContractDto.setName(null);
+
+        JsonNode query = patchAndCaptureQuery(managementContractDto);
+
+        assertThat(query.get("$action")).hasSize(1);
+        assertThat(query.get("$action").get(0).has("$set")).isFalse();
+        assertThat(query.get("$action").get(0).get("$unset").get(0).asText()).isEqualTo("PersistentIdentifierPolicy");
+    }
+
+    @Test
+    void patch_should_not_touch_persistent_identifier_policy_given_null_list() throws Exception {
+        ManagementContractDto managementContractDto = buildManagementContractDto(null);
+
+        JsonNode query = patchAndCaptureQuery(managementContractDto);
+
+        assertThat(query.get("$action")).hasSize(1);
+        assertThat(query.get("$action").get(0).get("$set").has("PersistentIdentifierPolicy")).isFalse();
+    }
+
+    @Test
+    void patch_should_set_persistent_identifier_policy_given_non_empty_list() throws Exception {
+        PersistentIdentifierPolicyMgtContractDto policy = new PersistentIdentifierPolicyMgtContractDto();
+        policy.setPersistentIdentifierPolicyType("ARK");
+        policy.setPersistentIdentifierUnit(true);
+        policy.setPersistentIdentifierAuthority("12345");
+        policy.setPersistentIdentifierUsages(Collections.emptyList());
+        ManagementContractDto managementContractDto = buildManagementContractDto(List.of(policy));
+
+        JsonNode query = patchAndCaptureQuery(managementContractDto);
+
+        assertThat(query.get("$action")).hasSize(1);
+        JsonNode policies = query.get("$action").get(0).get("$set").get("PersistentIdentifierPolicy");
+        assertThat(policies).hasSize(1);
+        assertThat(policies.get(0).get("PersistentIdentifierAuthority").asText()).isEqualTo("12345");
+    }
+
+    private ManagementContractDto buildManagementContractDto(
+        List<PersistentIdentifierPolicyMgtContractDto> persistentIdentifierPolicyList
+    ) {
+        ManagementContractDto managementContractDto = new ManagementContractDto();
+        managementContractDto.setIdentifier("MC-000001");
+        managementContractDto.setName("name");
+        managementContractDto.setPersistentIdentifierPolicyList(persistentIdentifierPolicyList);
+        return managementContractDto;
+    }
+
+    private JsonNode patchAndCaptureQuery(ManagementContractDto managementContractDto) throws Exception {
+        VitamContext vitamContext = new VitamContext(0);
+        when(
+            vitamUIManagementContractCommonService.patchManagementContract(
+                any(VitamContext.class),
+                eq("MC-000001"),
+                any(JsonNode.class)
+            )
+        ).thenAnswer(invocation -> new RequestResponseOK<>().setHttpCode(200));
+        when(
+            managementContractCommonService.findManagementContractById(any(VitamContext.class), any(String.class))
+        ).thenReturn(new RequestResponseOK<ManagementContractModel>().setHttpCode(200));
+
+        managementContractService.patch(vitamContext, managementContractDto);
+
+        ArgumentCaptor<JsonNode> queryCaptor = ArgumentCaptor.forClass(JsonNode.class);
+        verify(vitamUIManagementContractCommonService).patchManagementContract(
+            any(VitamContext.class),
+            eq("MC-000001"),
+            queryCaptor.capture()
+        );
+        return queryCaptor.getValue();
     }
 }
